@@ -477,13 +477,21 @@ instance {X Y : Scheme} (f : X ⟶ Y) [IsIso f] (U) : IsIso (f.app U) :=
 
 instance {X Y : Scheme} (f : X ⟶ Y) [IsIso f] : IsIso f.appTop := inferInstanceAs (IsIso (f.app ⊤))
 
-@[simp]
+-- this should fire even when `app_eq_appLE` is removed from the simp set.
+@[simp, nolint simpNF]
 theorem inv_app {X Y : Scheme} (f : X ⟶ Y) [IsIso f] (U : X.Opens) :
     (inv f).app U =
       X.presheaf.map (eqToHom (by simp [← comp_preimage])).op ≫
-        inv (f.app ((inv f) ⁻¹ᵁ U)) := by
+        inv (f.app (inv f ⁻¹ᵁ U)) := by
   simp [IsIso.eq_comp_inv, app_eq_appLE, appLE_comp_appLE]
   rfl
+
+@[simp]
+theorem inv_appLE {X Y : Scheme} (f : X ⟶ Y) [IsIso f] (U V e) :
+    (inv f).appLE U V e =
+      X.presheaf.map (eqToHom (by simp [← comp_preimage])).op ≫
+        inv (f.app (inv f ⁻¹ᵁ U)) ≫ Y.presheaf.map (homOfLE e).op := by
+  simp only [appLE, inv_app, Category.assoc]
 
 set_option backward.isDefEq.respectTransparency false in
 @[simp]
@@ -838,7 +846,7 @@ theorem basicOpen_of_isUnit {f : Γ(X, U)} (hf : IsUnit f) : X.basicOpen f = U :
 theorem basicOpen_one : X.basicOpen (1 : Γ(X, U)) = U :=
   X.basicOpen_of_isUnit isUnit_one
 
-instance algebra_section_section_basicOpen {X : Scheme} {U : X.Opens} (f : Γ(X, U)) :
+instance algebraBasicOpen {X : Scheme} {U : X.Opens} (f : Γ(X, U)) :
     Algebra Γ(X, U) Γ(X, X.basicOpen f) :=
   (X.presheaf.map (homOfLE <| X.basicOpen_le f : _ ⟶ U).op).hom.toAlgebra
 
@@ -1092,13 +1100,13 @@ lemma stalkMap_congr_point (x x' : X) (hxx' : x = x') :
   rw [← Category.assoc, ← Iso.comp_inv_eq]
   exact LocallyRingedSpace.stalkMap_congr_point f.toLRSHom x x' hxx'
 
-@[reassoc (attr := simp), elementwise (attr := simp)]
+@[reassoc]
 lemma stalkMap_hom_inv (e : X ≅ Y) (y : Y) :
     e.hom.stalkMap (e.inv y) ≫ e.inv.stalkMap y =
       (Y.presheaf.stalkCongr (.of_eq (by simp))).hom :=
   LocallyRingedSpace.stalkMap_hom_inv (forgetToLocallyRingedSpace.mapIso e) y
 
-@[reassoc (attr := simp), elementwise (attr := simp)]
+@[reassoc]
 lemma stalkMap_inv_hom (e : X ≅ Y) (x : X) :
     e.inv.stalkMap (e.hom x) ≫ e.hom.stalkMap x =
       (X.presheaf.stalkCongr (.of_eq (by simp))).hom :=
@@ -1107,13 +1115,13 @@ lemma stalkMap_inv_hom (e : X ≅ Y) (x : X) :
 instance {f : X ⟶ Y} [IsIso f] (x : X) : IsIso (f.stalkMap x) :=
   ⟨(X.stalkCongr (by simp [← comp_apply])).hom ≫ (inv f).stalkMap (f x), by simp, by simp⟩
 
-@[elementwise (attr := simp)]
+@[simp]
 lemma stalkMap_inv {f : X ⟶ Y} [IsIso f] (x : Y) :
     (inv f).stalkMap x = inv (f.stalkMap (inv f x)) ≫
       (Y.stalkCongr (by simp [← Scheme.Hom.comp_apply])).hom := by
   simp
 
-@[elementwise (attr := simp)]
+@[simp]
 lemma stalkMap_isoInv (e : X ≅ Y) (x : Y) :
     e.inv.stalkMap x = inv (e.hom.stalkMap _) ≫
       (Y.stalkCongr (by simp [← Scheme.Hom.comp_apply])).hom := by

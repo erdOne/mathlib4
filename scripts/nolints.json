@@ -281,6 +281,7 @@
   "AlgebraicGeometry.Scheme.algebra_section_section_basicOpen"],
  ["defsWithUnderscore", "AlgebraicGeometry.Scheme.forgetToTop_obj_eq_coe"],
  ["defsWithUnderscore", "AlgebraicGeometry.Scheme.forget_obj_eq_coe"],
+ ["defsWithUnderscore", "AlgebraicGeometry.Scheme.Opens.toScheme_presheaf_obj_eq"],
  ["defsWithUnderscore", "AlgebraicGeometry.Scheme.hom_unique_of_empty_source"],
  ["defsWithUnderscore",
   "AlgebraicTopology.DoldKan.N₁_iso_normalizedMooreComplex_comp_toKaroubi"],

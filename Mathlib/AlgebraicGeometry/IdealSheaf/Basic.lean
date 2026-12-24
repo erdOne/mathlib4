@@ -259,7 +259,7 @@ lemma le_of_iSup_eq_top {I J : X.IdealSheafData} {ι : Type*}
     Ideal.localized'_eq_map, RingHom.algebraMap_toAlgebra]
   erw [I.map_ideal (U := ⟨_, V.isAffineOpen.basicOpen _⟩) (X.basicOpen_le (r j)),
     J.map_ideal (U := ⟨_, V.isAffineOpen.basicOpen _⟩) (X.basicOpen_le (r j))]
-  delta algebra_section_section_basicOpen
+  delta Scheme.algebraBasicOpen
   rw! [e]
   rw [← I.map_ideal (V := (U _)) (X.basicOpen_le _), ← J.map_ideal (V := (U _)) (X.basicOpen_le _)]
   exact Ideal.map_mono (f := (X.presheaf.map (homOfLE (X.basicOpen_le (rU j))).op).hom) (H (i j))

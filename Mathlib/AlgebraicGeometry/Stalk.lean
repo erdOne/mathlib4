@@ -76,7 +76,6 @@ instance (X : Scheme.{u}) (x : X) : (Spec (X.presheaf.stalk x)).Over X := ⟨X.f
 noncomputable
 instance (X : Scheme.{u}) (x : X) : (Spec (X.presheaf.stalk x)).CanonicallyOver X where
 
-@[simp]
 theorem Scheme.fromSpecStalk_def {x : X} (hxU : x ∈ U) :
     X.fromSpecStalk x = Spec.map (X.presheaf.germ U x hxU) ≫ hU.fromSpec :=
   IsAffineOpen.fromSpecStalk_eq ..

@@ -45,6 +45,7 @@ variable {X : Scheme.{u}}
 
 variable (I : IdealSheafData X)
 
+/-- Given an ideal sheaf, this is the functor `U ↦ Γ(X, U)/I(U)`. -/
 @[instance_reducible, simps obj map]
 def sectionsFunctor : X.AffineOpensᵒᵖ ⥤ CommRingCat where
   obj U := ↧(Γ(X, U.unop) ⧸ I.ideal U.unop)
@@ -58,6 +59,7 @@ def sectionsFunctor : X.AffineOpensᵒᵖ ⥤ CommRingCat where
     simp only [← ConcreteCategory.comp_apply, ← Functor.map_comp]
     rfl
 
+/-- Given an ideal sheaf, this is the natural transformation `Γ(X, U) ↦ Γ(X, U)/I(U)`. -/
 @[simps app]
 def toSectionsFunctor :
     (Scheme.AffineOpens.toOpensFunctor X).op ⋙ X.presheaf ⟶ I.sectionsFunctor where
@@ -79,6 +81,7 @@ theorem coequifibered_toSectionsFunctor : I.toSectionsFunctor.Coequifibered := b
     refine le_of_le_of_eq ?_ (I.map_ideal_basicOpen (X.affineBasicOpen_le f)).symm
     exact (Ideal.mk_ker (I := I.ideal (X.affineBasicOpen f))).le
 
+/-- The glue data associated to an ideal sheaf. -/
 noncomputable abbrev glueData : X.directedAffineCover.RelativeGluingData :=
   Scheme.AffineOpens.relativeGluingData I.coequifibered_toSectionsFunctor
 

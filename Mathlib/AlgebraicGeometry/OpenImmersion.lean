@@ -253,10 +253,11 @@ lemma appIso_hom_naturality {U V : X.Opens} (i : op U ⟶ op V) :
       (f.appIso U).hom ≫ X.presheaf.map i := by
   simp
 
-@[reassoc (attr := simp)]
+ -- This should fire even when `app_eq_appLE` is removed from the simp set.
+@[reassoc (attr := simp, nolint simpNF)]
 theorem app_appIso_inv (U) :
     f.app U ≫ (f.appIso (f ⁻¹ᵁ U)).inv =
-      Y.presheaf.map (homOfLE (Set.image_preimage_subset f U.carrier)).op :=
+      Y.presheaf.map (homOfLE (by simpa only using! Set.image_preimage_subset f U)).op :=
   PresheafedSpace.IsOpenImmersion.app_invApp _ _
 
 /-- A variant of `app_invApp` that gives an `eqToHom` instead of `homOfLE`. -/
@@ -266,8 +267,9 @@ theorem app_appIso_inv' (U) (hU : U ≤ f.opensRange) :
       Y.presheaf.map (eqToHom (Opens.ext <| by simpa [Set.image_preimage_eq_inter_range])).op :=
   PresheafedSpace.IsOpenImmersion.app_invApp _ _
 
+ -- This should fire even when `app_eq_appLE` is removed from the simp set.
 set_option backward.isDefEq.respectTransparency false in
-@[reassoc (attr := simp), elementwise nosimp]
+@[reassoc (attr := simp, nolint simpNF), elementwise nosimp]
 theorem appIso_inv_app (U) :
     (f.appIso U).inv ≫ f.app (f ''ᵁ U) = X.presheaf.map (eqToHom (preimage_image_eq f U)).op :=
   (PresheafedSpace.IsOpenImmersion.invApp_app _ _).trans (by rw [eqToHom_op])

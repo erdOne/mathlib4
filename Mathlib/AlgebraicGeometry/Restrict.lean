@@ -313,7 +313,8 @@ theorem Scheme.ι_image_homOfLE_le_ι_image {U V : X.Opens} (e : U ≤ V) (W : O
     U.ι ''ᵁ X.homOfLE e ⁻¹ᵁ W ≤ V.ι ''ᵁ W := by
   simp [Scheme.ι_image_homOfLE_eq_ι_image_inf]
 
-@[simp]
+-- This should fire even when `app_eq_appLE` is removed from the simp set.
+@[simp, nolint simpNF]
 theorem Scheme.homOfLE_app {U V : X.Opens} (e : U ≤ V) (W : Opens V) :
     (X.homOfLE e).app W = X.presheaf.map (homOfLE <| X.ι_image_homOfLE_le_ι_image e W).op := by
   rw [IsOpenImmersion.app_eq_appIso_inv_app_of_comp_eq _ _ _ (X.homOfLE_ι e).symm W]

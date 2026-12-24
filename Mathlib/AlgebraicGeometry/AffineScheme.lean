@@ -372,8 +372,9 @@ lemma Scheme.Opens.toSpecΓ_appLE_top {X : Scheme.{u}} (U : X.Opens) (V) :
       U.toScheme.presheaf.map (homOfLE (by simp)).op := by
   rw [← Scheme.Opens.toSpecΓ_appTop_assoc, Scheme.Hom.appTop_eq_appLE, Scheme.Hom.appLE_map]
 
+-- This should fire even when `app_eq_appLE` is removed from the simp set.
 set_option backward.isDefEq.respectTransparency false in
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp, nolint simpNF)]
 lemma Scheme.Opens.toSpecΓ_naturality {X Y : Scheme} (f : X ⟶ Y) (U : Y.Opens) :
     (f ⁻¹ᵁ U).toSpecΓ ≫ Spec.map (f.app U) = f ∣_ U ≫ U.toSpecΓ := by
   simp [toSpecΓ, topIso, Hom.app_eq_appLE, Hom.appTop_eq_appLE, ← Spec.map_comp,
@@ -595,7 +596,6 @@ theorem fromSpec_image_basicOpen :
   rw [Set.image_preimage_eq_inter_range, Set.inter_eq_left, hU.range_fromSpec]
   exact Scheme.basicOpen_le _ _
 
-@[simp]
 theorem basicOpen_fromSpec_app :
     (Spec Γ(X, U)).basicOpen (hU.fromSpec.app U f) = PrimeSpectrum.basicOpen f := by
   rw [← hU.fromSpec_preimage_basicOpen, Scheme.preimage_basicOpen]

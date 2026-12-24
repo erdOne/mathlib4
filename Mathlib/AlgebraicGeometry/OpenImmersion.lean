@@ -35,12 +35,13 @@ universe v v₁ v₂ u
 /-- A morphism of Schemes is an open immersion if it is an open immersion as a morphism
 of LocallyRingedSpaces
 -/
-abbrev IsOpenImmersion : MorphismProperty (Scheme.{u}) :=
-  fun _ _ f ↦ LocallyRingedSpace.IsOpenImmersion f.toLRSHom
+@[mk_iff]
+class IsOpenImmersion {X Y : Scheme.{u}} (f : X ⟶ Y) : Prop extends
+  LocallyRingedSpace.IsOpenImmersion f.toLRSHom
 
 instance IsOpenImmersion.comp {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
-    [IsOpenImmersion f] [IsOpenImmersion g] : IsOpenImmersion (f ≫ g) :=
-  LocallyRingedSpace.IsOpenImmersion.comp f.toLRSHom g.toLRSHom
+    [IsOpenImmersion f] [IsOpenImmersion g] : IsOpenImmersion (f ≫ g) where
+  __ := LocallyRingedSpace.IsOpenImmersion.comp f.toLRSHom g.toLRSHom
 
 namespace LocallyRingedSpace.IsOpenImmersion
 
@@ -50,7 +51,7 @@ protected def scheme (X : LocallyRingedSpace.{u})
     (h :
       ∀ x : X,
         ∃ (R : CommRingCat) (f : Spec.toLocallyRingedSpace.obj (op R) ⟶ X),
-          (x ∈ Set.range f.base :) ∧ LocallyRingedSpace.IsOpenImmersion f) :
+          x ∈ Set.range f.base ∧ LocallyRingedSpace.IsOpenImmersion f) :
     Scheme where
   toLocallyRingedSpace := X
   local_affine := by
@@ -85,8 +86,9 @@ theorem mem_opensRange {f : X ⟶ Y} [IsOpenImmersion f] {y : Y} :
     y ∈ opensRange f ↔ ∃ x, f x = y := .rfl
 
 /-- The functor `opens X ⥤ opens Y` associated with an open immersion `f : X ⟶ Y`. -/
+@[implicit_reducible]
 def opensFunctor : X.Opens ⥤ Y.Opens :=
-  LocallyRingedSpace.IsOpenImmersion.opensFunctor f.toLRSHom
+  IsOpenEmbedding.functor (f := TopCat.ofHom f.base.hom) f.isOpenEmbedding
 
 /-- The adjunction image-preimage adjunction for an open immersion of schemes. -/
 def opensFunctorAdjunction : f.opensFunctor ⊣ TopologicalSpace.Opens.map f.base :=
@@ -110,7 +112,7 @@ lemma coverPreserving_opensFunctor :
 
 instance {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] :
     PreservesLimitsOfShape WalkingCospan (Scheme.Hom.opensFunctor f) := by
-  dsimp [Scheme.Hom.opensFunctor]
+  change PreservesLimitsOfShape _ (LocallyRingedSpace.IsOpenImmersion.opensFunctor f.toLRSHom)
   infer_instance
 
 instance {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] :
@@ -118,6 +120,9 @@ instance {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] :
       (Opens.grothendieckTopology _) := by
   refine Functor.PreservesOneHypercovers.of_coverPreserving ?_
   exact Scheme.Hom.coverPreserving_opensFunctor f
+
+instance (priority := low) {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIso f] :
+    IsOpenImmersion f where
 
 /-- `f ''ᵁ U` is notation for the image (as an open set) of `U` under an open immersion `f`.
 The preferred name in lemmas is `image` and it should be treated as an infix. -/
@@ -145,6 +150,7 @@ lemma opensRange_comp {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z)
     [IsOpenImmersion f] [IsOpenImmersion g] : (f ≫ g).opensRange = g ''ᵁ f.opensRange :=
   TopologicalSpace.Opens.ext (Set.range_comp g f)
 
+@[simp]
 lemma opensRange_of_isIso {X Y : Scheme} (f : X ⟶ Y) [IsIso f] :
     f.opensRange = ⊤ :=
   TopologicalSpace.Opens.ext (Set.range_eq_univ.mpr f.homeomorph.surjective)
@@ -212,10 +218,10 @@ lemma apply_mem_image_iff {X Y : Scheme} (f : X ⟶ Y) [IsOpenImmersion f]
 @[simp]
 lemma preimage_opensRange {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] :
     f ⁻¹ᵁ f.opensRange = ⊤ := by
-  simp [Scheme.Hom.opensRange]
+  ext1; simp
 
-set_option backward.isDefEq.respectTransparency false in
-instance (U : X.Opens) : IsIso (f.app (f ''ᵁ U)) := by delta opensFunctor; infer_instance
+instance (U : X.Opens) : IsIso (f.app (f ''ᵁ U)) :=
+  PresheafedSpace.IsOpenImmersion.c_iso' f.toHom U rfl
 
 lemma isIso_app (V : Y.Opens) (hV : V ≤ f.opensRange) : IsIso (f.app V) := by
   rw [show V = f ''ᵁ f ⁻¹ᵁ V from Opens.ext (Set.image_preimage_eq_of_subset hV).symm]
@@ -237,15 +243,15 @@ theorem appIso_hom (U) :
   (PresheafedSpace.IsOpenImmersion.inv_invApp f.toPshHom U).trans (by rw [eqToHom_op]; rfl)
 
 /-- A variant of `appIso_hom` that uses `Hom.appLE`. -/
+@[simp]
 theorem appIso_hom' (U) :
     (f.appIso U).hom = f.appLE (f ''ᵁ U) U (preimage_image_eq f U).ge :=
   f.appIso_hom U
 
-@[reassoc (attr := simp)]
 lemma appIso_hom_naturality {U V : X.Opens} (i : op U ⟶ op V) :
     dsimp% Y.presheaf.map (f.opensFunctor.op.map i) ≫ (f.appIso V).hom =
       (f.appIso U).hom ≫ X.presheaf.map i := by
-  simp [← cancel_mono (f.appIso V).inv]
+  simp
 
 @[reassoc (attr := simp)]
 theorem app_appIso_inv (U) :
@@ -255,7 +261,7 @@ theorem app_appIso_inv (U) :
 
 /-- A variant of `app_invApp` that gives an `eqToHom` instead of `homOfLE`. -/
 @[reassoc]
-theorem app_invApp' (U) (hU : U ≤ f.opensRange) :
+theorem app_appIso_inv' (U) (hU : U ≤ f.opensRange) :
     f.app U ≫ (f.appIso (f ⁻¹ᵁ U)).inv =
       Y.presheaf.map (eqToHom (Opens.ext <| by simpa [Set.image_preimage_eq_inter_range])).op :=
   PresheafedSpace.IsOpenImmersion.app_invApp _ _
@@ -266,29 +272,22 @@ theorem appIso_inv_app (U) :
     (f.appIso U).inv ≫ f.app (f ''ᵁ U) = X.presheaf.map (eqToHom (preimage_image_eq f U)).op :=
   (PresheafedSpace.IsOpenImmersion.invApp_app _ _).trans (by rw [eqToHom_op])
 
-set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc (attr := simp), elementwise nosimp]
-lemma appLE_appIso_inv {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] {U : Y.Opens}
+lemma appLE_appIso_inv {U : Y.Opens}
     {V : X.Opens} (e : V ≤ f ⁻¹ᵁ U) :
     f.appLE U V e ≫ (f.appIso V).inv =
-        Y.presheaf.map (homOfLE <| (f.image_mono e).trans
-          (f.image_preimage_eq_opensRange_inf U ▸ inf_le_right)).op := by
-  simp only [appLE, Category.assoc, appIso_inv_naturality, Functor.op_obj, Functor.op_map,
-    Quiver.Hom.unop_op, opensFunctor_map_homOfLE, app_appIso_inv_assoc, Opens.carrier_eq_coe]
-  rw [← Functor.map_comp]
-  rfl
+        Y.presheaf.map (homOfLE (by grw [e, image_preimage_le])).op := by
+  simp [Iso.comp_inv_eq]
 
 @[reassoc (attr := simp)]
-lemma appIso_inv_appLE {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] {U V : X.Opens}
+lemma appIso_inv_appLE {U V : X.Opens}
     (e : V ≤ f ⁻¹ᵁ f ''ᵁ U) :
     (f.appIso U).inv ≫ f.appLE (f ''ᵁ U) V e =
         X.presheaf.map (homOfLE (by rwa [preimage_image_eq] at e)).op := by
-  simp only [appLE, appIso_inv_app_assoc, eqToHom_op]
-  rw [← Functor.map_comp]
-  rfl
+  simp [Iso.inv_comp_eq]
 
 lemma appIso_inv_app_presheafMap (U : X.Opens) :
-    (f.appIso U).inv ≫ f.app _ ≫
+    (f.appIso U).inv ≫ f.app (f ''ᵁ U) ≫
       X.presheaf.map (eqToHom (f.preimage_image_eq U).symm).op = 𝟙 _ := by
   rw [Scheme.Hom.appIso_inv_app_assoc, ← Functor.map_comp, ← X.presheaf.map_id]; rfl
 
@@ -296,7 +295,7 @@ set_option backward.isDefEq.respectTransparency false in
 @[simp]
 lemma id_appIso (U : X.Opens) :
     (𝟙 X :).appIso U = X.presheaf.mapIso (eqToIso (by simp)).op := by
-  ext; simp [appIso_hom]
+  ext; simp; rfl
 
 set_option backward.isDefEq.respectTransparency.types false in
 @[simp]
@@ -304,7 +303,7 @@ lemma comp_appIso {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) [IsOpenImmers
     [IsOpenImmersion g] (U : X.Opens) :
     (f ≫ g).appIso U =
       Z.presheaf.mapIso (eqToIso (by simp)).op ≪≫ g.appIso _ ≪≫ f.appIso U := by
-  ext : 1; simp [appIso_hom, app_eq_appLE, appLE_comp_appLE, -comp_appLE]
+  ext : 1; simp
 
 end Scheme.Hom
 
@@ -321,6 +320,7 @@ namespace Scheme
 
 instance isOpenImmersion_SpecMap_localizationAway {R : CommRingCat.{u}} (f : R) :
     IsOpenImmersion (Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away f)))) := by
+  refine (isOpenImmersion_iff _).mpr ?_
   apply SheafedSpace.IsOpenImmersion.of_stalk_iso (H := ?_)
   · exact (PrimeSpectrum.localization_away_isOpenEmbedding (Localization.Away f) f :)
   · intro x
@@ -362,8 +362,9 @@ theorem exists_affine_mem_range_and_range_subset
     PrimeSpectrum.isBasis_basic_opens.exists_subset_of_mem_open this (Opens.is_open' _)
   let f : Spec ↧(Localization.Away r) ⟶ X :=
     Spec.map (CommRingCat.ofHom (algebraMap R (Localization.Away r))) ≫ ⟨e.inv ≫ X.ofRestrict _⟩
+  have : IsOpenImmersion (X := Spec _) ⟨e.inv ≫ X.ofRestrict _⟩ := ⟨⟩
   refine ⟨↧(Localization.Away r), f, inferInstance, ?_⟩
-  rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp]
+  rw [Scheme.Hom.coe_comp, Set.range_comp]
   erw [PrimeSpectrum.localization_away_comap_range (Localization.Away r) r]
   exact ⟨⟨_, hr, congr(($(e.hom_inv_id).base ⟨x, hxV⟩).val)⟩, Set.image_subset_iff.mpr hr'⟩
 
@@ -402,8 +403,8 @@ def toSchemeHom : toScheme Y f ⟶ Y :=
 theorem toSchemeHom_toPshHom : (toSchemeHom Y f).toPshHom = f :=
   rfl
 
-instance toSchemeHom_isOpenImmersion : AlgebraicGeometry.IsOpenImmersion (toSchemeHom Y f) :=
-  H
+instance toSchemeHom_isOpenImmersion : AlgebraicGeometry.IsOpenImmersion (toSchemeHom Y f) where
+  __ := H
 
 theorem scheme_eq_of_locallyRingedSpace_eq {X Y : Scheme.{u}}
     (H : X.toLocallyRingedSpace = Y.toLocallyRingedSpace) : X = Y := by
@@ -441,8 +442,8 @@ lemma Scheme.ofRestrict_app (V) :
     (X.ofRestrict h).app V = X.presheaf.map (h.isOpenMap.adjunction.counit.app V).op :=
   rfl
 
-instance IsOpenImmersion.ofRestrict : IsOpenImmersion (X.ofRestrict h) :=
-  show PresheafedSpace.IsOpenImmersion (X.toPresheafedSpace.ofRestrict h) by infer_instance
+instance IsOpenImmersion.ofRestrict : IsOpenImmersion (X.ofRestrict h) where
+  __ := show PresheafedSpace.IsOpenImmersion (X.toPresheafedSpace.ofRestrict h) by infer_instance
 
 @[simp]
 lemma Scheme.ofRestrict_appLE (V W e) :
@@ -471,19 +472,17 @@ namespace IsOpenImmersion
 variable {X Y Z : Scheme.{u}} (f : X ⟶ Z) (g : Y ⟶ Z)
 variable [H : IsOpenImmersion f]
 
-instance (priority := 100) of_isIso [IsIso g] : IsOpenImmersion g :=
-  LocallyRingedSpace.IsOpenImmersion.of_isIso _
-
 theorem isIso {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] [Epi f.base] : IsIso f :=
   @isIso_of_reflects_iso _ _ _ _ _ _ f
     (Scheme.forgetToLocallyRingedSpace ⋙
       LocallyRingedSpace.forgetToSheafedSpace ⋙ SheafedSpace.forgetToPresheafedSpace)
-    (@PresheafedSpace.IsOpenImmersion.to_iso _ _ _ _ f.toPshHom ‹_› _) _
+    (PresheafedSpace.IsOpenImmersion.to_iso f.toPshHom) _
 
 theorem of_isIso_stalkMap {X Y : Scheme.{u}} (f : X ⟶ Y) (hf : IsOpenEmbedding f)
-    [∀ x, IsIso (f.stalkMap x)] : IsOpenImmersion f :=
-  have (x : X) : IsIso (f.toShHom.hom.stalkMap x) := inferInstanceAs (IsIso (f.stalkMap x))
-  SheafedSpace.IsOpenImmersion.of_stalk_iso f.toShHom hf
+    [∀ x, IsIso (f.stalkMap x)] : IsOpenImmersion f where
+  __ :=
+    have (x : X) : IsIso (f.toShHom.hom.stalkMap x) := inferInstanceAs (IsIso (f.stalkMap x))
+    SheafedSpace.IsOpenImmersion.of_stalk_iso f.toShHom hf
 
 instance {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] (x : X) :
     IsIso (f.stalkMap x) :=
@@ -528,6 +527,20 @@ theorem _root_.AlgebraicGeometry.isIso_iff_isIso_stalkMap {X Y : Scheme.{u}} (f 
     infer_instance
   · intro H; exact ⟨inferInstance, (TopCat.homeoOfIso (asIso f.base)).isOpenEmbedding⟩
 
+instance (priority := 100) isOpenImmersion_of_isEmpty {X Y : Scheme} (f : X ⟶ Y)
+    [IsEmpty X] : IsOpenImmersion f := by
+  apply +allowSynthFailures IsOpenImmersion.of_isIso_stalkMap
+  · exact .of_isEmpty (X := X) _
+  · intro (i : X); exact isEmptyElim i
+
+instance (priority := 100) isIso_of_isEmpty {X Y : Scheme} (f : X ⟶ Y) [IsEmpty Y] :
+    IsIso f := by
+  have : IsEmpty X := f.base.hom.toFun.isEmpty
+  have : Epi f.base := by
+    rw [TopCat.epi_iff_surjective]; rintro (x : Y)
+    exact isEmptyElim x
+  apply IsOpenImmersion.isIso
+
 /-- An open immersion induces an isomorphism from the domain onto the image -/
 def isoRestrict : X ≅ Z.restrict f.isOpenEmbedding :=
   Scheme.fullyFaithfulForgetToLocallyRingedSpace.preimageIso
@@ -539,8 +552,7 @@ instance mono : Mono f :=
   (forget).mono_of_mono_map (inferInstanceAs (Mono f.toLRSHom))
 
 lemma le_monomorphisms :
-    IsOpenImmersion ≤ MorphismProperty.monomorphisms Scheme.{u} := fun _ _ _ _ ↦
-  MorphismProperty.monomorphisms.infer_property _
+    @IsOpenImmersion ≤ MorphismProperty.monomorphisms Scheme.{u} := fun _ _ _ _ ↦ .infer_property _
 
 instance : LocallyRingedSpace.IsOpenImmersion ((forget).map f) :=
   ⟨H.base_open, H.c_iso⟩
@@ -591,6 +603,7 @@ instance hasPullback_of_right : HasPullback g f :=
 instance : IsOpenImmersion (pullback.snd f g) := by
   have := PreservesPullback.iso_hom_snd forget f g
   dsimp only [Scheme.forgetToLocallyRingedSpace, inducedFunctor_map] at this
+  refine (isOpenImmersion_iff _).mpr ?_
   change LocallyRingedSpace.IsOpenImmersion _
   rw [← this]
   infer_instance
@@ -624,7 +637,7 @@ instance : PreservesLimit (cospan g f) Scheme.forget := by delta Scheme.forget; 
 set_option backward.isDefEq.respectTransparency false in
 theorem range_pullbackSnd :
     Set.range (pullback.snd f g) = g ⁻¹ᵁ f.opensRange := by
-  rw [← show _ = (pullback.snd f g).base from
+  rw [← Scheme.Hom.coe_base, ← show _ = (pullback.snd f g).base from
     PreservesPullback.iso_hom_snd Scheme.forgetToTop f g, TopCat.coe_comp, Set.range_comp,
     Set.range_eq_univ.mpr, ← @Set.preimage_univ _ _ (pullback.fst f.base g.base)]
   -- Porting note (https://github.com/leanprover-community/mathlib4/issues/11224): was `rw`
@@ -634,6 +647,7 @@ theorem range_pullbackSnd :
   rw [← TopCat.epi_iff_surjective]
   infer_instance
 
+@[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Hom.opensRange_pullbackSnd :
     (pullback.snd f g).opensRange = g ⁻¹ᵁ f.opensRange :=
   Opens.ext (range_pullbackSnd f g)
@@ -641,7 +655,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.opensRange_pullbackSnd :
 set_option backward.isDefEq.respectTransparency false in
 theorem range_pullbackFst :
     Set.range (pullback.fst g f) = g ⁻¹ᵁ f.opensRange := by
-  rw [← show _ = (pullback.fst g f).base from
+  rw [← Scheme.Hom.coe_base, ← show _ = (pullback.fst g f).base from
     PreservesPullback.iso_hom_fst Scheme.forgetToTop g f, TopCat.coe_comp, Set.range_comp,
     Set.range_eq_univ.mpr, ← @Set.preimage_univ _ _ (pullback.snd g.base f.base)]
   -- Porting note (https://github.com/leanprover-community/mathlib4/issues/11224): was `rw`
@@ -651,21 +665,22 @@ theorem range_pullbackFst :
   rw [← TopCat.epi_iff_surjective]
   infer_instance
 
+@[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Hom.opensRange_pullbackFst :
     (pullback.fst g f).opensRange = g ⁻¹ᵁ f.opensRange :=
   Opens.ext (range_pullbackFst f g)
 
 theorem range_pullback_to_base_of_left :
     Set.range (pullback.fst f g ≫ f) = Set.range f ∩ Set.range g := by
-  rw [pullback.condition, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
-    range_pullbackSnd, Opens.map_obj, Opens.coe_mk,
-    Set.image_preimage_eq_inter_range, Opens.carrier_eq_coe, Scheme.Hom.coe_opensRange]
+  rw [pullback.condition, Scheme.Hom.coe_comp, Set.range_comp,
+    range_pullbackSnd, Scheme.Hom.coe_preimage,
+    Set.image_preimage_eq_inter_range, Scheme.Hom.coe_opensRange]
 
 theorem range_pullback_to_base_of_right :
     Set.range (pullback.fst g f ≫ g) = Set.range g ∩ Set.range f := by
-  rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, range_pullbackFst,
-    Opens.map_obj, Opens.coe_mk, Set.image_preimage_eq_inter_range,
-    Set.inter_comm, Opens.carrier_eq_coe, Scheme.Hom.coe_opensRange]
+  rw [Scheme.Hom.coe_comp, Set.range_comp, range_pullbackFst,
+   Scheme.Hom.coe_preimage, Set.image_preimage_eq_inter_range,
+    Set.inter_comm, Scheme.Hom.coe_opensRange]
 
 lemma image_preimage_eq_preimage_image_of_isPullback {X Y U V : Scheme.{u}}
     {f : X ⟶ Y} {f' : U ⟶ V} {iU : U ⟶ X} {iV : V ⟶ Y} [IsOpenImmersion iV] [IsOpenImmersion iU]
@@ -673,8 +688,8 @@ lemma image_preimage_eq_preimage_image_of_isPullback {X Y U V : Scheme.{u}}
   ext x
   by_cases hx : x ∈ Set.range iU
   · obtain ⟨x, rfl⟩ := hx
-    simp only [SetLike.mem_coe, Opens.map_coe, Set.mem_preimage, ← Scheme.Hom.comp_apply, ← H.w]
-    simp
+    have (x : U) : iV (f' x) = f (iU x) := congr($H.w x)
+    simp [← this, iU.isOpenEmbedding.injective.eq_iff, iV.isOpenEmbedding.injective.eq_iff]
   · constructor
     · rintro ⟨x, hx, rfl⟩; cases hx ⟨x, rfl⟩
     · rintro ⟨y, hy, e : iV y = f x⟩
@@ -701,7 +716,8 @@ theorem lift_uniq (H' : Set.range g ⊆ Set.range f) (l : Y ⟶ X) (hl : l ≫ f
 
 @[reassoc]
 lemma comp_lift {Y' : Scheme} (g' : Y' ⟶ Y) (H : Set.range g ⊆ Set.range f) :
-    g' ≫ lift f g H = lift f (g' ≫ g) (.trans (by simp [Set.range_comp_subset_range]) H) := by
+    g' ≫ lift f g H = lift f (g' ≫ g)
+      (.trans (by simp [Scheme.Hom.coe_comp, Set.range_comp_subset_range]) H) := by
   simp [← cancel_mono f]
 
 theorem isPullback_lift_id
@@ -713,23 +729,23 @@ theorem isPullback_lift_id
   · simp
 
 /-- Two open immersions with equal range are isomorphic. -/
-def isoOfRangeEq [IsOpenImmersion g] (e : Set.range f = Set.range g) : X ≅ Y where
-  hom := lift g f (le_of_eq e)
-  inv := lift f g (le_of_eq e.symm)
+def isoOfRangeEq [IsOpenImmersion g] (e : f.opensRange = g.opensRange) : X ≅ Y where
+  hom := lift g f (by exact e.le)
+  inv := lift f g (by exact e.ge)
   hom_inv_id := by rw [← cancel_mono f]; simp
   inv_hom_id := by rw [← cancel_mono g]; simp
 
 @[reassoc (attr := simp)]
 lemma isoOfRangeEq_hom_fac {X Y Z : Scheme.{u}} (f : X ⟶ Z) (g : Y ⟶ Z)
-    [IsOpenImmersion f] [IsOpenImmersion g] (e : Set.range f = Set.range g) :
+    [IsOpenImmersion f] [IsOpenImmersion g] (e : f.opensRange = g.opensRange) :
     (isoOfRangeEq f g e).hom ≫ g = f :=
-  lift_fac _ _ (le_of_eq e)
+  lift_fac _ _ _
 
 @[reassoc (attr := simp)]
 lemma isoOfRangeEq_inv_fac {X Y Z : Scheme.{u}} (f : X ⟶ Z) (g : Y ⟶ Z)
-    [IsOpenImmersion f] [IsOpenImmersion g] (e : Set.range f = Set.range g) :
+    [IsOpenImmersion f] [IsOpenImmersion g] (e : f.opensRange = g.opensRange) :
     (isoOfRangeEq f g e).inv ≫ f = g :=
-  lift_fac _ _ (le_of_eq e.symm)
+  lift_fac _ _ _
 
 theorem app_eq_invApp_app_of_comp_eq_aux {X Y U : Scheme.{u}} (f : Y ⟶ U) (g : U ⟶ X) (fg : Y ⟶ X)
     (H : fg = f ≫ g) [h : IsOpenImmersion g] (V : U.Opens) :
@@ -743,9 +759,7 @@ theorem app_eq_appIso_inv_app_of_comp_eq {X Y U : Scheme.{u}} (f : Y ⟶ U) (g :
     f.app V = (g.appIso V).inv ≫ fg.app (g ''ᵁ V) ≫ Y.presheaf.map
       (eqToHom <| IsOpenImmersion.app_eq_invApp_app_of_comp_eq_aux f g fg H V).op := by
   subst H
-  rw [Scheme.Hom.comp_app, Category.assoc, Scheme.Hom.appIso_inv_app_assoc, f.naturality_assoc,
-    ← Functor.map_comp, ← op_comp, Quiver.Hom.unop_op, eqToHom_map, eqToHom_trans,
-    eqToHom_op, eqToHom_refl, CategoryTheory.Functor.map_id, Category.comp_id]
+  simp [Scheme.Hom.app_eq_appLE, Iso.eq_inv_comp, Scheme.Hom.appIso_hom']
 
 theorem lift_app {X Y U : Scheme.{u}} (f : U ⟶ Y) (g : X ⟶ Y) [IsOpenImmersion f] (H)
     (V : U.Opens) :
@@ -757,7 +771,7 @@ lemma isPullback {U V X Y : Scheme.{u}} (g : U ⟶ V) (iU : U ⟶ X) (iV : V ⟶
     [IsOpenImmersion iU] [IsOpenImmersion iV] (H : iU ≫ f = g ≫ iV)
     (H' : f ⁻¹ᵁ iV.opensRange = iU.opensRange) : IsPullback g iU iV f := by
   let e := IsOpenImmersion.isoOfRangeEq (pullback.snd iV f) iU
-    (by simpa [range_pullbackSnd] using congr(($H').carrier))
+    (by simpa [Scheme.Hom.opensRange_pullbackSnd])
   convert!
     (IsPullback.of_horiz_isIso
           (show CommSq e.inv iU (pullback.snd iV f) (𝟙 X) from ⟨by simp [e]⟩)).paste_horiz
@@ -776,13 +790,12 @@ def ΓIso {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] (U : Y.Opens) :
 lemma ΓIso_inv {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] (U : Y.Opens) :
     (ΓIso f U).inv = f.appLE (f.opensRange ⊓ U) (f ⁻¹ᵁ U)
       (by rw [← f.image_preimage_eq_opensRange_inf, f.preimage_image_eq]) := by
-  simp only [ΓIso, Iso.trans_inv, Functor.mapIso_inv, Iso.op_inv, eqToIso.inv, eqToHom_op,
-    Iso.symm_inv, Scheme.Hom.appIso_hom', Scheme.Hom.map_appLE]
+  simp [ΓIso]
 
 @[reassoc, elementwise]
 lemma map_ΓIso_inv {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] (U : Y.Opens) :
     Y.presheaf.map (homOfLE inf_le_right).op ≫ (ΓIso f U).inv = f.app U := by
-  simp [Scheme.Hom.appLE_eq_app]
+  simp
 
 @[reassoc, elementwise]
 lemma app_ΓIso_hom {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f] (U : Y.Opens) :
@@ -816,7 +829,7 @@ section MorphismProperty
 
 instance isOpenImmersion_isStableUnderComposition :
     MorphismProperty.IsStableUnderComposition @IsOpenImmersion where
-  comp_mem f g _ _ := LocallyRingedSpace.IsOpenImmersion.comp f.toLRSHom g.toLRSHom
+  comp_mem _ _ _ _ := inferInstance
 
 instance isOpenImmersion_respectsIso : MorphismProperty.RespectsIso @IsOpenImmersion := by
   apply MorphismProperty.respectsIso_of_isStableUnderComposition

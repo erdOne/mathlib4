@@ -67,7 +67,7 @@ instance : IsStableUnderBaseChange @IsFinite :=
 set_option backward.isDefEq.respectTransparency.types false in
 instance : ContainsIdentities @IsFinite :=
   HasAffineProperty.affineAnd_containsIdentities inferInstance
-    RingHom.finite_respectsIso RingHom.finite_containsIdentities
+    RingHom.finite_containsIdentities
 
 instance : IsMultiplicative @IsFinite where
 
@@ -135,8 +135,8 @@ lemma _root_.AlgebraicGeometry.IsClosedImmersion.iff_isFinite_and_mono :
     RingHom.surjective_iff_epi_and_finite, @and_comm (Epi _), ← and_assoc]
   refine and_congr_right fun ⟨_, _⟩ ↦
     Iff.trans ?_ (arrow_mk_iso_iff (monomorphisms _) (arrowIsoSpecΓOfIsAffine f).symm)
-  trans Mono (f.app ⊤).op
-  · exact ⟨fun h ↦ inferInstance, fun h ↦ show Epi (f.app ⊤).op.unop by infer_instance⟩
+  trans Mono f.appTop.op
+  · exact ⟨fun h ↦ inferInstance, fun h ↦ show Epi f.appTop.op.unop by infer_instance⟩
   exact (Functor.mono_map_iff_mono Scheme.Spec _).symm
 
 lemma _root_.AlgebraicGeometry.IsClosedImmersion.eq_isFinite_inf_mono :
@@ -197,7 +197,7 @@ lemma isFinite_iff_locallyOfFiniteType_of_jacobsonSpace
   · exact ⟨inferInstance, inferInstance⟩
   have : IrreducibleSpace X := ⟨‹_›⟩
   obtain ⟨R, rfl⟩ := hX
-  have : IsDomain R := (affine_isIntegral_iff R).mp (isIntegral_of_irreducibleSpace_of_isReduced _)
+  have : IsDomain R := (isIntegral_Spec_iff R).mp (isIntegral_of_irreducibleSpace_of_isReduced _)
   obtain ⟨φ, rfl⟩ := Spec.map_surjective f
   rw [IsFinite.SpecMap_iff, HasRingHomProperty.Spec_iff (P := @LocallyOfFiniteType)]
   have := (PrimeSpectrum.t1Space_iff_isField (R := R)).mp (show T1Space (Spec R) by infer_instance)
@@ -215,7 +215,7 @@ lemma Scheme.Hom.closedPoints_subset_preimage_closedPoints
   have := isClosed_singleton_iff_isClosedImmersion.mp hx
   have := (isFinite_iff_locallyOfFiniteType_of_jacobsonSpace
     (f := X.fromSpecResidueField x ≫ f)).mpr inferInstance
-  simpa [Set.range_comp, Scheme.range_fromSpecResidueField] using
+  simpa [Set.range_comp, Scheme.range_fromSpecResidueField, Scheme.Hom.coe_comp] using
     (X.fromSpecResidueField x ≫ f).isClosedMap.isClosed_range
 
 @[deprecated (since := "2026-09-17")]

@@ -135,14 +135,14 @@ lemma specializingMap (H : ValuativeCriterion.Existence f) :
     rfl
   obtain ⟨l, hl₁, hl₂⟩ := (H { R := A, K := X.residueField x', commSq := ⟨w⟩, .. }).exists_lift
   dsimp only at hl₁ hl₂
-  refine ⟨l (closedPoint A), ?_, ?_⟩
+  refine ⟨l ⊥, ?_, ?_⟩
   · simp_rw [← Scheme.fromSpecResidueField_apply x' (closedPoint (X.residueField x')), ← hl₁]
     exact (specializes_closedPoint _).map l.continuous
   · rw [← Scheme.Hom.comp_apply, hl₂]
-    simp only [Scheme.Hom.comp_base, TopCat.coe_comp, Function.comp_apply]
-    have : Spec.map stalk_y_to_A (closedPoint A) = closedPoint (Y.presheaf.stalk y) :=
-      comap_closedPoint (S := A) (stalk_y_to_residue_x'.hom.codRestrict A.toSubring hA)
-    rw [this, Y.fromSpecStalk_closedPoint]
+    simp only [Scheme.Hom.comp_apply]
+    have : IsLocalHom stalk_y_to_A.hom :=
+      inferInstanceAs (IsLocalHom ((stalk_y_to_residue_x'.hom.codRestrict _ hA)))
+    rw [Spec.map_bot, Y.fromSpecStalk_closedPoint]
 
 instance {R S : CommRingCat} (e : R ≅ S) : IsLocalHom e.hom.hom :=
   isLocalHom_of_isIso _
@@ -156,27 +156,23 @@ lemma of_specializingMap (H : (topologically @SpecializingMap).universally f) :
   let : Field (CommRingCat.of K) := ‹_›
   replace H := H (pullback.snd i₂ f) i₂ (pullback.fst i₂ f) (.of_hasPullback i₂ f)
   let lft := pullback.lift (Spec.map (CommRingCat.ofHom (algebraMap R K))) i₁ w.symm
-  obtain ⟨x, h₁, h₂⟩ := @H (lft (closedPoint _)) _ (specializes_closedPoint (R := R) _)
+  obtain ⟨x, h₁, h₂⟩ := @H (lft ⊥) _ (specializes_bot _)
   let e : ↧R ≅ (Spec ↧R).presheaf.stalk (pullback.fst i₂ f x) :=
-    (stalkClosedPointIso ↧R).symm ≪≫
-      (Spec ↧R).presheaf.stalkCongr (.of_eq h₂.symm)
+    (stalkClosedPointIso ↧R).symm ≪≫ (Spec ↧R).presheaf.stalkCongr (.of_eq h₂.symm)
   let α := e.hom ≫ (pullback.fst i₂ f).stalkMap x
   have : IsLocalHom e.hom.hom := isLocalHom_of_isIso e.hom
   have : IsLocalHom α.hom := inferInstanceAs
     (IsLocalHom (((pullback.fst i₂ f).stalkMap x).hom.comp e.hom.hom))
   let β := (pullback i₂ f).presheaf.stalkSpecializes h₁ ≫ Scheme.stalkClosedPointTo lft
   have hαβ : α ≫ β = CommRingCat.ofHom (algebraMap R K) := by
-    simp only [CommRingCat.coe_of, Iso.trans_hom, Iso.symm_hom, TopCat.Presheaf.stalkCongr_hom,
-      Category.assoc, α, e, β, stalkClosedPointIso_inv, StructureSheaf.toStalk]
+    simp only [Iso.trans_hom, Iso.symm_hom, TopCat.Presheaf.stalkCongr_hom,
+      Category.assoc, α, e, β, stalkClosedPointIso_inv]
     change (Scheme.ΓSpecIso ↧R).inv ≫ (Spec ↧R).presheaf.germ _ _ _ ≫ _ = _
     simp only [TopCat.Presheaf.germ_stalkSpecializes_assoc, Scheme.Hom.germ_stalkMap_assoc]
-    -- `map_top` introduces defeq problems, according to `check_compositions`.
-    -- This is probably the cause of the `erw` needed below.
-    simp only [TopologicalSpace.Opens.map_top]
-    rw [Scheme.germ_stalkClosedPointTo lft ⊤ trivial]
-    erw [← Scheme.Hom.comp_app_assoc lft (pullback.fst i₂ f)]
-    rw [pullback.lift_fst]
-    simp
+    rw [Scheme.germ_stalkClosedPointTo lft _ (by simp)]
+    dsimp
+    simp only [Scheme.Hom.app_eq_appLE, Scheme.Hom.preimage_top, Scheme.Hom.appLE_comp_appLE_assoc]
+    simp [lft, ← Scheme.Hom.appTop_eq_appLE]
   have hbij := (bijective_rangeRestrict_comp_of_valuationRing (R := R) (K := K) α.hom β.hom
     (CommRingCat.hom_ext_iff.mp hαβ))
   let φ : (pullback i₂ f).presheaf.stalk x ⟶ ↧R := CommRingCat.ofHom <|
@@ -247,86 +243,53 @@ lemma UniversallyClosed.of_valuativeCriterion [QuasiCompact f]
 
 section Uniqueness
 
-/-- The **valuative criterion** for separated morphisms. -/
-@[stacks 01L0]
-lemma IsSeparated.of_valuativeCriterion [QuasiSeparated f]
-    (hf : ValuativeCriterion.Uniqueness f) : IsSeparated f where
-  isClosedImmersion_diagonal := by
-    suffices h : ValuativeCriterion.Existence (pullback.diagonal f) by
-      have := UniversallyClosed.of_valuativeCriterion (pullback.diagonal f) h
-      exact .of_isPreimmersion _ (pullback.diagonal f).isClosedMap.isClosed_range
-    intro S
-    have hc : CommSq S.i₁ (Spec.map (CommRingCat.ofHom (algebraMap S.R S.K)))
-        f (S.i₂ ≫ pullback.fst f f ≫ f) := ⟨by simp [← S.commSq.w_assoc]⟩
-    let S' : ValuativeCommSq f := ⟨S.R, S.K, S.i₁, S.i₂ ≫ pullback.fst f f ≫ f, hc⟩
-    have : Subsingleton S'.commSq.LiftStruct := hf S'
-    let S'l₁ : S'.commSq.LiftStruct := ⟨S.i₂ ≫ pullback.fst f f,
-      by simp [S', ← S.commSq.w_assoc], by simp [S']⟩
-    let S'l₂ : S'.commSq.LiftStruct := ⟨S.i₂ ≫ pullback.snd f f,
-      by simp [S', ← S.commSq.w_assoc], by simp [S', pullback.condition]⟩
-    have h₁₂ : S'l₁ = S'l₂ := Subsingleton.elim _ _
-    constructor
-    constructor
-    refine ⟨S.i₂ ≫ pullback.fst _ _, ?_, ?_⟩
-    · simp [← S.commSq.w_assoc]
-    · simp only [Category.assoc]
-      apply IsPullback.hom_ext (IsPullback.of_hasPullback _ _)
-      · simp
-      · simp only [Category.assoc, pullback.diagonal_snd, Category.comp_id]
-        exact congrArg CommSq.LiftStruct.l h₁₂
-
-set_option backward.isDefEq.respectTransparency false in
-@[stacks 01KZ]
-lemma IsSeparated.valuativeCriterion [IsSeparated f] : ValuativeCriterion.Uniqueness f := by
-  intro S
+attribute [local simp] CommSq.LiftStruct.fac_right CommSq.LiftStruct.fac_left in
+lemma ValuativeCriterion.diagonal_existence :
+    ValuativeCriterion.Existence.diagonal = ValuativeCriterion.Uniqueness := by
+  ext X Y f
   constructor
-  rintro ⟨l₁, hl₁, hl₁'⟩ ⟨l₂, hl₂, hl₂'⟩
-  ext : 1
-  dsimp at *
-  have h := hl₁'.trans hl₂'.symm
-  let Z := pullback (pullback.diagonal f) (pullback.lift l₁ l₂ h)
-  let g : Z ⟶ Spec ↧S.R := pullback.snd _ _
-  have : IsClosedImmersion g := MorphismProperty.pullback_snd _ _ inferInstance
-  have hZ : IsAffine Z := by
-    rw [@HasAffineProperty.iff_of_isAffine @IsClosedImmersion] at this
-    exact this.left
-  suffices IsIso g by
-    rw [← cancel_epi g]
-    conv_lhs => rw [← pullback.lift_fst l₁ l₂ h, ← pullback.condition_assoc]
-    conv_rhs => rw [← pullback.lift_snd l₁ l₂ h, ← pullback.condition_assoc]
-    simp
-  suffices h : Function.Bijective (g.appTop) by
-    refine (HasAffineProperty.iff_of_isAffine (P := MorphismProperty.isomorphisms Scheme)).mpr ?_
-    exact ⟨hZ, (ConcreteCategory.isIso_iff_bijective _).mpr h⟩
-  constructor
-  · let l : Spec ↧S.K ⟶ Z :=
-      pullback.lift S.i₁ (Spec.map (CommRingCat.ofHom (algebraMap S.R S.K))) (by
-        apply IsPullback.hom_ext (IsPullback.of_hasPullback _ _)
-        · simpa using hl₁.symm
-        · simpa using hl₂.symm)
-    have hg : l ≫ g = Spec.map (CommRingCat.ofHom (algebraMap S.R S.K)) :=
-      pullback.lift_snd _ _ _
-    have : Function.Injective ((l ≫ g).appTop) := by
-      rw [hg]
-      let e := arrowIsoΓSpecOfIsAffine (CommRingCat.ofHom <| algebraMap S.R S.K)
-      let P : MorphismProperty CommRingCat :=
-        RingHom.toMorphismProperty <| fun f ↦ Function.Injective f
-      have : (RingHom.toMorphismProperty <| fun f ↦ Function.Injective f).RespectsIso :=
-        RingHom.toMorphismProperty_respectsIso_iff.mp RingHom.injective_respectsIso
-      change P _
-      rw [← MorphismProperty.arrow_mk_iso_iff (P := P) e]
-      exact FaithfulSMul.algebraMap_injective S.R S.K
-    rw [Scheme.Hom.comp_appTop] at this
-    exact Function.Injective.of_comp this
-  · rw [@HasAffineProperty.iff_of_isAffine @IsClosedImmersion] at this
-    exact this.right
+  · refine fun H V ↦ ⟨fun l₁ l₂ ↦ CommSq.LiftStruct.ext ?_⟩
+    obtain ⟨⟨L⟩⟩ := H { __ := V, i₂ := pullback.lift l₁.l l₂.l (by simp), commSq := ⟨by aesop⟩ }
+    trans L.l
+    · simpa [-CommSq.LiftStruct.fac_right] using congr($(L.fac_right) ≫ pullback.fst _ _).symm
+    · simpa [-CommSq.LiftStruct.fac_right] using congr($(L.fac_right) ≫ pullback.snd _ _)
+  · intro H V
+    have h (Z) (g : _ ⟶ Z) := (V.commSq.w_assoc g).symm
+    refine ⟨V.i₂ ≫ pullback.fst .., by simp [h], pullback.hom_ext (by simp) ?_⟩
+    simpa using congr_arg CommSq.LiftStruct.l <|
+      H { __ := V, i₂ := V.i₂ ≫ pullback.fst .. ≫ f, commSq := ⟨by simp [h]⟩ } |>.allEq
+      ⟨V.i₂ ≫ pullback.fst .., by simp [h], by simp⟩
+      ⟨V.i₂ ≫ pullback.snd .., by simp [h], by simp [pullback.condition]⟩
 
+lemma IsSeparated.eq_diagonal_universallyClosed :
+    @IsSeparated = MorphismProperty.diagonal @UniversallyClosed := by
+  ext X Y f
+  dsimp [MorphismProperty.diagonal]
+  exact ⟨fun _ ↦ inferInstance, fun _ ↦
+    ⟨.of_isPreimmersion _ (pullback.diagonal f).isClosedMap.isClosed_range⟩⟩
+
+lemma MorphismProperty.diagonal_inf {C : Type*} [Category* C] [HasPullbacks C]
+    (P Q : MorphismProperty C) :
+    (P ⊓ Q).diagonal = P.diagonal ⊓ Q.diagonal := rfl
+
+set_option backward.isDefEq.respectTransparency.types false in
 /-- The **valuative criterion** for separated morphisms. -/
 lemma IsSeparated.eq_valuativeCriterion :
     @IsSeparated = ValuativeCriterion.Uniqueness ⊓ @QuasiSeparated := by
-  ext X Y f
-  exact ⟨fun _ ↦ ⟨IsSeparated.valuativeCriterion f, inferInstance⟩,
-    fun ⟨H, _⟩ ↦ .of_valuativeCriterion f H⟩
+  rw [IsSeparated.eq_diagonal_universallyClosed, UniversallyClosed.eq_valuativeCriterion,
+    MorphismProperty.diagonal_inf, ValuativeCriterion.diagonal_existence,
+    quasiSeparated_eq_diagonal_is_quasiCompact]
+
+/-- The **valuative criterion** for separated morphisms. -/
+@[stacks 01L0]
+lemma IsSeparated.of_valuativeCriterion [QuasiSeparated f]
+    (hf : ValuativeCriterion.Uniqueness f) : IsSeparated f :=
+  IsSeparated.eq_valuativeCriterion.ge _ _ _ ⟨hf, ‹_›⟩
+
+set_option backward.isDefEq.respectTransparency false in
+@[stacks 01KZ]
+lemma IsSeparated.valuativeCriterion [IsSeparated f] : ValuativeCriterion.Uniqueness f :=
+  (IsSeparated.eq_valuativeCriterion.le _ _ _ ‹_›).1
 
 end Uniqueness
 

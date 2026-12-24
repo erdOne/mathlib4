@@ -51,7 +51,7 @@ lemma le [W.ContainsIdentities] [W.RespectsIso] : P ≤ sourceLocalClosure W P :
   fun X Y f hf ↦ ⟨X.coverOfIsIso (𝟙 X), by simpa⟩
 
 lemma iff_forall_exists [P.RespectsIso] {f : X ⟶ Y} :
-    sourceLocalClosure IsOpenImmersion P f ↔ ∀ (x : X), ∃ (U : X.Opens), x ∈ U ∧ P (U.ι ≫ f) := by
+    sourceLocalClosure @IsOpenImmersion P f ↔ ∀ (x : X), ∃ (U : X.Opens), x ∈ U ∧ P (U.ι ≫ f) := by
   refine ⟨fun ⟨𝒰, hf⟩ x ↦ ?_, fun H ↦ ?_⟩
   · refine ⟨(𝒰.f (𝒰.idx x)).opensRange, 𝒰.covers x, ?_⟩
     rw [← Scheme.Hom.isoOpensRange_inv_comp, Category.assoc, P.cancel_left_of_respectsIso]
@@ -80,7 +80,7 @@ instance [P.RespectsIso] : (sourceLocalClosure W P).RespectsIso where
 set_option backward.isDefEq.respectTransparency.types false in
 set_option backward.defeqAttrib.useBackward true in
 instance [P.RespectsIso] [P.RespectsLeft @IsOpenImmersion] :
-    IsZariskiLocalAtSource (sourceLocalClosure IsOpenImmersion P) := by
+    IsZariskiLocalAtSource (sourceLocalClosure @IsOpenImmersion P) := by
   refine .mk_of_iff_of_zeroHypercover fun f 𝒰 ↦ ?_
   refine ⟨fun ⟨𝒱, h⟩ ↦ fun i ↦ ⟨𝒱.pullback₁ (𝒰.f i), fun j ↦ ?_⟩, fun h ↦ ?_⟩
   · simpa [pullback.condition_assoc] using

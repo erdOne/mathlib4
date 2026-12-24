@@ -101,8 +101,8 @@ variable (P : ∀ {R S : Type u} [CommRing R] [CommRing S], (R →+* S) → Prop
 
 /-- For `P` a property of ring homomorphisms, `sourceAffineLocally P` holds for `f : X ⟶ Y`
 whenever `P` holds for the restriction of `f` on every affine open subset of `X`. -/
-def sourceAffineLocally : AffineTargetMorphismProperty := fun X _ f _ =>
-  ∀ U : X.affineOpens, P (f.appLE ⊤ U le_top).hom
+def sourceAffineLocally : AffineTargetMorphismProperty := fun X _ f _ ↦
+  ∀ U : X.Opens, IsAffineOpen U → P (f.appLE ⊤ U (by simp)).hom
 
 /-- For `P` a property of ring homomorphisms, `affineLocally P` holds for `f : X ⟶ Y` if for each
 affine open `U = Spec A ⊆ Y` and `V = Spec B ⊆ f ⁻¹' U`, the ring hom `A ⟶ B` satisfies `P`.
@@ -114,17 +114,17 @@ set_option backward.isDefEq.respectTransparency.types false in
 theorem sourceAffineLocally_respectsIso (h₁ : RingHom.RespectsIso P) :
     (sourceAffineLocally P).toProperty.RespectsIso := by
   apply AffineTargetMorphismProperty.respectsIso_mk
-  · introv H U
-    have : IsIso (e.hom.appLE (e.hom ''ᵁ U) U.val (e.hom.preimage_image_eq _).ge) :=
+  · introv H U hU
+    have : IsIso (e.hom.appLE (e.hom ''ᵁ U) U (e.hom.preimage_image_eq _).ge) :=
       inferInstanceAs (IsIso (e.hom.app _ ≫
         X.presheaf.map (eqToHom (e.hom.preimage_image_eq _).symm).op))
-    rw [← Scheme.Hom.appLE_comp_appLE _ _ ⊤ (e.hom ''ᵁ U) U.val le_top
+    rw [← Scheme.Hom.appLE_comp_appLE _ _ ⊤ (e.hom ''ᵁ U) U le_top
         (e.hom.preimage_image_eq _).ge,
       CommRingCat.hom_comp, h₁.cancel_right_isIso]
-    exact H ⟨_, U.prop.image_of_isOpenImmersion e.hom⟩
-  · introv H U
+    exact H _ (hU.image_of_isOpenImmersion e.hom)
+  · introv H U hU
     rw [Scheme.Hom.comp_appLE, CommRingCat.hom_comp, h₁.cancel_left_isIso]
-    exact H U
+    exact H U hU
 
 theorem affineLocally_respectsIso (h : RingHom.RespectsIso P) : (affineLocally P).RespectsIso :=
   letI := sourceAffineLocally_respectsIso P h
@@ -134,59 +134,59 @@ set_option backward.isDefEq.respectTransparency.types false in
 open Scheme in
 theorem sourceAffineLocally_morphismRestrict {X Y : Scheme.{u}} (f : X ⟶ Y)
     (U : Y.Opens) (hU : IsAffineOpen U) :
-    @sourceAffineLocally P _ _ (f ∣_ U) hU ↔
-      ∀ (V : X.affineOpens) (e : V.val ≤ f ⁻¹ᵁ U), P (f.appLE U V e).hom := by
-  dsimp only [sourceAffineLocally]
-  simp only [morphismRestrict_appLE]
-  rw [(affineOpensRestrict (f ⁻¹ᵁ U)).forall_congr_left, Subtype.forall]
-  refine forall₂_congr fun V h ↦ ?_
-  have := (affineOpensRestrict (f ⁻¹ᵁ U)).apply_symm_apply ⟨V, h⟩
-  exact f.appLE_congr _ (Opens.ι_image_top _) congr($(this).val.val) (fun f => P f.hom)
-
-theorem affineLocally_iff_affineOpens_le {X Y : Scheme.{u}} (f : X ⟶ Y) :
-    affineLocally.{u} P f ↔
-      ∀ (U : Y.affineOpens) (V : X.affineOpens) (e : V.val ≤ f ⁻¹ᵁ U.val), P (f.appLE U V e).hom :=
-  forall_congr' fun U ↦ sourceAffineLocally_morphismRestrict P f U U.property
+    sourceAffineLocally P (f ∣_ U) hU ↔
+      ∀ (V : X.Opens) (e : V ≤ f ⁻¹ᵁ U), IsAffineOpen V → P (f.appLE U V e).hom := by
+  simp only [sourceAffineLocally, morphismRestrict_appLE]
+  rw [(IsOpenImmersion.opensEquiv (Opens.ι _)).forall_congr_left, Subtype.forall]
+  simp +contextual only [Opens.opensRange_ι, IsOpenImmersion.opensEquiv_symm_apply,
+    IsAffineOpen.preimage_iff_of_isOpenImmersion]
+  refine forall₃_congr fun V h₁ h₂ ↦ f.appLE_congr _ (Opens.ι_image_top _) ?_ (P ·.hom)
+  simp [h₁, Scheme.Hom.image_preimage_eq_opensRange_inf]
 
 theorem affineLocally_iff_forall_isAffineOpen {X Y : Scheme.{u}} (f : X ⟶ Y) :
     affineLocally.{u} P f ↔
       ∀ {U : Y.Opens} (_ : IsAffineOpen U) {V : X.Opens} (_ : IsAffineOpen V) (e : V ≤ f ⁻¹ᵁ U),
       P (f.appLE U V e).hom := by
-  simp [affineLocally_iff_affineOpens_le, Scheme.affineOpens]
+  simp [affineLocally, targetAffineLocally, sourceAffineLocally_morphismRestrict]; grind
+
+@[deprecated (since := "2026-12-15")]
+alias affineLocally_iff_affineOpens_le := affineLocally_iff_forall_isAffineOpen
 
 set_option backward.isDefEq.respectTransparency false in
-theorem sourceAffineLocally_isLocal (h₁ : RingHom.RespectsIso P)
+theorem isLocal_sourceAffineLocally (h₁ : RingHom.RespectsIso P)
     (h₂ : RingHom.LocalizationAwayPreserves P) (h₃ : RingHom.OfLocalizationSpan P) :
     (sourceAffineLocally P).IsLocal := by
   constructor
   · exact sourceAffineLocally_respectsIso P h₁
   · intro X Y _ f r H
     rw [sourceAffineLocally_morphismRestrict]
-    intro U hU
+    intro U hUf hU
     have : X.basicOpen (f.appLE ⊤ U (by simp) r) = U := by
-      simp only [Scheme.Hom.appLE, Opens.map_top, CommRingCat.comp_apply]
-      rw [Scheme.basicOpen_res]
-      simpa using hU
-    rw [← f.appLE_congr (by simp [Scheme.Hom.appLE]) rfl this (fun f => P f.hom),
-      IsAffineOpen.appLE_eq_away_map f (isAffineOpen_top Y) U.property _ r]
+      simp only [Scheme.Hom.appLE, CommRingCat.comp_apply, Scheme.basicOpen_res]
+      simpa using hUf
+    rw [← f.appLE_congr (by simp [Scheme.Hom.appLE, -Scheme.Hom.app_eq_appLE]) rfl this (P ·.hom),
+      IsAffineOpen.appLE_eq_away_map f (isAffineOpen_top Y) hU _ r]
     simp only [CommRingCat.hom_ofHom]
     apply +allowSynthFailures h₂
-    exact H U
-  · introv hs hs' U
+    exact H U hU
+  · introv hs hs' U hU
     apply h₃ _ _ hs
     intro r
     simp_rw [sourceAffineLocally_morphismRestrict] at hs'
-    have := hs' r ⟨X.basicOpen (f.appLE ⊤ U le_top r.val),
-      U.property.basicOpen (f.appLE ⊤ U le_top r.val)⟩ (by simp [Scheme.Hom.appLE])
-    rwa [IsAffineOpen.appLE_eq_away_map f (isAffineOpen_top Y) U.property, CommRingCat.hom_ofHom,
+    have := hs' r r.prop _ (by simp [Scheme.Hom.appLE, -Scheme.Hom.app_eq_appLE])
+      (hU.basicOpen (f.appLE ⊤ U le_top r.val))
+    rwa [IsAffineOpen.appLE_eq_away_map f (isAffineOpen_top Y) hU, CommRingCat.hom_ofHom,
       ← h₁.isLocalization_away_iff] at this
+
+@[deprecated (since := "2026-12-15")]
+alias sourceAffineLocally_isLocal := isLocal_sourceAffineLocally
 
 variable {P}
 
 lemma affineLocally_le {Q : ∀ {R S : Type u} [CommRing R] [CommRing S], (R →+* S) → Prop}
     (hPQ : ∀ {R S : Type u} [CommRing R] [CommRing S] {f : R →+* S}, P f → Q f) :
     affineLocally P ≤ affineLocally Q :=
-  fun _ _ _ hf U V ↦ hPQ (hf U V)
+  fun _ _ _ hf U hU V hV ↦ hPQ (hf U hU V hV)
 
 open RingHom
 
@@ -194,31 +194,34 @@ variable {X Y : Scheme.{u}} {f : X ⟶ Y}
 
 set_option backward.isDefEq.respectTransparency.types false in
 /-- If `P` holds for `f` over affine opens `U₂` of `Y` and `V₂` of `X` and `U₁` (resp. `V₁`) are
-open affine neighborhoods of `x` (resp. `f.base x`), then `P` also holds for `f`
+open affine neighborhoods of `x` (resp. `f x`), then `P` also holds for `f`
 over some basic open of `U₁` (resp. `V₁`). -/
 lemma exists_basicOpen_le_appLE_of_appLE_of_isAffine
     (hPa : StableUnderCompositionWithLocalizationAwayTarget P) (hPl : LocalizationAwayPreserves P)
-    (x : X) (U₁ : Y.affineOpens) (U₂ : Y.affineOpens) (V₁ : X.affineOpens) (V₂ : X.affineOpens)
-    (hx₁ : x ∈ V₁.val) (hx₂ : x ∈ V₂.val) (e₂ : V₂.val ≤ f ⁻¹ᵁ U₂.val)
-    (h₂ : P (f.appLE U₂ V₂ e₂).hom) (hfx₁ : f x ∈ U₁.val) :
+    (x : X) {U₁ : Y.Opens} {U₂ : Y.Opens} {V₁ : X.Opens} {V₂ : X.Opens}
+    (hU₁ : IsAffineOpen U₁) (hU₂ : IsAffineOpen U₂) (hV₁ : IsAffineOpen V₁) (hV₂ : IsAffineOpen V₂)
+    (hx₁ : x ∈ V₁) (hx₂ : x ∈ V₂) (e₂ : V₂ ≤ f ⁻¹ᵁ U₂)
+    (h₂ : P (f.appLE U₂ V₂ e₂).hom) (hfx₁ : f x ∈ U₁) :
     ∃ (r : Γ(Y, U₁)) (s : Γ(X, V₁)) (_ : x ∈ X.basicOpen s)
       (e : X.basicOpen s ≤ f ⁻¹ᵁ Y.basicOpen r),
         P (f.appLE (Y.basicOpen r) (X.basicOpen s) e).hom := by
-  obtain ⟨r, r', hBrr', hBfx⟩ := exists_basicOpen_le_affine_inter U₁.property U₂.property (f x)
+  obtain ⟨r, r', hBrr', hBfx⟩ := exists_basicOpen_le_affine_inter hU₁ hU₂ (f x)
     ⟨hfx₁, e₂ hx₂⟩
-  have ha : IsAffineOpen (X.basicOpen (f.appLE U₂ V₂ e₂ r')) := V₂.property.basicOpen _
+  have ha : IsAffineOpen (X.basicOpen (f.appLE U₂ V₂ e₂ r')) := hV₂.basicOpen _
   have hxa : x ∈ X.basicOpen (f.appLE U₂ V₂ e₂ r') := by
-    simpa [Scheme.Hom.appLE, ← Scheme.preimage_basicOpen] using And.intro hx₂ (hBrr' ▸ hBfx)
-  obtain ⟨s, s', hBss', hBx⟩ := exists_basicOpen_le_affine_inter V₁.property ha x ⟨hx₁, hxa⟩
-  have := V₂.property.isLocalization_basicOpen (f.appLE U₂ V₂ e₂ r')
-  have := U₂.property.isLocalization_basicOpen r'
+    simpa [Scheme.Hom.appLE, ← Scheme.preimage_basicOpen,
+      - Scheme.Hom.app_eq_appLE] using And.intro hx₂ (hBrr' ▸ hBfx)
+  obtain ⟨s, s', hBss', hBx⟩ := exists_basicOpen_le_affine_inter hV₁ ha x ⟨hx₁, hxa⟩
+  have := hV₂.isLocalization_basicOpen (f.appLE U₂ V₂ e₂ r')
+  have := hU₂.isLocalization_basicOpen r'
   have := ha.isLocalization_basicOpen s'
   have ers : X.basicOpen s ≤ f ⁻¹ᵁ Y.basicOpen r := by
     rw [hBss', hBrr']
     apply le_trans (X.basicOpen_le _)
-    simp [Scheme.Hom.appLE]
+    simp [Scheme.Hom.appLE, - Scheme.Hom.app_eq_appLE]
   have heq : f.appLE (Y.basicOpen r') (X.basicOpen s') (hBrr' ▸ hBss' ▸ ers) =
-      f.appLE (Y.basicOpen r') (X.basicOpen (f.appLE U₂ V₂ e₂ r')) (by simp [Scheme.Hom.appLE]) ≫
+      f.appLE (Y.basicOpen r') (X.basicOpen (f.appLE U₂ V₂ e₂ r'))
+        (by simp [Scheme.Hom.appLE, - Scheme.Hom.app_eq_appLE]) ≫
         CommRingCat.ofHom (algebraMap _ _) := by
     simp only [Scheme.Hom.appLE, Category.assoc]
     congr
@@ -226,7 +229,7 @@ lemma exists_basicOpen_le_appLE_of_appLE_of_isAffine
   refine ⟨r, s, hBx, ers, ?_⟩
   rw [f.appLE_congr _ hBrr' hBss' (fun f => P f.hom), heq]
   apply hPa _ s' _
-  rw [U₂.property.appLE_eq_away_map f V₂.property]
+  rw [hU₂.appLE_eq_away_map f hV₂]
   exact hPl _ _ _ _ h₂
 
 /-- If `P` holds for `f` over affine opens `U₂` of `Y` and `V₂` of `X` and `U₁` (resp. `V₁`) are
@@ -234,19 +237,18 @@ open neighborhoods of `x` (resp. `f.base x`), then `P` also holds for `f` over s
 `U'` of `Y` (resp. `V'` of `X`) that is contained in `U₁` (resp. `V₁`). -/
 lemma exists_affineOpens_le_appLE_of_appLE
     (hPa : StableUnderCompositionWithLocalizationAwayTarget P) (hPl : LocalizationAwayPreserves P)
-    (x : X) (U₁ : Y.Opens) (U₂ : Y.affineOpens) (V₁ : X.Opens) (V₂ : X.affineOpens)
-    (hx₁ : x ∈ V₁) (hx₂ : x ∈ V₂.val) (e₂ : V₂.val ≤ f ⁻¹ᵁ U₂.val) (h₂ : P (f.appLE U₂ V₂ e₂).hom)
+    (x : X) (U₁ : Y.Opens) (U₂ : Y.Opens) (V₁ : X.Opens) (V₂ : X.Opens)
+    (hU₂ : IsAffineOpen U₂) (hV₂ : IsAffineOpen V₂)
+    (hx₁ : x ∈ V₁) (hx₂ : x ∈ V₂) (e₂ : V₂ ≤ f ⁻¹ᵁ U₂) (h₂ : P (f.appLE U₂ V₂ e₂).hom)
     (hfx₁ : f x ∈ U₁.carrier) :
-    ∃ (U' : Y.affineOpens) (V' : X.affineOpens) (_ : U'.val ≤ U₁) (_ : V'.val ≤ V₁) (_ : x ∈ V'.val)
-      (e : V'.val ≤ f ⁻¹ᵁ U'.val), P (f.appLE U' V' e).hom := by
-  obtain ⟨r, hBr, hBfx⟩ := U₂.property.exists_basicOpen_le ⟨f x, hfx₁⟩ (e₂ hx₂)
-  obtain ⟨s, hBs, hBx⟩ := V₂.property.exists_basicOpen_le ⟨x, hx₁⟩ hx₂
+    ∃ (U' : Y.Opens) (_ : IsAffineOpen U') (V' : X.Opens) (_ : IsAffineOpen V')
+      (_ : U' ≤ U₁) (_ : V' ≤ V₁) (_ : x ∈ V') (e : V' ≤ f ⁻¹ᵁ U'), P (f.appLE U' V' e).hom := by
+  obtain ⟨r, hBr, hBfx⟩ := hU₂.exists_basicOpen_le ⟨f x, hfx₁⟩ (e₂ hx₂)
+  obtain ⟨s, hBs, hBx⟩ := hV₂.exists_basicOpen_le ⟨x, hx₁⟩ hx₂
   obtain ⟨r', s', hBx', e', hf'⟩ := exists_basicOpen_le_appLE_of_appLE_of_isAffine hPa hPl x
-    ⟨Y.basicOpen r, U₂.property.basicOpen _⟩ U₂ ⟨X.basicOpen s, V₂.property.basicOpen _⟩ V₂
-    hBx hx₂ e₂ h₂ hBfx
-  exact ⟨⟨Y.basicOpen r', (U₂.property.basicOpen _).basicOpen _⟩,
-    ⟨X.basicOpen s', (V₂.property.basicOpen _).basicOpen _⟩, le_trans (Y.basicOpen_le _) hBr,
-    le_trans (X.basicOpen_le _) hBs, hBx', e', hf'⟩
+    (hU₂.basicOpen r) hU₂ (hV₂.basicOpen s) hV₂ hBx hx₂ e₂ h₂ hBfx
+  exact ⟨_, (hU₂.basicOpen _).basicOpen _, _, (hV₂.basicOpen _).basicOpen _,
+    le_trans (Y.basicOpen_le _) hBr, le_trans (X.basicOpen_le _) hBs, hBx', e', hf'⟩
 
 end affineLocally
 
@@ -283,7 +285,7 @@ lemma eq_affineLocally : P = affineLocally Q := eq_affineLocally'
 
 @[local instance]
 lemma HasAffineProperty : HasAffineProperty P (sourceAffineLocally Q) where
-  isLocal_affineProperty := sourceAffineLocally_isLocal _
+  isLocal_affineProperty := isLocal_sourceAffineLocally _
     (isLocal_ringHomProperty P).respectsIso
     (isLocal_ringHomProperty P).localizationAwayPreserves
     (isLocal_ringHomProperty P).ofLocalizationSpan
@@ -292,110 +294,114 @@ lemma HasAffineProperty : HasAffineProperty P (sourceAffineLocally Q) where
 /-- This is only `inferInstance` because of the `@[local instance]` on `HasAffineProperty` above. -/
 instance (priority := 900) : IsZariskiLocalAtTarget P := inferInstance
 
-theorem appLE (H : P f) (U : Y.affineOpens) (V : X.affineOpens) (e) : Q (f.appLE U V e).hom := by
-  rw [eq_affineLocally P, affineLocally_iff_affineOpens_le] at H
-  exact H _ _ _
+theorem appLE (H : P f) {U : Y.Opens} (hU : IsAffineOpen U) {V : X.Opens}
+  (hV : IsAffineOpen V) (e) : Q (f.appLE U V e).hom := by
+  rw [eq_affineLocally P, affineLocally_iff_forall_isAffineOpen] at H
+  exact H hU hV _
 
 theorem appTop (H : P f) [IsAffine X] [IsAffine Y] : Q f.appTop.hom := by
   rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
-  exact appLE P f H ⟨_, isAffineOpen_top _⟩ ⟨_, isAffineOpen_top _⟩ _
+  exact appLE P f H (isAffineOpen_top _) (isAffineOpen_top _) _
 
 include Q in
 theorem comp_of_isOpenImmersion [IsOpenImmersion f] (H : P g) :
     P (f ≫ g) := by
-  rw [eq_affineLocally P, affineLocally_iff_affineOpens_le] at H ⊢
-  intro U V e
-  have : IsIso (f.appLE (f ''ᵁ V) V.val (f.preimage_image_eq _).ge) :=
+  rw [eq_affineLocally P, affineLocally_iff_forall_isAffineOpen] at H ⊢
+  intro U hU V hV e
+  have : IsIso (f.appLE (f ''ᵁ V) V (f.preimage_image_eq _).ge) :=
     inferInstanceAs (IsIso (f.app _ ≫
       X.presheaf.map (eqToHom (f.preimage_image_eq _).symm).op))
-  rw [← Scheme.Hom.appLE_comp_appLE _ _ _ (f ''ᵁ V) V.val
+  rw [← Scheme.Hom.appLE_comp_appLE _ _ _ (f ''ᵁ V) V
     (Set.image_subset_iff.mpr e) (f.preimage_image_eq _).ge,
     CommRingCat.hom_comp,
     (isLocal_ringHomProperty P).respectsIso.cancel_right_isIso]
-  exact H _ ⟨_, V.property.image_of_isOpenImmersion _⟩ _
+  exact H hU (hV.image_of_isOpenImmersion _) _
 
 variable {P f}
 
-lemma iff_appLE : P f ↔ ∀ (U : Y.affineOpens) (V : X.affineOpens) (e), Q (f.appLE U V e).hom := by
-  rw [eq_affineLocally P, affineLocally_iff_affineOpens_le]
+lemma iff_appLE : P f ↔ ∀ {U : Y.Opens} (_ : IsAffineOpen U) {V : X.Opens}
+    (_ : IsAffineOpen V) (e), Q (f.appLE U V e).hom := by
+  rw [eq_affineLocally P, affineLocally_iff_forall_isAffineOpen]
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
+instance {X Y : Scheme} (f : X ⟶ Y) [IsIso f] : IsIso f.appTop :=
+  inferInstanceAs (IsIso (f.app ⊤))
+
 theorem of_source_openCover [IsAffine Y]
-    (𝒰 : X.OpenCover) [∀ i, IsAffine (𝒰.X i)] (H : ∀ i, Q ((𝒰.f i ≫ f).appTop.hom)) :
+    (𝒰 : X.OpenCover) [∀ i, IsAffine (𝒰.X i)] (H : ∀ i, Q (𝒰.f i ≫ f).appTop.hom) :
     P f := by
-  rw [HasAffineProperty.iff_of_isAffine (P := P)]
-  intro U
-  let S i : X.affineOpens := ⟨_, isAffineOpen_opensRange (𝒰.f i)⟩
-  induction U using of_affine_open_cover S 𝒰.iSup_opensRange with
-  | basicOpen U r H =>
-    simp_rw [Scheme.affineBasicOpen_coe,
-      ← f.appLE_map (U := ⊤) le_top (homOfLE (X.basicOpen_le r)).op]
-    have := U.property.isLocalization_basicOpen r
+  rw [HasAffineProperty.iff_of_isAffine P]
+  intro U hU
+  induction U, hU using of_affine_open_cover _ 𝒰.iSup_opensRange with
+  | basicOpen U hU r H =>
+    simp_rw [← f.appLE_map (U := ⊤) le_top (homOfLE (X.basicOpen_le r)).op]
+    have := hU.isLocalization_basicOpen r
     exact (isLocal_ringHomProperty P).StableUnderCompositionWithLocalizationAwayTarget _ r _ H
-  | openCover U s hs H =>
+  | openCover U hU s hs H =>
     apply (isLocal_ringHomProperty P).ofLocalizationSpanTarget.ofIsLocalization
       (isLocal_ringHomProperty P).respectsIso _ _ hs
     rintro r
-    refine ⟨_, _, _, IsAffineOpen.isLocalization_basicOpen U.property r, ?_⟩
-    rw [RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp, Scheme.Hom.appLE_map]
-    exact H r
-  | hU i =>
+    refine ⟨_, _, _, hU.isLocalization_basicOpen r, ?_⟩
+    rw [RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp, f.appLE_map]
+    exact H r r.prop
+  | hPU i =>
     specialize H i
     rw [← (isLocal_ringHomProperty P).respectsIso.cancel_right_isIso _
-      ((IsOpenImmersion.isoOfRangeEq (𝒰.f i) (S i).val.ι
-      Subtype.range_coe.symm).inv.app _), ← CommRingCat.hom_comp, ← Scheme.Hom.comp_appTop,
-      IsOpenImmersion.isoOfRangeEq_inv_fac_assoc, Scheme.Hom.comp_appTop,
-      Scheme.Opens.ι_appTop, Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_map] at H
-    exact (f.appLE_congr _ rfl (by simp) (fun f => Q f.hom)).mp H
+      (𝒰.f i).isoOpensRange.inv.appTop, ← CommRingCat.hom_comp, ← Scheme.Hom.comp_appTop,
+      Scheme.Hom.isoOpensRange_inv_comp_assoc] at H
+    refine (f.appLE_congr (V' := (𝒰.f i).opensRange.ι ''ᵁ ⊤) _ rfl (by simp) (Q ·.hom)).mpr ?_
+    simpa [Scheme.Opens.toScheme_presheaf_obj, Scheme.Hom.app_eq_appLE] using! H
+  | hU i => exact isAffineOpen_opensRange _
 
+variable (P) in
 theorem iff_of_source_openCover [IsAffine Y] (𝒰 : X.OpenCover) [∀ i, IsAffine (𝒰.X i)] :
     P f ↔ ∀ i, Q ((𝒰.f i ≫ f).appTop).hom :=
   ⟨fun H i ↦ appTop P _ (comp_of_isOpenImmersion P (𝒰.f i) f H), of_source_openCover 𝒰⟩
 
 set_option backward.defeqAttrib.useBackward true in
+variable (P) in
 theorem iff_of_isAffine [IsAffine X] [IsAffine Y] :
     P f ↔ Q (f.appTop).hom := by
-  rw [iff_of_source_openCover (P := P) (Scheme.coverOfIsIso.{u} (𝟙 _))]
+  rw [iff_of_source_openCover P (Scheme.coverOfIsIso.{u} (𝟙 _))]
   simp +instances
 
 theorem Spec_iff {R S : CommRingCat.{u}} {φ : R ⟶ S} :
     P (Spec.map φ) ↔ Q φ.hom := by
   have H := (isLocal_ringHomProperty P).respectsIso
-  rw [iff_of_isAffine (P := P), ← H.cancel_right_isIso _ (Scheme.ΓSpecIso _).hom,
+  rw [iff_of_isAffine P, ← H.cancel_right_isIso _ (Scheme.ΓSpecIso _).hom,
     ← CommRingCat.hom_comp, Scheme.ΓSpecIso_naturality, CommRingCat.hom_comp, H.cancel_left_isIso]
 
-set_option backward.isDefEq.respectTransparency false in
 theorem of_iSup_eq_top [IsAffine Y] {ι : Type*}
-    (U : ι → X.affineOpens) (hU : ⨆ i, (U i : Opens X) = ⊤)
-    (H : ∀ i, Q (f.appLE ⊤ (U i).val le_top).hom) :
+    (U : ι → X.Opens) (hU : ∀ i, IsAffineOpen (U i)) (h : IsOpenCover U)
+    (H : ∀ i, Q (f.appLE ⊤ (U i) (by simp)).hom) :
     P f := by
-  have (i : _) : IsAffine ((X.openCoverOfIsOpenCover _ hU).X i) := (U i).property
-  refine of_source_openCover (X.openCoverOfIsOpenCover _ hU) fun i ↦ ?_
-  simpa [Scheme.Hom.app_eq_appLE] using (f.appLE_congr _ rfl (by simp) (fun f => Q f.hom)).mp (H i)
+  have (i : _) : IsAffine ((X.openCoverOfIsOpenCover _ h).X i) := hU i
+  refine of_source_openCover (X.openCoverOfIsOpenCover _ h) fun i ↦ ?_
+  simpa [Scheme.Hom.app_eq_appLE, Scheme.openCoverOfIsOpenCover,
+    Scheme.Opens.toScheme_presheaf_obj] using! (f.appLE_congr _ rfl (by simp) (Q ·.hom)).mp (H i)
 
 theorem iff_of_iSup_eq_top [IsAffine Y] {ι : Type*}
-    (U : ι → X.affineOpens) (hU : ⨆ i, (U i : Opens X) = ⊤) :
-    P f ↔ ∀ i, Q (f.appLE ⊤ (U i).val le_top).hom :=
-  ⟨fun H _ ↦ appLE P f H ⟨_, isAffineOpen_top _⟩ _ le_top, of_iSup_eq_top U hU⟩
+    (U : ι → X.Opens) (hU : ∀ i, IsAffineOpen (U i)) (h : IsOpenCover U) :
+    P f ↔ ∀ i, Q (f.appLE ⊤ (U i) (by simp)).hom :=
+  ⟨fun H _ ↦ appLE P f H (isAffineOpen_top _) (hU _) le_top, of_iSup_eq_top U hU h⟩
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 instance : IsZariskiLocalAtSource P := by
   apply HasAffineProperty.isZariskiLocalAtSource
   intro X Y f _ 𝒰
-  simp_rw [← HasAffineProperty.iff_of_isAffine (P := P),
-    iff_of_source_openCover 𝒰.affineRefinement.openCover,
+  simp_rw [← HasAffineProperty.iff_of_isAffine P,
+    iff_of_source_openCover _ 𝒰.affineRefinement.openCover,
     fun i ↦ iff_of_source_openCover (P := P) (f := 𝒰.f i ≫ f) (𝒰.X i).affineCover]
   simp [Scheme.OpenCover.affineRefinement, Sigma.forall]
 
 set_option backward.isDefEq.respectTransparency false in
 lemma containsIdentities (hP : RingHom.ContainsIdentities Q) : P.ContainsIdentities where
   id_mem X := by
-    rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := P) _ (iSup_affineOpens_eq_top _)]
+    rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top P X.isBasis_isAffineOpen.isOpenCover]
     intro U
-    have : IsAffine (𝟙 X ⁻¹ᵁ U.val) := U.property
-    rw [morphismRestrict_id, iff_of_isAffine (P := P), Scheme.Hom.id_appTop]
+    have : IsAffine (𝟙 X ⁻¹ᵁ U) := U.prop
+    have : IsAffine U := U.prop
+    rw [morphismRestrict_id, iff_of_isAffine P, Scheme.Hom.id_appTop]
     apply hP
 
 set_option backward.isDefEq.respectTransparency false in
@@ -420,8 +426,8 @@ lemma isLocal_ringHomProperty_of_isZariskiLocalAtSource_of_isZariskiLocalAtTarge
       Scheme.AffineOpenCover.openCover_f, Scheme.affineOpenCoverOfSpanRangeEqTop_f]
     exact H i
   · intro R S _ _ f s hs H
-    apply IsZariskiLocalAtTarget.of_iSup_eq_top _ (PrimeSpectrum.iSup_basicOpen_eq_top_iff
-      (f := fun i : s ↦ (i : R)).mpr (by simpa))
+    apply IsZariskiLocalAtTarget.of_iSup_eq_top _ (PrimeSpectrum.isOpenCover_basicOpen_iff
+      (f := ((↑) : s → R)).mpr (by simpa))
     intro i
     exact (MorphismProperty.arrow_mk_iso_iff P (SpecMapRestrictBasicOpenIso
       (CommRingCat.ofHom f) i.val)).mpr (H i)
@@ -469,7 +475,7 @@ lemma inf {P P' : MorphismProperty Scheme.{u}}
     rw [HasRingHomProperty.eq_affineLocally P, HasRingHomProperty.eq_affineLocally P']
     ext
     change _ ∧ _ ↔ _
-    simp_rw [affineLocally_iff_affineOpens_le]
+    simp_rw [affineLocally_iff_forall_isAffineOpen]
     grind
 
 lemma stalkwise {P} (hP : RingHom.RespectsIso P) :
@@ -487,7 +493,7 @@ lemma stableUnderComposition (hP : RingHom.StableUnderComposition Q) :
     P.IsStableUnderComposition where
   comp_mem {X Y Z} f g hf hg := by
     wlog hZ : IsAffine Z generalizing X Y Z
-    · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := P) _ (iSup_affineOpens_eq_top _)]
+    · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top P Z.isBasis_isAffineOpen.isOpenCover]
       intro U
       rw [morphismRestrict_comp]
       exact this _ _ (IsZariskiLocalAtTarget.restrict hf _)
@@ -511,24 +517,21 @@ theorem of_comp
       ∀ (f : R →+* S) (g : S →+* T), Q (g.comp f) → Q g)
     {X Y Z : Scheme.{u}} {f : X ⟶ Y} {g : Y ⟶ Z} (h : P (f ≫ g)) : P f := by
   wlog hZ : IsAffine Z generalizing X Y Z
-  · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := P) _
-      (g.iSup_preimage_eq_top (iSup_affineOpens_eq_top Z))]
-    intro U
-    have H := IsZariskiLocalAtTarget.restrict h U.val
-    rw [morphismRestrict_comp] at H
-    exact this H inferInstance
+  · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top P
+      (Z.isBasis_isAffineOpen.isOpenCover.comap g.base.hom)]
+    exact fun U ↦ this (morphismRestrict_comp .. ▸ IsZariskiLocalAtTarget.restrict h U) U.prop
   wlog hY : IsAffine Y generalizing X Y
-  · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := P) _ (iSup_affineOpens_eq_top Y)]
+  · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top P Y.isBasis_isAffineOpen.isOpenCover]
     intro U
     have H := comp_of_isOpenImmersion P (f ⁻¹ᵁ U.val).ι (f ≫ g) h
     rw [← morphismRestrict_ι_assoc] at H
-    exact this H inferInstance
+    exact this H U.prop
   wlog hY : IsAffine X generalizing X
-  · rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := P) _ (iSup_affineOpens_eq_top X)]
-    intro U
-    have H := comp_of_isOpenImmersion P U.val.ι (f ≫ g) h
+  · rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top P X.isBasis_isAffineOpen.isOpenCover]
+    rintro ⟨U : X.Opens, hU⟩
+    have H := comp_of_isOpenImmersion P U.ι (f ≫ g) h
     rw [← Category.assoc] at H
-    exact this H inferInstance
+    exact this H hU
   rw [iff_of_isAffine (P := P)] at h ⊢
   exact H _ _ h
 
@@ -565,17 +568,17 @@ include Q in
 private lemma respects_isOpenImmersion_aux
     (hQ : RingHom.StableUnderCompositionWithLocalizationAwaySource Q)
     {X Y : Scheme.{u}} [IsAffine Y] {U : Y.Opens}
-    (f : X ⟶ U.toScheme) (hf : P f) : P (f ≫ U.ι) := by
+    (f : X ⟶ U) (hf : P f) : P (f ≫ U.ι) := by
   wlog hYa : ∃ (a : Γ(Y, ⊤)), U = Y.basicOpen a generalizing X Y
   · obtain ⟨(Us : Set Y.Opens), hUs, heq⟩ := Opens.isBasis_iff_cover.mp (isBasis_basicOpen Y) U
     let V (s : Us) : X.Opens := f ⁻¹ᵁ U.ι ⁻¹ᵁ s
-    rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := P) V]
+    rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top P (U := V)]
     · intro s
       let f' : (V s).toScheme ⟶ U.ι ⁻¹ᵁ s := f ∣_ U.ι ⁻¹ᵁ s
       have hf' : P f' := IsZariskiLocalAtTarget.restrict hf _
       let e : (U.ι ⁻¹ᵁ s).toScheme ≅ s := IsOpenImmersion.isoOfRangeEq ((U.ι ⁻¹ᵁ s).ι ≫ U.ι) s.val.ι
-        (by simpa only [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, Scheme.Opens.range_ι,
-          Opens.map_coe, Set.image_preimage_eq_iff, heq, Opens.coe_sSup] using! le_sSup s.property)
+        (by simpa [Scheme.Hom.opensRange_comp,
+            Scheme.Hom.image_preimage_eq_opensRange_inf, heq] using! le_sSup s.property)
       have heq : (V s).ι ≫ f ≫ U.ι = f' ≫ e.hom ≫ s.val.ι := by
         simp only [V, IsOpenImmersion.isoOfRangeEq_hom_fac, f', e, morphismRestrict_ι_assoc]
       rw [heq, ← Category.assoc]
@@ -592,11 +595,11 @@ private lemma respects_isOpenImmersion_aux
       simp [this]
   obtain ⟨a, rfl⟩ := hYa
   wlog hX : IsAffine X generalizing X Y
-  · rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := P) _ (iSup_affineOpens_eq_top _)]
+  · rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top P X.isBasis_isAffineOpen.isOpenCover]
     intro V
     rw [← Category.assoc]
     exact this _ _ (IsZariskiLocalAtSource.comp hf _) V.property
-  rw [HasRingHomProperty.iff_of_isAffine (P := P)] at hf ⊢
+  rw [HasRingHomProperty.iff_of_isAffine P] at hf ⊢
   exact hQ _ a _ hf
 
 /-- Any property of scheme morphisms induced by a property of ring homomorphisms is stable
@@ -605,7 +608,7 @@ lemma respects_isOpenImmersion (hQ : RingHom.StableUnderCompositionWithLocalizat
     P.Respects @IsOpenImmersion where
   postcomp {X Y Z} i hi f hf := by
     wlog hZ : IsAffine Z generalizing X Y Z
-    · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := P) _ (iSup_affineOpens_eq_top _)]
+    · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top P Z.isBasis_isAffineOpen.isOpenCover]
       intro U
       rw [morphismRestrict_comp]
       exact this _ inferInstance _ (IsZariskiLocalAtTarget.restrict hf _) U.property
@@ -621,29 +624,27 @@ points of the source. -/
 lemma iff_exists_appLE_locally
     (hQ : RingHom.StableUnderCompositionWithLocalizationAwaySource Q)
     (hQi : RespectsIso Q) [HasRingHomProperty P (Locally Q)] :
-    P f ↔ ∀ (x : X), ∃ (U : Y.affineOpens) (V : X.affineOpens) (_ : x ∈ V.val)
-      (e : V.val ≤ f ⁻¹ᵁ U.val), Q (f.appLE U V e).hom := by
+    P f ↔ ∀ (x : X), ∃ (U : Y.Opens) (_ : IsAffineOpen U) (V : X.Opens) (_ : IsAffineOpen V)
+      (_ : x ∈ V) (e : V ≤ f ⁻¹ᵁ U), Q (f.appLE U V e).hom := by
   have := respects_isOpenImmersion (P := P)
     (RingHom.locally_stableUnderCompositionWithLocalizationAwaySource hQ)
   refine ⟨fun hf x ↦ ?_,
       fun hf ↦ (IsZariskiLocalAtSource.iff_exists_resLE (P := P)).mpr <| fun x ↦ ?_⟩
-  · obtain ⟨U, hU, hfx, _⟩ := Opens.isBasis_iff_nbhd.mp Y.isBasis_affineOpens
-      (Opens.mem_top <| f x)
-    obtain ⟨V, hV, hx, e⟩ := Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens
-      (show x ∈ f ⁻¹ᵁ U from hfx)
+  · obtain ⟨U, hU, hfx⟩ := Y.exists_isAffineOpen_and_mem (f x)
+    obtain ⟨V, hV, hx, e⟩ := X.exists_isAffineOpen_and_mem_and_le (show x ∈ f ⁻¹ᵁ U from hfx)
     simp_rw [HasRingHomProperty.iff_appLE (P := P), locally_iff_isLocalization hQi] at hf
-    obtain ⟨s, hs, hfs⟩ := hf ⟨U, hU⟩ ⟨V, hV⟩ e
+    obtain ⟨s, hs, hfs⟩ := hf hU hV e
     apply iSup_basicOpen_of_span_eq_top at hs
     have : x ∈ (⨆ i ∈ s, X.basicOpen i) := hs.symm ▸ hx
     have : ∃ r ∈ s, x ∈ X.basicOpen r := by simpa using this
     obtain ⟨r, hr, hrs⟩ := this
-    refine ⟨⟨U, hU⟩, ⟨X.basicOpen r, hV.basicOpen r⟩, hrs, (X.basicOpen_le r).trans e, ?_⟩
+    refine ⟨U, hU, X.basicOpen r, hV.basicOpen r, hrs, (X.basicOpen_le r).trans e, ?_⟩
     rw [← f.appLE_map e (homOfLE (X.basicOpen_le r)).op]
     have : IsLocalization.Away r Γ(X, X.basicOpen r) := hV.isLocalization_basicOpen r
     exact hfs r hr _
-  · obtain ⟨U, V, hxV, e, hf⟩ := hf x
+  · obtain ⟨U, hU : IsAffine U, V, hV : IsAffine V, hxV, e, hf⟩ := hf x
     use U, V, hxV, e
-    simp only [iff_of_isAffine (P := P), Scheme.Hom.appLE] at hf ⊢
+    simp only [iff_of_isAffine P, Scheme.Hom.appLE] at hf ⊢
     have : (toMorphismProperty (Locally Q)).RespectsIso := toMorphismProperty_respectsIso_iff.mp
       (isLocal_ringHomProperty P).respectsIso
     exact (MorphismProperty.arrow_mk_iso_iff (toMorphismProperty (Locally Q))
@@ -652,8 +653,8 @@ lemma iff_exists_appLE_locally
 /-- `P` can be checked locally around points of the source. -/
 lemma iff_exists_appLE
     (hQ : StableUnderCompositionWithLocalizationAwaySource Q) : P f ↔
-    ∀ (x : X), ∃ (U : Y.affineOpens) (V : X.affineOpens) (_ : x ∈ V.val) (e : V.val ≤ f ⁻¹ᵁ U.val),
-      Q (f.appLE U V e).hom := by
+    ∀ (x : X), ∃ (U : Y.Opens) (_ : IsAffineOpen U) (V : X.Opens) (_ : IsAffineOpen V) (_ : x ∈ V)
+      (e : V ≤ f ⁻¹ᵁ U), Q (f.appLE U V e).hom := by
   have inst : HasRingHomProperty P Q := inferInstance
   have : HasRingHomProperty P (Locally Q) := by
     apply @copy (P := P) (P' := P) (Q := Q) (Q' := Locally Q)
@@ -670,8 +671,8 @@ omit [HasRingHomProperty P Q] in
 lemma locally_of_iff (hQl : LocalizationAwayPreserves Q)
     (hQa : StableUnderCompositionWithLocalizationAway Q)
     (h : ∀ {X Y : Scheme.{u}} (f : X ⟶ Y), P f ↔
-      ∀ (x : X), ∃ (U : Y.affineOpens) (V : X.affineOpens) (_ : x ∈ V.val)
-        (e : V.val ≤ f ⁻¹ᵁ U.val), Q (f.appLE U V e).hom) :
+      ∀ (x : X), ∃ (U : Y.Opens) (_ : IsAffineOpen U) (V : X.Opens) (_ : IsAffineOpen V) (_ : x ∈ V)
+        (e : V ≤ f ⁻¹ᵁ U), Q (f.appLE U V e).hom) :
     HasRingHomProperty P (Locally Q) where
   isLocal_ringHomProperty := locally_propertyIsLocal hQl hQa
   eq_affineLocally' := by
@@ -686,12 +687,12 @@ associated property of scheme morphisms can be checked on stalks. -/
 lemma of_stalkMap (hQ : OfLocalizationPrime Q) (H : ∀ x, Q (f.stalkMap x).hom) : P f := by
   have hQi := (HasRingHomProperty.isLocal_ringHomProperty P).respectsIso
   wlog hY : IsAffine Y generalizing X Y f
-  · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := P) _ (iSup_affineOpens_eq_top _)]
+  · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top P Y.isBasis_isAffineOpen.isOpenCover]
     intro U
     refine this (fun x ↦ ?_) U.property
     exact (hQi.arrow_mk_iso_iff (AlgebraicGeometry.morphismRestrictStalkMap f U x)).mpr (H x.val)
   wlog hX : IsAffine X generalizing X f
-  · rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top (P := P) _ (iSup_affineOpens_eq_top _)]
+  · rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top P X.isBasis_isAffineOpen.isOpenCover]
     intro U
     refine this ?_ U.property
     intro x
@@ -723,10 +724,8 @@ lemma stalkMap_of_respectsIso
       (J : Ideal S) (_ : J.IsPrime), Q' (Localization.localRingHom _ J f rfl))
     (hf : P f) (x : X) : Q' (f.stalkMap x).hom := by
   wlog h : IsAffine X ∧ IsAffine Y generalizing X Y f
-  · obtain ⟨U, hU, hfx, _⟩ := Opens.isBasis_iff_nbhd.mp Y.isBasis_affineOpens
-      (Opens.mem_top <| f x)
-    obtain ⟨V, hV, hx, e⟩ := Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens
-      (show x ∈ f ⁻¹ᵁ U from hfx)
+  · obtain ⟨U, hU, hfx⟩ := Y.exists_isAffineOpen_and_mem (f x)
+    obtain ⟨V, hV, hx, e⟩ := X.exists_isAffineOpen_and_mem_and_le (show x ∈ f ⁻¹ᵁ U from hfx)
     rw [← hQ'.arrow_mk_iso_iff (Scheme.Hom.resLEStalkMap f e ⟨x, hx⟩)]
     exact this (IsZariskiLocalAtSource.resLE _ hf) _ ⟨hV, hU⟩
   obtain ⟨hX, hY⟩ := h
@@ -759,7 +758,7 @@ lemma ext {P' : MorphismProperty Scheme.{u}}
     P = P' := by
   ext f
   rw [HasRingHomProperty.eq_affineLocally (P := P), HasRingHomProperty.eq_affineLocally (P := P'),
-    affineLocally_iff_affineOpens_le, affineLocally_iff_affineOpens_le]
+    affineLocally_iff_forall_isAffineOpen, affineLocally_iff_forall_isAffineOpen]
   simp only [h]
 
 end HasRingHomProperty

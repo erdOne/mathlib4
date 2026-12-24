@@ -117,12 +117,11 @@ set_option backward.isDefEq.respectTransparency.types false in
 @[instance 100]
 lemma of_isAffineHom [h : IsAffineHom f] : IsSeparated f := by
   wlog hY : IsAffine Y
-  · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := @IsSeparated) _
-      (iSup_affineOpens_eq_top Y)]
+  · rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top @IsSeparated Y.isBasis_isAffineOpen.isOpenCover]
     intro U
     have H : IsAffineHom (f ∣_ U) := IsZariskiLocalAtTarget.restrict h U
     exact this _ U.property
-  have : IsAffine X := HasAffineProperty.iff_of_isAffine.mp h
+  have : IsAffine X := (HasAffineProperty.iff_of_isAffine _).mp h
   rw [MorphismProperty.arrow_mk_iso_iff @IsSeparated (arrowIsoSpecΓOfIsAffine f)]
   infer_instance
 
@@ -192,14 +191,9 @@ lemma Scheme.Pullback.range_diagonal_subset_diagonalCoverDiagonalRange :
   obtain ⟨w : (𝒱 i).X j, hy : (𝒱 i).f j w = z⟩ := (𝒱 i).covers z
   refine ⟨i, j, pullback.diagonal ((𝒱 i).f j ≫ pullback.snd f (𝒰.f i)) w, ?_⟩
   rw [← hz₁, ← hy, ← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply]
-  simp only [diagonalCover, openCoverOfBase_I₀,
-    Precoverage.ZeroHypercover.pullback₁_toPreZeroHypercover, PreZeroHypercover.pullback₁_X,
-    Cover.pullbackHom, Precoverage.ZeroHypercover.bind_toPreZeroHypercover, openCoverOfBase_X,
-    PreZeroHypercover.bind_X, openCoverOfLeftRight_I₀, openCoverOfLeftRight_X,
-    PreZeroHypercover.bind_f, openCoverOfLeftRight_f, openCoverOfBase_f, Hom.comp_base,
-    TopCat.hom_comp, ContinuousMap.comp_apply, ContinuousMap.comp_assoc]
+  dsimp [diagonalCover, Cover.pullbackHom, Hom.comp_apply]
   simp_rw [← Scheme.Hom.comp_apply]
-  congr 5
+  congr 1
   apply pullback.hom_ext <;> simp
 
 set_option backward.isDefEq.respectTransparency.types false in
@@ -214,7 +208,7 @@ lemma isClosedImmersion_diagonal_restrict_diagonalCoverDiagonalRange
     exact le_iSup (fun i : Σ i, (𝒱 i).I₀ ↦ ((diagonalCover f 𝒰 𝒱).f ⟨i.1, i.2, i.2⟩).opensRange) i
   have hf : iSup U = ⊤ := (TopologicalSpace.Opens.map_iSup _ _).symm.trans
     (diagonalCoverDiagonalRange f 𝒰 𝒱).ι_preimage_self
-  rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top (P := @IsClosedImmersion) _ hf]
+  rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top @IsClosedImmersion hf]
   intro i
   rw [MorphismProperty.arrow_mk_iso_iff (P := @IsClosedImmersion) (morphismRestrictRestrict _ _ _),
     MorphismProperty.arrow_mk_iso_iff (P := @IsClosedImmersion) (morphismRestrictEq _ (hU i)),
@@ -227,9 +221,13 @@ lemma isSeparated_of_injective (hf : Function.Injective f) :
   constructor
   let 𝒰 := Y.affineCover
   let 𝒱 (i) := (pullback f (𝒰.f i)).affineCover
-  refine IsZariskiLocalAtTarget.of_iSup_eq_top (fun i : PUnit.{0} ↦ ⊤) (by simp) fun _ ↦ ?_
+  refine IsZariskiLocalAtTarget.of_iSup_eq_top
+    (fun i : PUnit.{1} ↦ ⊤) (by simp [IsOpenCover]) fun _ ↦ ?_
   rw [← diagonalCoverDiagonalRange_eq_top_of_injective f 𝒰 𝒱 hf]
   exact isClosedImmersion_diagonal_restrict_diagonalCoverDiagonalRange f 𝒰 𝒱
+
+instance (priority := low) {X Y : Scheme} (f : X ⟶ Y) [UniversallyInjective f] : IsSeparated f :=
+  isSeparated_of_injective _ f.injective
 
 end of_injective
 
@@ -367,6 +365,15 @@ instance IsSeparated.hasAffineProperty :
   convert! HasAffineProperty.of_isZariskiLocalAtTarget @IsSeparated with X Y f hY
   rw [Scheme.isSeparated_iff, ← terminal.comp_from f, IsSeparated.comp_iff]
   rfl
+
+lemma Scheme.isSeparated_of_isSeparated [IsSeparated f] [Y.IsSeparated] :
+    X.IsSeparated := by
+  rw [Scheme.isSeparated_iff, ← terminal.comp_from f]
+  infer_instance
+
+lemma Scheme.isSeparated_iff_isSeparated [Y.IsSeparated] :
+    X.IsSeparated ↔ IsSeparated f :=
+  ⟨fun _ ↦ inferInstance, fun _ ↦ Scheme.isSeparated_of_isSeparated f⟩
 
 /--
 Suppose `f g : X ⟶ Y` where `X` is a reduced scheme and `Y` is a separated scheme.

@@ -65,7 +65,7 @@ instance {X : Scheme.{u}} (x) : IsPreimmersion (Spec.map (X.residue x)) :=
 
 @[simp]
 lemma SpecMap_residue_apply {X : Scheme.{u}} (x : X) (s : Spec (X.residueField x)) :
-    Spec.map (X.residue x) s = closedPoint (X.presheaf.stalk x) :=
+    Spec.map (X.residue x) s = ⊥ :=
   IsLocalRing.PrimeSpectrum.comap_residue _ s
 
 lemma residue_surjective (X : Scheme.{u}) (x) : Function.Surjective (X.residue x) :=
@@ -73,6 +73,9 @@ lemma residue_surjective (X : Scheme.{u}) (x) : Function.Surjective (X.residue x
 
 instance (X : Scheme.{u}) (x) : Epi (X.residue x) :=
   ConcreteCategory.epi_of_surjective _ (X.residue_surjective x)
+
+instance {X : Scheme} (x : X) : IsLocalHom (X.residue x).hom :=
+  .of_surjective _ (X.residue_surjective x)
 
 /-- If `K` is a field and `f : 𝒪_{X, x} ⟶ K` is a ring map, then this is the induced
 map `κ(x) ⟶ K`. -/
@@ -287,8 +290,30 @@ lemma descResidueField_fromSpecResidueField {K : Type*} [Field K] (X : Scheme) {
 lemma descResidueField_stalkClosedPointTo_fromSpecResidueField
     (K : Type u) [Field K] (X : Scheme.{u}) (f : Spec ↧K ⟶ X) :
     Spec.map (descResidueField (Scheme.stalkClosedPointTo f)) ≫
-      X.fromSpecResidueField (f (closedPoint K)) = f := by
+      X.fromSpecResidueField (f ⊥) = f := by
   rw [X.descResidueField_fromSpecResidueField, Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
+
+set_option backward.isDefEq.respectTransparency false in
+lemma stalkMap_fromSpecResidueField_bot
+    {X : Scheme.{u}} (x : X) :
+    (X.fromSpecResidueField x).stalkMap ⊥ = (X.presheaf.stalkCongr (by simp)).hom ≫
+      X.residue x ≫ (stalkClosedPointIso _).inv := by
+  rw [← cancel_epi (X.presheaf.stalkCongr (x := X.fromSpecStalk x ⊥) (by simp)).hom]
+  dsimp [fromSpecResidueField]
+  rw [Scheme.Hom.stalkMap_comp, TopCat.Presheaf.stalkCongr_hom,
+    ← Hom.stalkMap_stalkSpecializes_assoc _ _ _ (by simp [specializes_rfl]), stalkMap_fromSpecStalk]
+  simp [TopCat.Presheaf.stalkSpecializes_comp_assoc, stalkMap_specMap_of_isLocalHom]
+
+set_option backward.isDefEq.respectTransparency false in
+lemma stalkMap_fromSpecResidueField
+    {X : Scheme.{u}} (x : X) (y) :
+    (X.fromSpecResidueField x).stalkMap y = (X.presheaf.stalkCongr (by simp)).hom ≫
+      X.residue x ≫ (stalkClosedPointIso _).inv ≫
+        ((Spec _).presheaf.stalkCongr (by simp)).hom := by
+  rw [← cancel_epi (X.presheaf.stalkCongr (x := X.fromSpecResidueField x ⊥) (by simp)).hom,
+    TopCat.Presheaf.stalkCongr_hom, ← Scheme.Hom.stalkMap_stalkSpecializes _ _ _
+      (by simp [Subsingleton.elim y ⊥]), stalkMap_fromSpecResidueField_bot x]
+  simp
 
 end fromResidueField
 
@@ -403,6 +428,29 @@ lemma SpecToEquivOfField_eq_iff {K : Type*} [Field K] {X : Scheme}
     rintro ⟨(rfl : f = g), h⟩
     simpa
 
+@[simp]
+lemma descResidueField_stalkClosedPointTo_comp {K : Type u} [Field K] (g : Spec ↧K ⟶ X) :
+    dsimp% descResidueField (stalkClosedPointTo (g ≫ f)) =
+      Hom.residueFieldMap f (g ⊥) ≫ descResidueField (stalkClosedPointTo g) := by
+  simp [← cancel_epi (Y.residue _), stalkClosedPointTo_comp, residue_residueFieldMap_assoc]
+
+set_option backward.isDefEq.respectTransparency.types false in
+/-- For a field `K` and a point `x` of a scheme `X`, the morphisms `Spec K ⟶ X` whose image is `x`
+bijectively correspond to embeddings  `κ(x) ⟶ K`. -/
+@[simps]
+def residueFieldToEquivSpecTo (K : Type u) {X : Scheme.{u}} [Field K] (x : X) :
+    (X.residueField x ⟶ ↧K) ≃ { f : Spec ↧K ⟶ X // f ⊥ = x } where
+  toFun f := ⟨Spec.map f ≫ X.fromSpecResidueField x, by simp⟩
+  invFun f := (X.residueFieldCongr f.prop.symm).hom ≫
+    X.descResidueField (Scheme.stalkClosedPointTo f.val)
+  left_inv f := by
+    rw [← cancel_epi (Scheme.residue _ _)]
+    simp [Scheme.residue_residueFieldCongr_assoc, Scheme.residue_residueFieldMap_assoc,
+      stalkMap_fromSpecResidueField]
+  right_inv f := by
+    ext1
+    simpa using Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField _ _ _
+
 set_option backward.isDefEq.respectTransparency.types false in
 /-- For a field `K` and a scheme `X`, the morphisms `Spec K ⟶ X` bijectively correspond
 to pairs of points `x` of `X` and embeddings `κ(x) ⟶ K`. -/
@@ -415,19 +463,11 @@ def SpecToEquivOfField (K : Type u) [Field K] (X : Scheme.{u}) :
   left_inv := Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K X
   right_inv f := by
     rw [SpecToEquivOfField_eq_iff]
-    simp only [CommRingCat.coe_of, Scheme.Hom.comp_base, TopCat.coe_comp, Function.comp_apply,
-      Scheme.fromSpecResidueField_apply, exists_true_left]
+    dsimp
+    simp only [Spec.map_bot, fromSpecResidueField_apply, exists_true_left]
     rw [← Spec.map_inj, Spec.map_comp, ← cancel_mono (X.fromSpecResidueField _)]
-    grind [Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField,
-      Scheme.fromSpecResidueField_apply,
-      Scheme.residueFieldCongr_fromSpecResidueField]
-
-set_option backward.isDefEq.respectTransparency.types false in
-@[simp]
-lemma descResidueField_stalkClosedPointTo_comp {K : Type u} [Field K] (g : Spec ↧K ⟶ X) :
-    dsimp% descResidueField (stalkClosedPointTo (g ≫ f)) =
-      Hom.residueFieldMap f (g (closedPoint K)) ≫ descResidueField (stalkClosedPointTo g) := by
-  simp [← cancel_epi (Y.residue _), stalkClosedPointTo_comp, residue_residueFieldMap_assoc]
+    simp only [Category.assoc, residueFieldCongr_fromSpecResidueField]
+    exact Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField ..
 
 end Scheme
 

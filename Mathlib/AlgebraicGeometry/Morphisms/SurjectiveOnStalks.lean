@@ -79,9 +79,10 @@ instance : HasRingHomProperty @SurjectiveOnStalks RingHom.SurjectiveOnStalks :=
 
 set_option backward.isDefEq.respectTransparency false in
 variable {f} in
+@[deprecated HasRingHomProperty.iff_of_isAffine +typeChanged (since := "2026-12-15")]
 lemma iff_of_isAffine [IsAffine X] [IsAffine Y] :
-    SurjectiveOnStalks f ↔ RingHom.SurjectiveOnStalks (f.app ⊤).hom := by
-  rw [← Spec_iff, MorphismProperty.arrow_mk_iso_iff @SurjectiveOnStalks (arrowIsoSpecΓOfIsAffine f)]
+    SurjectiveOnStalks f ↔ RingHom.SurjectiveOnStalks f.appTop.hom :=
+  HasRingHomProperty.iff_of_isAffine @SurjectiveOnStalks
 
 theorem of_comp [SurjectiveOnStalks (f ≫ g)] : SurjectiveOnStalks f := by
   refine ⟨fun x ↦ ?_⟩
@@ -131,13 +132,13 @@ lemma isEmbedding_pullback {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) [Sur
     obtain ⟨x, rfl⟩ := (Scheme.homeoOfIso (pullbackSpecIso R A B).symm).surjective x
     simp only [Scheme.homeoOfIso_apply, Function.comp_apply]
     ext
-    · simp only [L, ← Scheme.Hom.comp_apply, pullback.lift_fst, Iso.symm_hom,
+    · simp only [L, ← Scheme.Hom.comp_apply, Category.assoc, pullback.lift_fst, Iso.symm_hom,
         Iso.inv_hom_id]
-      erw [← Scheme.Hom.comp_apply, pullbackSpecIso_inv_fst_assoc]
+      erw [pullbackSpecIso_inv_fst_assoc]
       rfl
     · simp only [L, ← Scheme.Hom.comp_apply, pullback.lift_snd, Iso.symm_hom,
-        Iso.inv_hom_id]
-      erw [← Scheme.Hom.comp_apply, pullbackSpecIso_inv_snd_assoc]
+        Iso.inv_hom_id, Category.assoc]
+      erw [pullbackSpecIso_inv_snd_assoc]
       rfl
   let 𝒰 := S.affineOpenCover.openCover
   let 𝒱 (i) := ((𝒰.pullback₁ f).X i).affineOpenCover.openCover
@@ -184,9 +185,8 @@ lemma isEmbedding_pullback {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) [Sur
     · simp [pullback.condition]
     · simp [pullback.condition]
     · dsimp only
-      rw [← hx₁', ← hz, ← Scheme.Hom.comp_apply]
-      erw [← Scheme.Hom.comp_apply]
-      congr 5
+      rw [← hx₁', ← hz, ← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply]
+      congr 1
       apply pullback.hom_ext <;> simp [𝓤, ← pullback.condition, ← pullback.condition_assoc]
   · intro i
     have := H (S.affineOpenCover.X i.1) (((𝒰.pullback₁ f).X i.1).affineOpenCover.X i.2.1)

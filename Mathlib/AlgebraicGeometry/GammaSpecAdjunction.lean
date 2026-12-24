@@ -450,7 +450,7 @@ instance isIso_adjunction_counit : IsIso ΓSpec.adjunction.counit := by
 end ΓSpec
 
 theorem Scheme.toSpecΓ_apply (X : Scheme.{u}) (x) :
-    Scheme.toSpecΓ X x = Spec.map (X.presheaf.Γgerm x) (IsLocalRing.closedPoint _) := rfl
+    Scheme.toSpecΓ X x = Spec.map (X.presheaf.Γgerm x) ⊥ := rfl
 
 @[reassoc]
 theorem Scheme.toSpecΓ_naturality {X Y : Scheme.{u}} (f : X ⟶ Y) :
@@ -466,9 +466,15 @@ theorem Scheme.toSpecΓ_appTop (X : Scheme.{u}) :
   simp only [Category.id_comp] at this
   rw [← Quiver.Hom.op_inj.eq_iff, this, ← op_inv, IsIso.Iso.inv_inv]
 
+@[reassoc (attr := simp)]
+theorem Scheme.ΓSpecIso_inv_toSpecΓ_appLE (X : Scheme.{u}) (U : X.Opens) :
+    (Scheme.ΓSpecIso Γ(X, ⊤)).inv ≫ X.toSpecΓ.appLE _ U (by simp) =
+      X.presheaf.map (homOfLE le_top).op := by
+  rw [Iso.inv_comp_eq, ← Scheme.toSpecΓ_appTop, Scheme.Hom.appTop_eq_appLE, Scheme.Hom.appLE_map]
+
 @[simp]
 theorem SpecMap_ΓSpecIso_hom (R : CommRingCat.{u}) :
-    Spec.map ((Scheme.ΓSpecIso R).hom) = (Spec R).toSpecΓ := by
+    Spec.map (Scheme.ΓSpecIso R).hom = (Spec R).toSpecΓ := by
   have := ΓSpec.adjunction.right_triangle_components (op R)
   dsimp at this
   rwa [← IsIso.eq_comp_inv, Category.id_comp, ← Spec.map_inv, IsIso.Iso.inv_inv, eq_comm] at this
@@ -493,14 +499,13 @@ lemma Scheme.toSpecΓ_preimage_basicOpen (X : Scheme.{u}) (r : Γ(X, ⊤)) :
 set_option backward.isDefEq.respectTransparency false in
 lemma ΓSpecIso_inv_ΓSpec_adjunction_homEquiv {X : Scheme.{u}} {B : CommRingCat} (φ : B ⟶ Γ(X, ⊤)) :
     (Scheme.ΓSpecIso B).inv ≫ ((ΓSpec.adjunction.homEquiv X (op B)) φ.op).appTop = φ := by
-  simp only [Adjunction.homEquiv_apply, Scheme.Spec_map, Opens.map_top, Scheme.Hom.comp_app]
+  simp only [Adjunction.homEquiv_apply, Scheme.Spec_map, Scheme.Hom.comp_appTop]
   simp
 
 lemma ΓSpec_adjunction_homEquiv_eq {X : Scheme.{u}} {B : CommRingCat} (φ : B ⟶ Γ(X, ⊤)) :
     ((ΓSpec.adjunction.homEquiv X (op B)) φ.op).appTop = (Scheme.ΓSpecIso B).hom ≫ φ := by
   rw [← Iso.inv_comp_eq, ΓSpecIso_inv_ΓSpec_adjunction_homEquiv]
 
-set_option backward.isDefEq.respectTransparency false in
 theorem ΓSpecIso_obj_hom {X : Scheme.{u}} (U : X.Opens) :
     (Scheme.ΓSpecIso Γ(X, U)).hom = (Spec.map U.topIso.inv).appTop ≫
       U.toScheme.toSpecΓ.appTop ≫ U.topIso.hom := by simp

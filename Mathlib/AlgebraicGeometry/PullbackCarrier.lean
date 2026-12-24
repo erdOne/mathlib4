@@ -344,7 +344,7 @@ lemma range_snd : Set.range (pullback.snd f g) = g ⁻¹' Set.range f := by
 
 lemma range_fst_comp :
     Set.range (pullback.fst f g ≫ f) = Set.range f ∩ Set.range g := by
-  simp [Set.range_comp, range_fst, Set.image_preimage_eq_range_inter]
+  simp [Set.range_comp, range_fst, Set.image_preimage_eq_range_inter, Scheme.Hom.coe_comp]
 
 lemma range_snd_comp :
     Set.range (pullback.snd f g ≫ g) = Set.range f ∩ Set.range g := by
@@ -409,20 +409,19 @@ instance {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) :
 
 lemma exists_preimage_of_isPullback {P X Y Z : Scheme.{u}} {fst : P ⟶ X} {snd : P ⟶ Y}
     {f : X ⟶ Z} {g : Y ⟶ Z} (h : IsPullback fst snd f g) (x : X) (y : Y)
-    (hxy : f.base x = g.base y) :
-    ∃ (p : P), fst.base p = x ∧ snd.base p = y := by
+    (hxy : f x = g y) :
+    ∃ (p : P), fst p = x ∧ snd p = y := by
   let e := h.isoPullback
   obtain ⟨z, hzl, hzr⟩ := AlgebraicGeometry.Scheme.Pullback.exists_preimage_pullback x y hxy
-  use h.isoPullback.inv.base z
+  use h.isoPullback.inv z
   simp [← Scheme.Hom.comp_apply, hzl, hzr]
 
 lemma image_preimage_eq_of_isPullback {P X Y Z : Scheme.{u}} {fst : P ⟶ X} {snd : P ⟶ Y}
     {f : X ⟶ Z} {g : Y ⟶ Z} (h : IsPullback fst snd f g) (s : Set X) :
-    snd.base '' fst.base ⁻¹' s = g.base ⁻¹' f.base '' s := by
+    snd '' fst ⁻¹' s = g ⁻¹' f '' s := by
   refine subset_antisymm ?_ (fun x hx ↦ ?_)
-  · rw [Set.image_subset_iff, ← Set.preimage_comp, ← TopCat.coe_comp, ← Hom.comp_base,
-      ← h.toCommSq.w]
-    rw [Hom.comp_base, TopCat.coe_comp, ← Set.image_subset_iff, Set.image_comp]
+  · rw [Set.image_subset_iff, ← Set.preimage_comp, ← Hom.coe_comp, ← h.toCommSq.w]
+    rw [Hom.coe_comp, ← Set.image_subset_iff, Set.image_comp]
     exact Set.image_mono (Set.image_preimage_subset _ _)
   · obtain ⟨y, hy, heq⟩ := hx
     obtain ⟨o, hl, hr⟩ := exists_preimage_of_isPullback h y x heq

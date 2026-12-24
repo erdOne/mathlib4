@@ -70,19 +70,6 @@ instance {X : Scheme} : Subsingleton (X.Over (⊤_ Scheme)) :=
 
 section Initial
 
-/-- The map from the empty scheme. -/
-@[simps]
-def Scheme.emptyTo (X : Scheme.{u}) : ∅ ⟶ X :=
-  ⟨{  base := TopCat.ofHom ⟨fun x => PEmpty.elim x, by fun_prop⟩
-      c := { app := fun _ => CommRingCat.punitIsTerminal.from _ } }, fun x => PEmpty.elim x⟩
-
-@[ext]
-theorem Scheme.empty_ext {X : Scheme.{u}} (f g : ∅ ⟶ X) : f = g :=
-  Scheme.Hom.ext' (Subsingleton.elim (α := ∅ ⟶ _) _ _)
-
-theorem Scheme.eq_emptyTo {X : Scheme.{u}} (f : ∅ ⟶ X) : f = Scheme.emptyTo X :=
-  Scheme.empty_ext f (Scheme.emptyTo X)
-
 instance Scheme.hom_unique_of_empty_source (X : Scheme.{u}) : Unique (∅ ⟶ X) :=
   ⟨⟨Scheme.emptyTo _⟩, fun _ => Scheme.empty_ext _ _⟩
 
@@ -93,26 +80,6 @@ def emptyIsInitial : IsInitial (∅ : Scheme.{u}) :=
 @[simp]
 theorem emptyIsInitial_to : emptyIsInitial.to = Scheme.emptyTo :=
   rfl
-
-instance : IsEmpty (∅ : Scheme.{u}) :=
-  show IsEmpty PEmpty by infer_instance
-
-instance spec_punit_isEmpty : IsEmpty (Spec <| .of PUnit.{u + 1}) :=
-  inferInstanceAs <| IsEmpty (PrimeSpectrum PUnit)
-
-instance (priority := 100) isOpenImmersion_of_isEmpty {X Y : Scheme} (f : X ⟶ Y)
-    [IsEmpty X] : IsOpenImmersion f := by
-  apply +allowSynthFailures IsOpenImmersion.of_isIso_stalkMap
-  · exact .of_isEmpty (X := X) _
-  · intro (i : X); exact isEmptyElim i
-
-instance (priority := 100) isIso_of_isEmpty {X Y : Scheme} (f : X ⟶ Y) [IsEmpty Y] :
-    IsIso f := by
-  have : IsEmpty X := f.base.hom.toFun.isEmpty
-  have : Epi f.base := by
-    rw [TopCat.epi_iff_surjective]; rintro (x : Y)
-    exact isEmptyElim x
-  apply IsOpenImmersion.isIso
 
 /-- A scheme is initial if its underlying space is empty . -/
 noncomputable def isInitialOfIsEmpty {X : Scheme} [IsEmpty X] : IsInitial X :=
@@ -126,17 +93,11 @@ lemma isInitial_iff_isEmpty {X : Scheme.{u}} : Nonempty (IsInitial X) ↔ IsEmpt
   ⟨fun ⟨h⟩ ↦ (h.uniqueUpToIso specPUnitIsInitial).hom.homeomorph.isEmpty,
     fun _ ↦ ⟨isInitialOfIsEmpty⟩⟩
 
-instance (priority := 100) isAffine_of_isEmpty {X : Scheme} [IsEmpty X] : IsAffine X :=
-  .of_isIso (inv (emptyIsInitial.to X) ≫ emptyIsInitial.to (Spec ↧PUnit))
-
 instance : HasInitial Scheme.{u} :=
   hasInitial_of_unique ∅
 
 instance initial_isEmpty : IsEmpty (⊥_ Scheme) :=
   ⟨fun x => ((initial.to Scheme.empty :) x).elim⟩
-
-theorem isAffineOpen_bot (X : Scheme) : IsAffineOpen (⊥ : X.Opens) :=
-  @isAffine_of_isEmpty _ (inferInstanceAs (IsEmpty (∅ : Set X)))
 
 instance : HasStrictInitialObjects Scheme :=
   hasStrictInitialObjects_of_initial_is_strict fun A f => by infer_instance
@@ -152,8 +113,7 @@ instance (priority := low) {X : Scheme.{u}} [Subsingleton X] : IsAffine X := by
   | inl h => infer_instance
   | inr h =>
   obtain ⟨x⟩ := h
-  obtain ⟨_, ⟨U, hU : IsAffine _, rfl⟩, hxU, -⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open (a := x) (by trivial) isOpen_univ
+  obtain ⟨U, hU : IsAffine _, hxU⟩ := X.exists_isAffineOpen_and_mem x
   obtain rfl : U = ⊤ := by ext y; simpa [Subsingleton.elim y x]
   exact .of_isIso (Scheme.topIso X).inv
 
@@ -207,8 +167,8 @@ lemma isEmpty_of_commSq_sigmaι_of_ne [Small.{u} σ] {i j : σ} {Z : Scheme.{u}}
     IsEmpty Z := by
   refine ⟨fun z ↦ ?_⟩
   fapply eq_bot_iff.mp <| disjoint_iff.mp <| disjoint_opensRange_sigmaι g i j hij
-  · exact (a ≫ Sigma.ι g i).base z
-  · exact ⟨⟨a.base z, rfl⟩, ⟨b.base z, by rw [← Scheme.Hom.comp_apply, h.w]⟩⟩
+  · exact (a ≫ Sigma.ι g i) z
+  · exact ⟨⟨a z, rfl⟩, ⟨b z, by rw [← Scheme.Hom.comp_apply, h.w]⟩⟩
 
 lemma isEmpty_pullback_sigmaι_of_ne [Small.{u} σ] {i j : σ} (hij : i ≠ j) :
     IsEmpty ↑(pullback (Sigma.ι g i) (Sigma.ι g j)) :=
@@ -281,7 +241,7 @@ private lemma isOpenImmersion_sigmaDesc_aux
       (f := ((Scheme.IsLocallyDirected.openCover (Discrete.functor f)).f _).stalkMap y)
       (h := (X.presheaf.stalkCongr (.of_eq ?_)).hom ≫ (α _).stalkMap _) ?_
     · simp [← Scheme.Hom.comp_apply]
-    · simp [← Scheme.Hom.stalkMap_comp, Scheme.Hom.stalkMap_congr_hom _ _ (colimit.ι_desc _ _)]
+    · simp
 
 open scoped Function in
 lemma isOpenImmersion_sigmaDesc [Small.{u} σ]
@@ -430,7 +390,7 @@ lemma isPullback_inl_inl_coprodMap {X Y X' Y' : Scheme.{u}}
     · simp only [coprodMk_inr, ← Scheme.Hom.comp_apply, coprod.inr_map] at hxy
       cases Set.disjoint_iff_forall_ne.mp (isCompl_range_inl_inr _ _).disjoint ⟨y, rfl⟩ ⟨_, rfl⟩ hxy
   · rintro _ ⟨x, rfl⟩
-    exact ⟨f x, by simp [← Scheme.Hom.comp_apply, -Scheme.Hom.comp_base]⟩
+    exact ⟨f x, by simp [← Scheme.Hom.comp_apply, -Scheme.Hom.coe_comp]⟩
 
 lemma isPullback_inr_inr_coprodMap {X Y X' Y' : Scheme.{u}}
     (f : X ⟶ X') (g : Y ⟶ Y') : IsPullback g coprod.inr coprod.inr (coprod.map f g) :=
@@ -478,12 +438,12 @@ noncomputable def Scheme.coprodPresheafObjIso (U : (X ⨿ Y).Opens) :
 @[reassoc (attr := simp)]
 lemma Scheme.coprodPresheafObjIso_hom_fst (U : (X ⨿ Y).Opens) :
     (coprodPresheafObjIso U).hom ≫ prod.fst = (coprod.inl (C := Scheme)).app U := by
-  simp [coprodPresheafObjIso, Hom.appIso_hom, ← Functor.map_comp, Subsingleton.elim _ (𝟙 _)]
+  simp [coprodPresheafObjIso, SheafedSpace.sheaf]
 
 @[reassoc (attr := simp)]
 lemma Scheme.coprodPresheafObjIso_hom_snd (U : (X ⨿ Y).Opens) :
     (coprodPresheafObjIso U).hom ≫ prod.snd = (coprod.inr (C := Scheme)).app U := by
-  simp [coprodPresheafObjIso, Hom.appIso_hom, ← Functor.map_comp, Subsingleton.elim _ (𝟙 _)]
+  simp [coprodPresheafObjIso, SheafedSpace.sheaf]
 
 variable (R S : Type u) [CommRing R] [CommRing S]
 
@@ -573,7 +533,7 @@ instance : PreservesColimitsOfShape (Discrete WalkingPair) Scheme.Spec.{u} :=
 
 instance : PreservesColimitsOfShape (Discrete PEmpty.{1}) Scheme.Spec.{u} := by
   have : IsEmpty (Scheme.Spec.obj (⊥_ CommRingCatᵒᵖ)) :=
-    @Function.isEmpty _ _ spec_punit_isEmpty (Scheme.Spec.mapIso
+    @Function.isEmpty _ _ (inferInstanceAs (IsEmpty (Spec ↧PUnit))) (Scheme.Spec.mapIso
       (initialIsoIsInitial (initialOpOfTerminal CommRingCat.punitIsTerminal))).hom
   have := preservesInitial_of_isIso Scheme.Spec (initial.to _)
   exact preservesColimitsOfShape_pempty_of_preservesInitial _
@@ -647,7 +607,8 @@ private lemma IsAffineOpen.iSup_of_disjoint_aux [Finite ι] {U : ι → X.Opens}
     (fun i j e ↦ by convert hU' e; simp [← Opens.coe_disjoint])
   convert isAffineOpen_opensRange (Sigma.desc fun i ↦ (U i).ι)
   · ext
-    simp [(sigmaMk _).symm.exists_congr_left, ← Scheme.Hom.comp_apply, Scheme.Opens.exists_toScheme]
+    simp [(sigmaMk _).symm.exists_congr_left,
+      ← Scheme.Hom.comp_apply, Scheme.Opens.toScheme_carrier]
   · have (i : _) : IsAffine _ := hU i
     infer_instance
 
@@ -704,6 +665,34 @@ instance {U X Y : Scheme} (f : U ⟶ X) (g : U ⟶ Y) [IsOpenImmersion f] [IsOpe
 example {U X Y : Scheme.{u}} (f : U ⟶ X) (g : U ⟶ Y)
     [IsOpenImmersion f] [IsOpenImmersion g] : HasPushout f g :=
   inferInstance
+
+lemma isPullback_inl_inr
+    {U X Y : Scheme.{u}} (iX : U ⟶ X) (iY : U ⟶ Y)
+    [IsOpenImmersion iX] [IsOpenImmersion iY] :
+    IsPullback iX iY (pushout.inl iX iY) (pushout.inr iX iY) :=
+  Scheme.IsLocallyDirected.isPullback_ι_ι (span iX iY)
+    WalkingSpan.Hom.fst WalkingSpan.Hom.snd WalkingSpan.isLimitLeftRight
+
+lemma opensRange_inl_sup_opensRange_inr
+    {U X Y : Scheme.{u}} (iX : U ⟶ X) (iY : U ⟶ Y)
+    [IsOpenImmersion iX] [IsOpenImmersion iY] :
+    (pushout.inl iX iY).opensRange ⊔ (pushout.inr iX iY).opensRange = ⊤ := by
+  refine top_le_iff.mp fun x _ ↦ ?_
+  obtain ⟨(_ | _ | _), y, rfl⟩ := (Scheme.IsLocallyDirected.openCover (span iX iY)).exists_eq x
+  · exact TopologicalSpace.Opens.mem_sup.mpr
+      (.inl ⟨iX y, congr($(colimit.w (span iX iY) WalkingSpan.Hom.fst) _)⟩)
+  · exact TopologicalSpace.Opens.mem_sup.mpr (.inl ⟨_, rfl⟩)
+  · exact TopologicalSpace.Opens.mem_sup.mpr (.inr ⟨_, rfl⟩)
+
+instance {R S : CommRingCat} (f : R ⟶ S) [Mono f] [IsOpenImmersion (Spec.map f)] :
+    IsIso (pushout.inr (Spec.map f) (Spec.map f)).appTop :=
+  haveI : IsIso ((pushout.inr (Spec.map f) (Spec.map f)).appTop ≫ (Scheme.ΓSpecIso _).hom) :=
+    (((IsPushout.of_hasPushout (Spec.map f) (Spec.map f)).op.map Scheme.Γ).of_iso
+      (.refl _) (Scheme.ΓSpecIso _) (Scheme.ΓSpecIso _) (Scheme.ΓSpecIso _)
+      (Category.id_comp _).symm (Category.id_comp _).symm
+      (by simpa [-Scheme.ΓSpecIso_naturality] using Scheme.ΓSpecIso_naturality _)
+      (by simpa [-Scheme.ΓSpecIso_naturality] using Scheme.ΓSpecIso_naturality _)).isIso_fst_of_mono
+  IsIso.of_isIso_comp_right _ (Scheme.ΓSpecIso _).hom
 
 instance : CartesianMonoidalCategory Scheme := .ofHasFiniteProducts
 instance : BraidedCategory Scheme := .ofCartesianMonoidalCategory

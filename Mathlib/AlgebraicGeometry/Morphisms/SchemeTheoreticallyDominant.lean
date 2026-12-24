@@ -74,19 +74,17 @@ lemma isSchemeTheoreticallyDominant_iff_isDominant (f : X ⟶ Y) [QuasiCompact f
   ⟨fun _ ↦ inferInstance, fun _ ↦ .of_isDominant _⟩
 
 lemma Scheme.Hom.app_injective (f : X ⟶ Y) [IsSchemeTheoreticallyDominant f] [QuasiCompact f]
-    (U : Y.Opens) :
-    Function.Injective (f.app U) := by
+    (U : Y.Opens) : Function.Injective (f.app U) := by
   wlog hU : IsAffineOpen U generalizing U; swap
   · rw [RingHom.injective_iff_ker_eq_bot, ← f.ker_apply ⟨U, hU⟩, f.ker_eq_bot]
     simp
   rw [injective_iff_map_eq_zero]
   intro s hs
   refine Y.IsSheaf.section_ext fun x hx ↦ ?_
-  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU : V ≤ U⟩ :=
-    Y.isBasis_affineOpens.exists_subset_of_mem_open hx U.isOpen
+  obtain ⟨V, hV, hxV, hVU⟩ := Y.exists_isAffineOpen_and_mem_and_le hx
   refine ⟨V, hVU, hxV, this V hV ?_⟩
   rw [← ConcreteCategory.comp_apply, f.naturality]
-  simp [hs]
+  simp [hs, -Scheme.Hom.app_eq_appLE]
 
 lemma IsSchemeTheoreticallyDominant.isReduced (f : X ⟶ Y) [IsSchemeTheoreticallyDominant f]
     [QuasiCompact f] [IsReduced X] : IsReduced Y :=
@@ -96,8 +94,8 @@ instance IsSchemeTheoreticallyDominant.pullbackSnd (f : X ⟶ S) (g : Y ⟶ S)
     [IsSchemeTheoreticallyDominant f] [QuasiCompact f] [Flat g] :
     IsSchemeTheoreticallyDominant (pullback.snd f g) := by
   rw [isSchemeTheoreticallyDominant_iff]
-  let h𝒰 := Y.isBasis_affineOpens.isOpenCover_mem_and_le
-    (S.isBasis_affineOpens.isOpenCover.comap g.base.hom)
+  let h𝒰 := Y.isBasis_isAffineOpen.isOpenCover_mem_and_le
+    (S.isBasis_isAffineOpen.isOpenCover.comap g.base.hom)
   refine Scheme.IdealSheafData.ext_of_iSup_eq_top (fun U ↦ ⟨_, by exact U.property.1⟩) h𝒰 ?_
   rintro ⟨⟨V, ⟨U, hU⟩⟩, hV, hVU : V ≤ g ⁻¹ᵁ U⟩
   simp only [Scheme.Hom.ker_apply, Scheme.IdealSheafData.ideal_bot, Pi.bot_apply, ← le_bot_iff]
@@ -108,7 +106,8 @@ instance IsSchemeTheoreticallyDominant.pullbackSnd (f : X ⟶ S) (g : Y ⟶ S)
         hVU]) hU hV (f.isCompact_preimage hU.isCompact)
   rw [@ConcreteCategory.mono_iff_injective_of_preservesPullback] at this
   refine CommRingCat.inr_injective_of_flat (f.appLE U (f ⁻¹ᵁ U) le_rfl) (g.appLE U V hVU)
-    (by simpa [Scheme.Hom.appLE] using f.app_injective U) (g.flat_appLE hU hV hVU) ?_
+    (by simpa [Scheme.Hom.appLE, -Scheme.Hom.app_eq_appLE] using f.app_injective U)
+    (g.flat_appLE hU hV hVU) ?_
   apply this
   simpa [← CommRingCat.comp_apply, ← Scheme.Hom.app_eq_appLE] using hx
 

@@ -82,7 +82,7 @@ instance : HasRingHomProperty @LocallyQuasiFinite RingHom.QuasiFinite where
   isLocal_ringHomProperty := RingHom.QuasiFinite.propertyIsLocal
   eq_affineLocally' := by
     ext X Y f
-    simp [locallyQuasiFinite_iff, affineLocally_iff_affineOpens_le, affineOpens]
+    simp [locallyQuasiFinite_iff, affineLocally_iff_forall_isAffineOpen]
 
 instance : MorphismProperty.IsStableUnderComposition @LocallyQuasiFinite :=
   HasRingHomProperty.stableUnderComposition RingHom.QuasiFinite.stableUnderComposition
@@ -99,7 +99,8 @@ instance (priority := low) [IsFinite f] : LocallyQuasiFinite f := by
     RingHom.QuasiFinite.propertyIsLocal).le f ?_).2
   exact targetAffineLocally_affineAnd_le (fun hf ↦ .of_finite hf) f ‹_›
 
-instance (priority := low) [IsImmersion f] : LocallyQuasiFinite f := by
+-- This is true for all monomorphisms. This instance is provided below.
+private instance (priority := low) [IsImmersion f] : LocallyQuasiFinite f := by
   rw [← f.liftCoborder_ι]
   have := HasRingHomProperty.of_isOpenImmersion (P := @LocallyQuasiFinite)
     RingHom.QuasiFinite.holdsForLocalizationAway.containsIdentities (f := f.coborderRange.ι)
@@ -174,8 +175,7 @@ lemma Scheme.Hom.isDiscrete_preimage [LocallyQuasiFinite f] {s : Set Y} (hs : Is
     IsDiscrete (f ⁻¹' s) :=
   hs.preimage' f.continuous.continuousOn f.isDiscrete_preimage_singleton
 
-instance [LocallyQuasiFinite f] [QuasiCompact f] (y : Y) : IsArtinianScheme (f.fiber y) where
-
+attribute [local instance] IsLocallyArtinian.finite in
 lemma Scheme.Hom.finite_preimage_singleton [LocallyQuasiFinite f] [QuasiCompact f] (y : Y) :
     (f ⁻¹' {y}).Finite := by
   simpa [Scheme.Hom.range_fiberι] using Set.finite_univ.image (f.fiberι y)
@@ -189,6 +189,7 @@ lemma Scheme.Hom.tendsto_cofinite_cofinite [LocallyQuasiFinite f] [QuasiCompact 
   .cofinite_of_finite_preimage_singleton f.finite_preimage_singleton
 
 set_option backward.isDefEq.respectTransparency.types false in
+attribute [local instance] IsLocallyArtinian.finite in
 nonrec lemma IsFinite.of_locallyQuasiFinite (f : X ⟶ Y) [LocallyQuasiFinite f]
     [QuasiCompact f] [IsLocallyArtinian Y] : IsFinite f := by
   change id _ -- avoid typeclass synthesis from getting stuck on the wlog hypothesis.
@@ -197,9 +198,8 @@ nonrec lemma IsFinite.of_locallyQuasiFinite (f : X ⟶ Y) [LocallyQuasiFinite f]
       this (pullback.snd _ _) ⟨_, rfl⟩
   obtain ⟨R, rfl⟩ := hY
   wlog hX : ∃ S, X = Spec S
-  · have inst : IsArtinianScheme X :=
-      { toIsLocallyArtinian := .of_locallyQuasiFinite f,
-        toCompactSpace := QuasiCompact.compactSpace_of_compactSpace f }
+  · have inst : IsLocallyArtinian X := .of_locallyQuasiFinite f
+    have inst : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
     exact (MorphismProperty.cancel_left_of_respectsIso _ _ _).mp
       (this _ ((Scheme.isoSpec X).inv ≫ f) ⟨_, rfl⟩)
   obtain ⟨S, rfl⟩ := hX
@@ -260,6 +260,9 @@ nonrec lemma LocallyQuasiFinite.of_fiberToSpecResidueField
   · exact asIso (Spec.map (Spec.residueFieldIso _ x).inv)
   · simp [Hom.fiberToSpecResidueField]
 
+instance (priority := low) (f : X ⟶ Y) [Mono f] : LocallyQuasiFinite f :=
+  .of_fiberToSpecResidueField _ fun _ ↦ inferInstance
+
 lemma locallyQuasiFinite_iff_isFinite_fiber {f : X ⟶ Y} [QuasiCompact f] :
     LocallyQuasiFinite f ↔ ∀ x, IsFinite (f.fiberToSpecResidueField x) :=
   ⟨fun _ ↦ inferInstance, fun _ ↦ .of_fiberToSpecResidueField f fun _ ↦ inferInstance⟩
@@ -284,7 +287,7 @@ nonrec lemma locallyQuasiFinite_iff_isDiscrete_preimage_singleton
         (pullback.fst f (Y.affineCover.f i)).isOpenEmbedding.injective
     ext
     simp [← (Y.affineCover.f i).isOpenEmbedding.injective.eq_iff, ← Scheme.Hom.comp_apply,
-      -Hom.comp_base, pullback.condition]
+      pullback.condition, -Scheme.Hom.coe_comp]
   obtain ⟨R, rfl⟩ := hY
   wlog hX : ∃ S, X = Spec S
   · exact (IsZariskiLocalAtSource.iff_of_openCover X.affineCover).mpr fun i ↦
@@ -309,7 +312,7 @@ nonrec lemma LocallyQuasiFinite.of_finite_preimage_singleton
         (pullback.fst f (Y.affineCover.f i)).isOpenEmbedding.injective.injOn
     ext
     simp [← (Y.affineCover.f i).isOpenEmbedding.injective.eq_iff, ← Scheme.Hom.comp_apply,
-      -Hom.comp_base, pullback.condition]
+      -Scheme.Hom.coe_comp, pullback.condition]
   obtain ⟨R, rfl⟩ := hY
   wlog hX : ∃ S, X = Spec S
   · exact (IsZariskiLocalAtSource.iff_of_openCover X.affineCover).mpr fun i ↦ this _ _
@@ -405,9 +408,10 @@ nonrec lemma Scheme.Hom.quasiFiniteAt_iff_isOpen_singleton_asFiber
         (Scheme.stalkMapIsoOfIsPullback (.of_hasPullback f ι) x))
     have H : pullback.snd f ι ⁻¹' {pullback.snd f ι x} =
         pullback.fst f ι ⁻¹' f ⁻¹' {f (pullback.fst f ι x)} := by
-      rw [← Set.preimage_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base, ← Scheme.Hom.comp_apply,
+      rw [← Set.preimage_comp, ← Scheme.Hom.coe_comp, ← Scheme.Hom.comp_apply,
         pullback.condition]
-      simp [← Set.image_singleton, Set.preimage_comp, Set.preimage_image_eq _ ι.injective]
+      simp [← Set.image_singleton, Scheme.Hom.coe_comp, Set.preimage_comp,
+        Set.preimage_image_eq _ ι.injective]
     let f' : pullback.snd f ι ⁻¹' {pullback.snd f ι x} → f ⁻¹' {f (pullback.fst f ι x)} :=
       Set.MapsTo.restrict (pullback.fst f ι) _ _ fun a ha ↦ H.le ha
     have : Topology.IsOpenEmbedding f' := by

@@ -177,13 +177,11 @@ def isoOfIsAffine [IsAffine S] :
           rw [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, eval₂Hom_comp_C,
             CommRingCat.ofHom_hom, ← Scheme.toSpecΓ_naturality_assoc]
           simp [Scheme.isoSpec]
-        · simp
+        · simp [Scheme.Hom.id_appTop]
       inv_hom_id := by
         apply ext_of_isAffine
-        simp only [Scheme.Hom.comp_base, TopologicalSpace.Opens.map_comp_obj,
-          TopologicalSpace.Opens.map_top, Scheme.Hom.comp_app, Scheme.toSpecΓ_appTop,
-          Scheme.ΓSpecIso_naturality, Category.assoc, Scheme.Hom.id_app, ← Iso.eq_inv_comp,
-          Category.comp_id]
+        simp only [Scheme.Hom.comp_appTop, Scheme.toSpecΓ_appTop, Scheme.ΓSpecIso_naturality,
+          Category.assoc, Scheme.Hom.id_appTop, ← Iso.eq_inv_comp, Category.comp_id]
         ext : 1
         apply ringHom_ext'
         · change _ = (CommRingCat.ofHom C ≫ _).hom
@@ -194,7 +192,7 @@ def isoOfIsAffine [IsAffine S] :
           simp only [Category.assoc, Scheme.ΓSpecIso_naturality, CommRingCat.of_carrier,
             ← Scheme.toSpecΓ_appTop]
           rw [← Scheme.Hom.comp_appTop_assoc, Scheme.isoSpec, asIso_inv, IsIso.hom_inv_id]
-          simp
+          simp [Scheme.Hom.id_appTop]
         · intro i
           rw [CommRingCat.comp_apply, ConcreteCategory.hom_ofHom, coe_eval₂Hom]
           simp only [eval₂_X]
@@ -239,7 +237,7 @@ set_option backward.isDefEq.respectTransparency.types false in
 lemma SpecIso_inv_appTop_coord (R : CommRingCat.{u}) (i) :
     (SpecIso n R).inv.appTop (coord _ i) = (Scheme.ΓSpecIso ↧_).inv (.X i) := by
   simp only [SpecIso, Iso.trans_inv, Functor.mapIso_inv, Iso.op_inv, Scheme.Spec_map,
-    Quiver.Hom.unop_op, TopologicalSpace.Opens.map_top, Scheme.Hom.comp_app, CommRingCat.comp_apply]
+    Quiver.Hom.unop_op, Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
   rw [isoOfIsAffine_inv_appTop_coord, ← CommRingCat.comp_apply, ← Scheme.ΓSpecIso_inv_naturality,
       CommRingCat.comp_apply]
   congr 1
@@ -281,7 +279,7 @@ lemma map_toSpecMvPoly {S T : Scheme.{u}} (f : S ⟶ T) :
 
 @[simp]
 lemma map_id : map n (𝟙 S) = 𝟙 𝔸(n; S) := by
-  ext1 <;> simp
+  ext1 <;> simp [Scheme.Hom.id_appTop]
 
 set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc, simp]
@@ -301,7 +299,7 @@ lemma map_SpecMap {R S : CommRingCat.{u}} (φ : R ⟶ S) :
   · simp only [map_over, Category.assoc, SpecIso_inv_over, SpecIso_inv_over_assoc,
       ← Spec.map_comp, ← CommRingCat.ofHom_comp]
     rw [map_comp_C, CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]
-  · simp only [TopologicalSpace.Opens.map_top, Scheme.Hom.comp_app, CommRingCat.comp_apply]
+  · simp only [Scheme.Hom.comp_appTop, CommRingCat.comp_apply]
     conv_lhs => enter [2]; tactic => exact map_appTop_coord _ _
     conv_rhs => enter [2]; tactic => exact SpecIso_inv_appTop_coord _ _
     rw [SpecIso_inv_appTop_coord, ← CommRingCat.comp_apply, ← Scheme.ΓSpecIso_inv_naturality,
@@ -338,7 +336,7 @@ lemma reindex_appTop_coord {n m : Type u} (i : m → n) (S : Scheme.{u}) (j : m)
 
 @[simp]
 lemma reindex_id : reindex id S = 𝟙 𝔸(n; S) := by
-  ext1 <;> simp
+  ext1 <;> simp [Scheme.Hom.id_appTop]
 
 set_option backward.isDefEq.respectTransparency.types false in
 @[simp, reassoc]
@@ -438,7 +436,7 @@ instance [h : IsReduced S] : IsReduced 𝔸(n; S) := by
     have : IsReduced 𝔸(n; S.affineCover.X i) := this _ ⟨_, rfl⟩
     exact isReduced_of_isOpenImmersion ((isPullback_map _).isoPullback.inv)
   obtain ⟨R, rfl⟩ := hS
-  rw [affine_isReduced_iff] at h
+  rw [isReduced_Spec_iff] at h
   exact isReduced_of_isOpenImmersion (SpecIso n R).hom
 
 instance : GeometricallyIntegral (𝔸(n; S) ↘ S) :=

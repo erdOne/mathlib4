@@ -40,9 +40,7 @@ lemma exists_fac_of_etale_of_isSepClosed {X S : Scheme.{u}} (f : X ⟶ S) [Etale
     ∃ (l : Spec (.of Ω) ⟶ X), l ≫ f = s ∧ l default = x := by
   obtain ⟨⟨s, a⟩, rfl⟩ := (SpecToEquivOfField Ω S).symm.surjective s
   obtain rfl : f x = s := by simp [hx, SpecToEquivOfField]
-  let m := (f.residueFieldMap x).hom
-  dsimp at m
-  algebraize [m, a.hom]
+  algebraize [(f.residueFieldMap x).hom, a.hom]
   let b : X.residueField x →ₐ[S.residueField (f x)] Ω :=
     IsSepClosed.lift
   have : f.residueFieldMap x ≫ CommRingCat.ofHom b.toRingHom = a := by

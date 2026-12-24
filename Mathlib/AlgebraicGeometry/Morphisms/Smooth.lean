@@ -87,9 +87,6 @@ lemma Smooth.iff_forall_exists_isStandardSmooth (f : X ⟶ Y) :
     ext f
     rw [RingHom.smooth_iff_locally_isStandardSmooth]
   rw [HasRingHomProperty.iff_exists_appLE_locally (P := @Smooth)]
-  · congr!
-    simp [Subtype.exists]
-    grind [Scheme.affineOpens]
   · exact isStandardSmooth_stableUnderCompositionWithLocalizationAway.left
   · exact isStandardSmooth_respectsIso
 
@@ -147,9 +144,6 @@ instance : HasRingHomProperty (@SmoothOfRelativeDimension n)
   · exact isStandardSmoothOfRelativeDimension_stableUnderCompositionWithLocalizationAway n
   · intro X Y f
     rw [smoothOfRelativeDimension_iff]
-    congr!
-    simp [Subtype.exists]
-    grind [Scheme.affineOpens]
 
 /-- Smooth of relative dimension `n` is stable under base change. -/
 instance smoothOfRelativeDimension_isStableUnderBaseChange :
@@ -210,7 +204,7 @@ instance smoothOfRelativeDimension_comp {Z : Scheme.{u}} (g : Y ⟶ Z)
     obtain ⟨r, s, hx₁, e₁, hf₁⟩ := exists_basicOpen_le_appLE_of_appLE_of_isAffine
       (isStandardSmoothOfRelativeDimension_stableUnderCompositionWithLocalizationAway n).right
       (isStandardSmoothOfRelativeDimension_localizationPreserves n).away
-      x ⟨V₂, hV₂⟩ ⟨U₁', hU₁'⟩ ⟨V₁', hV₁'⟩ ⟨V₁', hV₁'⟩ hx₁' hx₁' e₁' hf₁' hfx₂
+      x hV₂ hU₁' hV₁' hV₁' hx₁' hx₁' e₁' hf₁' hfx₂
     have e : X.basicOpen s ≤ (f ≫ g) ⁻¹ᵁ U₂ :=
       le_trans e₁ <| f.preimage_mono <| le_trans (Y.basicOpen_le r) e₂
     have heq : (f ≫ g).appLE U₂ (X.basicOpen s) e = g.appLE U₂ V₂ e₂ ≫
@@ -265,10 +259,8 @@ lemma exists_smooth_of_formallySmooth_stalk
     (x : X) (H : (f.stalkMap x).hom.FormallySmooth) :
     ∃ (U : Y.Opens) (_ : IsAffineOpen U) (V : X.Opens) (_ : IsAffineOpen V) (hVU : V ≤ f ⁻¹ᵁ U),
       x ∈ V ∧ (f.appLE U V hVU).hom.Smooth := by
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-    Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
-  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (U.is_open'.preimage f.continuous)
+  obtain ⟨U, hU, hxU⟩ := Y.exists_isAffineOpen_and_mem (f x)
+  obtain ⟨V, hV, hxV, hVU⟩ := X.exists_isAffineOpen_and_mem_and_le (show x ∈ f ⁻¹ᵁ U from hxU)
   have := f.finitePresentation_appLE hU hV hVU
   algebraize [(f.appLE U V hVU).hom]
   have : Algebra.IsSmoothAt _ _ := (formallySmooth_stalkMap_iff U hU V hV hVU hxV).mp H
@@ -309,10 +301,8 @@ lemma Scheme.Hom.smoothLocus_eq_top (f : X ⟶ Y) [Smooth f] :
     f.smoothLocus = ⊤ := by
   rw [← top_le_iff]
   rintro x -
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-    Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
-  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (U.is_open'.preimage f.continuous)
+  obtain ⟨U, hU, hxU⟩ := Y.exists_isAffineOpen_and_mem (f x)
+  obtain ⟨V, hV, hxV, hVU⟩ := X.exists_isAffineOpen_and_mem_and_le (show x ∈ f ⁻¹ᵁ U from hxU)
   have := f.smooth_appLE hU hV hVU
   algebraize [(f.appLE U V hVU).hom]
   rw [Scheme.Hom.mem_smoothLocus, formallySmooth_stalkMap_iff U hU V hV hVU hxV]
@@ -366,13 +356,12 @@ lemma Scheme.Hom.dense_smoothLocus_of_perfectField
   wlog H : CompactSpace X generalizing X
   · rw [dense_iff_closure_eq, Set.eq_univ_iff_forall]
     intro x
-    obtain ⟨_, ⟨U : X.Opens, hU, rfl⟩, hxU, -⟩ :=
-      X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+    obtain ⟨U, hU, hxU⟩ := X.exists_isAffineOpen_and_mem x
     have := this (U.ι ≫ f) (isCompact_iff_compactSpace.mp hU.isCompact) ⟨x, hxU⟩
     rwa [← preimage_smoothLocus_eq, Scheme.Hom.coe_preimage,
       ← U.ι.isOpenEmbedding.isOpenMap.preimage_closure_eq_closure_preimage U.ι.continuous,
       Set.mem_preimage, U.ι_apply] at this
-  have : IsNoetherian X := { __ := LocallyOfFiniteType.isLocallyNoetherian f }
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian f
   rw [dense_iff_closure_eq, Set.eq_univ_iff_forall]
   intro x
   let U : X.Opens :=

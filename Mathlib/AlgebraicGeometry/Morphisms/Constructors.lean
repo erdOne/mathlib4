@@ -52,7 +52,7 @@ def AffineTargetMorphismProperty.diagonal (P : AffineTargetMorphismProperty) :
     AffineTargetMorphismProperty :=
   fun {X _} f _ =>
     ∀ ⦃U₁ U₂ : Scheme⦄ (f₁ : U₁ ⟶ X) (f₂ : U₂ ⟶ X) [IsAffine U₁] [IsAffine U₂] [IsOpenImmersion f₁]
-      [IsOpenImmersion f₂], P (pullback.mapDesc f₁ f₂ f)
+      [IsOpenImmersion f₂], P (pullback.mapDesc f₁ f₂ f) inferInstance
 
 instance AffineTargetMorphismProperty.diagonal_respectsIso (P : AffineTargetMorphismProperty)
     [P.toProperty.RespectsIso] : P.diagonal.toProperty.RespectsIso := by
@@ -71,7 +71,7 @@ theorem HasAffineProperty.diagonal_of_openCover (P) {Q} [HasAffineProperty P Q]
     {X Y : Scheme.{u}} (f : X ⟶ Y) (𝒰 : Scheme.OpenCover.{v} Y) [∀ i, IsAffine (𝒰.X i)]
     (𝒰' : ∀ i, Scheme.OpenCover.{w} (pullback f (𝒰.f i))) [∀ i j, IsAffine ((𝒰' i).X j)]
     (h𝒰' : ∀ i j k,
-      Q (pullback.mapDesc ((𝒰' i).f j) ((𝒰' i).f k) (𝒰.pullbackHom f i))) :
+      Q (pullback.mapDesc ((𝒰' i).f j) ((𝒰' i).f k) (𝒰.pullbackHom f i)) inferInstance) :
     P.diagonal f := by
   let := isLocal_affineProperty P
   let 𝒱 := (Scheme.Pullback.openCoverOfBase 𝒰 f f).bind fun i =>
@@ -98,7 +98,7 @@ set_option backward.isDefEq.respectTransparency.types false in
 theorem HasAffineProperty.diagonal_of_openCover_diagonal
     (P) {Q} [HasAffineProperty P Q]
     {X Y : Scheme.{u}} (f : X ⟶ Y) (𝒰 : Scheme.OpenCover Y) [∀ i, IsAffine (𝒰.X i)]
-    (h𝒰 : ∀ i, Q.diagonal (𝒰.pullbackHom f i)) :
+    (h𝒰 : ∀ i, Q.diagonal (𝒰.pullbackHom f i) inferInstance) :
     P.diagonal f :=
   diagonal_of_openCover P f 𝒰 (fun _ ↦ Scheme.affineCover _)
     (fun _ _ _ ↦ h𝒰 _ _ _)
@@ -108,7 +108,7 @@ theorem HasAffineProperty.diagonal_of_diagonal_of_isPullback
     {X Y U V : Scheme.{u}} {f : X ⟶ Y} {g : U ⟶ Y}
     [IsAffine U] [IsOpenImmersion g]
     {iV : V ⟶ X} {f' : V ⟶ U} (h : IsPullback iV f' f g) (H : P.diagonal f) :
-    Q.diagonal f' := by
+    Q.diagonal f' ‹_› := by
   let := isLocal_affineProperty P
   rw [← Q.diagonal.cancel_left_of_respectsIso h.isoPullback.inv,
     h.isoPullback_inv_snd]
@@ -123,7 +123,7 @@ set_option backward.isDefEq.respectTransparency.types false in
 set_option backward.defeqAttrib.useBackward true in
 theorem HasAffineProperty.diagonal_iff
     (P) {Q} [HasAffineProperty P Q] {X Y : Scheme.{u}} {f : X ⟶ Y} [IsAffine Y] :
-    Q.diagonal f ↔ P.diagonal f := by
+    Q.diagonal f ‹_› ↔ P.diagonal f := by
   let := isLocal_affineProperty P
   refine ⟨fun hf ↦ ?_, diagonal_of_diagonal_of_isPullback P .of_id_fst⟩
   rw [← Q.diagonal.cancel_left_of_respectsIso
@@ -138,8 +138,8 @@ set_option backward.isDefEq.respectTransparency false in
 theorem AffineTargetMorphismProperty.diagonal_of_openCover_source
     {Q : AffineTargetMorphismProperty} [Q.IsLocal]
     {X Y : Scheme.{u}} (f : X ⟶ Y) (𝒰 : Scheme.OpenCover.{v} X) [∀ i, IsAffine (𝒰.X i)]
-    [IsAffine Y] (h𝒰 : ∀ i j, Q (pullback.mapDesc (𝒰.f i) (𝒰.f j) f)) :
-    Q.diagonal f := by
+    [IsAffine Y] (h𝒰 : ∀ i j, Q (pullback.mapDesc (𝒰.f i) (𝒰.f j) f) inferInstance) :
+    Q.diagonal f ‹_› := by
   rw [HasAffineProperty.diagonal_iff (targetAffineLocally Q)]
   let 𝒱 := Scheme.Pullback.openCoverOfLeftRight.{u} 𝒰 𝒰 f f
   have i1 : ∀ i, IsAffine (𝒱.X i) := fun i => by dsimp [𝒱]; infer_instance
@@ -172,7 +172,7 @@ instance HasAffineProperty.diagonal_affineProperty_isLocal
     refine diagonal_of_openCover_diagonal (targetAffineLocally Q) f 𝒰 ?_
     intro i
     exact (Q.diagonal.arrow_mk_iso_iff
-      (morphismRestrictEq _ (by simp [𝒰]) ≪≫ morphismRestrictOpensRange _ _)).mp (hs' i)
+      (morphismRestrictEq _ (by simp [𝒰]) ≪≫ morphismRestrictOpensRange _ _)).mp (hs' _ i.prop)
 
 instance (P) {Q} [HasAffineProperty P Q] : HasAffineProperty P.diagonal Q.diagonal where
   isLocal_affineProperty := letI := HasAffineProperty.isLocal_affineProperty P; inferInstance
@@ -180,7 +180,7 @@ instance (P) {Q} [HasAffineProperty P Q] : HasAffineProperty P.diagonal Q.diagon
     ext X Y f
     let := HasAffineProperty.isLocal_affineProperty P
     constructor
-    · exact fun H U ↦ HasAffineProperty.diagonal_of_diagonal_of_isPullback P
+    · exact fun H U (hU : IsAffine _) ↦ HasAffineProperty.diagonal_of_diagonal_of_isPullback P
         (isPullback_morphismRestrict f U).flip H
     · exact fun H ↦ HasAffineProperty.diagonal_of_openCover_diagonal P f Y.affineCover
         (fun i ↦ of_targetAffineLocally_of_isPullback (.of_hasPullback _ _) H)
@@ -269,7 +269,7 @@ lemma topologically_isStableUnderComposition
       (f : α → β) (g : β → γ) (_ : P f) (_ : P g), P (g ∘ f)) :
     (topologically P).IsStableUnderComposition where
   comp_mem {X Y Z} f g hf hg := by
-    simp only [topologically, Scheme.Hom.comp_base, TopCat.coe_comp]
+    simp only [topologically, Scheme.Hom.coe_comp]
     exact hP _ _ hf hg
 
 /-- If a property of maps of topological spaces is satisfied by all homeomorphisms,
@@ -362,14 +362,10 @@ variable {P : ∀ {R S : Type u} [CommRing R] [CommRing S], (R →+* S) → Prop
 /-- If `P` respects isos, then `stalkwise P` respects isos. -/
 lemma stalkwise_respectsIso (hP : RingHom.RespectsIso P) :
     (stalkwise P).RespectsIso where
-  precomp {X Y Z} e (he : IsIso e) f hf := by
-    simp only [stalkwise, Scheme.Hom.comp_base, TopCat.coe_comp, Function.comp_apply]
-    intro x
+  precomp {X Y Z} e (he : IsIso e) f hf x := by
     rw [Scheme.Hom.stalkMap_comp]
     exact (RingHom.RespectsIso.cancel_right_isIso hP _ _).mpr <| hf (e x)
-  postcomp {X Y Z} e (he : IsIso _) f hf := by
-    simp only [stalkwise, Scheme.Hom.comp_base, TopCat.coe_comp, Function.comp_apply]
-    intro x
+  postcomp {X Y Z} e (he : IsIso _) f hf x := by
     rw [Scheme.Hom.stalkMap_comp]
     exact (RingHom.RespectsIso.cancel_left_isIso hP _ _).mpr <| hf x
 

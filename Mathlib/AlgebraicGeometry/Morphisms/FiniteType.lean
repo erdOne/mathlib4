@@ -160,8 +160,7 @@ lemma essentiallySmall_costructuredArrow_Spec
     rintro _ ⟨S, rfl⟩
     have (q : Spec (F.obj S).unop) : ∃ f, q ∈ PrimeSpectrum.basicOpen f ∧
         Q' Γ(Spec (F.obj S).unop, PrimeSpectrum.basicOpen f) := by
-      obtain ⟨_, ⟨U, hU, rfl⟩, hqU, -⟩ :=
-        X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ <| S.hom q) isOpen_univ
+      obtain ⟨U, hU, hqU⟩ := X.exists_isAffineOpen_and_mem (S.hom q)
       obtain ⟨_, ⟨_, ⟨f, rfl⟩, rfl⟩, hqf, hfU⟩ :=
         PrimeSpectrum.isBasis_basic_opens.exists_subset_of_mem_open hqU (S.hom ⁻¹ᵁ U).isOpen
       have : LocallyOfFiniteType S.hom := hP _ S.prop

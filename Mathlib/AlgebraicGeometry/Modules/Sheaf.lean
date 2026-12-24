@@ -247,7 +247,8 @@ def pushforwardCongr {f g : X ⟶ Y} (hf : f = g) : pushforward f ≅ pushforwar
       SheafOfModules.pushforwardCongr (by cat_disch)
 
 @[simp] lemma pushforwardCongr_hom_app_app {f g : X ⟶ Y} (hf : f = g) (U : Y.Opens) :
-    ((pushforwardCongr hf).hom.app M).app U = M.presheaf.map (eqToHom (hf ▸ rfl)).op := rfl
+    ((pushforwardCongr hf).hom.app M).app U =
+      M.presheaf.map (eqToHom (show g ⁻¹ᵁ U = f ⁻¹ᵁ U by rw [hf])).op := rfl
 
 @[simp] lemma pushforwardCongr_inv_app_app {f g : X ⟶ Y} (hf : f = g) (U : Y.Opens) :
     ((pushforwardCongr hf).inv.app M).app U = M.presheaf.map (eqToHom (hf ▸ rfl)).op := rfl
@@ -269,11 +270,6 @@ lemma pushforward_assoc :
         Functor.isoWhiskerRight (pushforwardComp f g) (pushforward h) ≪≫
           pushforwardComp (f ≫ g) h ≪≫ pushforwardCongr (Category.assoc f g h) := by
   ext M U : 4
-  simp only [Functor.comp_obj, pushforward_obj_obj, Hom.comp_base, Opens.map_comp_obj,
-    Iso.trans_hom, Functor.isoWhiskerLeft_hom, NatTrans.comp_app, Functor.whiskerLeft_app,
-    Hom.comp_app, pushforwardComp_hom_app_app, Category.comp_id, Iso.symm_hom,
-    Functor.isoWhiskerRight_hom, Functor.associator_inv_app, Functor.whiskerRight_app,
-    Category.id_comp, pushforward_map_app, pushforwardCongr_hom_app_app]
   exact (M.presheaf.map_id _).symm
 
 /-- Left unitality of the identification `Scheme.Modules.pushforwardComp`. -/
@@ -281,11 +277,6 @@ lemma pushforward_id_comp :
     pushforwardComp (𝟙 X) f ≪≫ pushforwardCongr (Category.id_comp f) =
       Functor.isoWhiskerRight (pushforwardId X) (pushforward f) ≪≫ Functor.leftUnitor _ := by
   ext M U : 4
-  simp only [Functor.comp_obj, pushforward_obj_obj, Hom.id_base, Iso.trans_hom, NatTrans.comp_app,
-    Hom.comp_app, Hom.comp_base, Opens.map_comp_obj, pushforwardComp_hom_app_app,
-    pushforwardCongr_hom_app_app, Category.id_comp, Functor.isoWhiskerRight_hom, Functor.id_obj,
-    Functor.whiskerRight_app, Functor.leftUnitor_hom_app, Category.comp_id, pushforward_map_app,
-    pushforwardId_hom_app_app]
   exact M.presheaf.map_id _
 
 /-- Right unitality of the identification `Scheme.Modules.pushforwardComp`. -/
@@ -293,16 +284,12 @@ lemma pushforward_comp_id :
     pushforwardComp f (𝟙 Y) ≪≫ pushforwardCongr (Category.comp_id f) =
       Functor.isoWhiskerLeft (pushforward f) (pushforwardId Y) ≪≫ Functor.rightUnitor _ := by
   ext M U : 4
-  simp only [Functor.comp_obj, pushforward_obj_obj, Hom.id_base, Iso.trans_hom, NatTrans.comp_app,
-    Hom.comp_app, Hom.comp_base, Opens.map_comp_obj, pushforwardComp_hom_app_app,
-    pushforwardCongr_hom_app_app, Category.id_comp, Functor.isoWhiskerLeft_hom, Functor.id_obj,
-    Functor.whiskerLeft_app, Functor.rightUnitor_hom_app, Category.comp_id,
-    pushforwardId_hom_app_app]
   exact M.presheaf.map_id _
 
 @[simp] lemma pushforwardCongr_refl : pushforwardCongr (rfl : f = f) = Iso.refl _ := by
   ext M U : 4
-  simp
+  simp only [pushforward_obj_obj, pushforwardCongr_hom_app_app, eqToHom_refl, op_id,
+    CategoryTheory.Functor.map_id, Iso.refl_hom, NatTrans.id_app, Hom.id_app]
 
 /-- The transport of pullback functors along an equality of morphisms of schemes is the
 conjugate of the corresponding transport of pushforward functors. -/
@@ -427,7 +414,7 @@ lemma smul_restrictAppIso_hom (M : Y.Modules) (U : X.Opens) (r : Γ(X, U)) :
 lemma smul_restrictAppIso_inv (M : Y.Modules) (U : X.Opens) (r : Γ(Y, f ''ᵁ U)) :
     (M.smul r).asHom ≫ (M.restrictAppIso f U).inv =
       (M.restrictAppIso f U).inv ≫ ((M.restrict f).smul ((f.appIso U).hom r)).asHom := by
-  simp [← cancel_mono (M.restrictAppIso f U).hom]
+  simp [← cancel_mono (M.restrictAppIso f U).hom, ← comp_apply]
 
 @[elementwise (attr := simp), reassoc (attr := simp)]
 lemma map_restrictAppIso_hom (M : Y.Modules) {U V : X.Opens}
@@ -463,7 +450,7 @@ def restrictUnitIso (f : X ⟶ Y) [IsOpenImmersion f] :
     intro (r : Γ(X, U.unop))
     ext (x : Γ(Y, f ''ᵁ U.unop))
     change r * (f.appIso U.unop).hom x = (f.appIso U.unop).hom ((f.appIso U.unop).inv r * x)
-    simp
+    simp [← comp_apply]
   · intro U V g
     have : Y.presheaf.map (homOfLE (by grw [leOfHom g.unop])).op ≫
         (f.appIso _).hom = (f.appIso U.unop).hom ≫ X.presheaf.map g := by
@@ -647,13 +634,13 @@ def overMapCompOverEquiv {X : Scheme.{u}} {U V : X.Opens} (f : V ⟶ U) :
   refine (SheafOfModules.pushforwardComp _ _) ≪≫ ?_ ≪≫ (SheafOfModules.pushforwardComp _ _).symm
   refine SheafOfModules.pushforwardCongr₂ _ ?_ ?_
   · refine NatIso.ofComponents (fun W ↦ Over.isoMk (eqToIso ?_) ?_) ?_
-    · suffices U.ι ''ᵁ ((X.homOfLE (leOfHom f)) ''ᵁ W) = V.ι ''ᵁ W by simpa
+    · suffices U.ι ''ᵁ ((X.homOfLE (leOfHom f)) ''ᵁ W) = V.ι ''ᵁ W by exact this
       simp [← Scheme.Hom.comp_image]
     · cat_disch
     · cat_disch
   · ext W x
     suffices X.presheaf.map _ x = ((X.homOfLE <| leOfHom f).appIso _).inv x by simpa
-    rw [Scheme.Hom.appIso_homOfLE_inv]
+    rw [Scheme.Hom.appIso_homOfLE_inv, eqToHom_op]
     rfl
 
 /-- Up to `Scheme.Modules.overEquiv`, `SheafOfModules.overFunctor` is isomorphic to

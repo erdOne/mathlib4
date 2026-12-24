@@ -110,6 +110,9 @@ instance : IsStableUnderBaseChange @IsPreimmersion := by
   exact IsEmbedding.subtypeVal.comp ((TopCat.pullbackHomeoPreimage _ f.continuous _
     g.isEmbedding).isEmbedding.comp this)
 
+instance : MorphismProperty.RespectsIso @IsPreimmersion :=
+  MorphismProperty.IsStableUnderBaseChange.respectsIso
+
 variable {X Y Z : Scheme} (f : X ⟶ Z) (g : Y ⟶ Z)
 
 set_option backward.isDefEq.respectTransparency.types false in

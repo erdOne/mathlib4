@@ -80,13 +80,22 @@ lemma Scheme.Hom.liftCoborder_preimage [IsImmersion f] (U : f.coborderRange.toSc
   conv_rhs => enter [1]; rw [← f.liftCoborder_ι]
   rw [Scheme.Hom.comp_preimage, Scheme.Hom.preimage_image_eq]
 
-set_option backward.isDefEq.respectTransparency false in
+@[simp]
+lemma liftCoborder_appLE [IsImmersion f] (U V e) :
+    f.liftCoborder.appLE U V e = f.appLE (f.coborderRange.ι ''ᵁ U) V (by
+      nth_rw 1 [← f.liftCoborder_ι]
+      simpa only [Scheme.Hom.comp_preimage, Scheme.Hom.preimage_image_eq]) := by
+  trans (f.liftCoborder ≫ f.coborderRange.ι).appLE (f.coborderRange.ι ''ᵁ U) V
+    (by simpa only [Scheme.Hom.comp_preimage, Scheme.Hom.preimage_image_eq])
+  · rw [Scheme.Hom.comp_appLE, ← f.liftCoborder.map_appLE e
+      (eqToHom (f.coborderRange.ι.preimage_image_eq U).symm).op]
+    simp
+  · simp
+
 lemma liftCoborder_app [IsImmersion f] (U : f.coborderRange.toScheme.Opens) :
     f.liftCoborder.app U = f.app (f.coborderRange.ι ''ᵁ U) ≫
       X.presheaf.map (eqToHom <| f.liftCoborder_preimage U).op := by
-  rw [Scheme.Hom.congr_app (f.liftCoborder_ι).symm (f.coborderRange.ι ''ᵁ U)]
-  simp [Scheme.Hom.app_eq f.liftCoborder (f.coborderRange.ι.preimage_image_eq U),
-    ← Functor.map_comp_assoc, -Functor.map_comp, Subsingleton.elim _ (𝟙 _)]
+  simp
 
 set_option backward.isDefEq.respectTransparency false in
 instance [IsImmersion f] : IsClosedImmersion f.liftCoborder := by
@@ -96,7 +105,7 @@ instance [IsImmersion f] : IsClosedImmersion f.liftCoborder := by
   refine .of_isPreimmersion _ ?_
   convert! isClosed_preimage_val_coborder
   apply Set.image_injective.mpr f.coborderRange.ι.isEmbedding.injective
-  rw [← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base, f.liftCoborder_ι]
+  rw [← Set.range_comp, ← Scheme.Hom.coe_comp, f.liftCoborder_ι]
   exact (Set.image_preimage_eq_of_subset (by simpa using! subset_coborder)).symm
 
 instance [IsImmersion f] : IsDominant f.coborderRange.ι := by
@@ -119,12 +128,12 @@ instance : IsZariskiLocalAtTarget @IsImmersion := by
     · intro X Y Z i hi f hf
       change IsIso i at hi
       change IsLocallyClosed _
-      simpa only [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
+      simpa only [Scheme.Hom.coe_comp, Set.range_comp,
         Set.range_eq_univ.mpr i.surjective, Set.image_univ]
     · intro X Y Z i hi f hf
       change IsIso i at hi
       change IsLocallyClosed _
-      simp only [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp]
+      simp only [Scheme.Hom.coe_comp, Set.range_comp]
       refine hf.image i.homeomorph.isInducing ?_
       rw [Set.range_eq_univ.mpr i.surjective]
       exact isOpen_univ.isLocallyClosed
@@ -141,7 +150,7 @@ instance : MorphismProperty.IsMultiplicative @IsImmersion where
   id_mem _ := inferInstance
   comp_mem {X Y Z} f g hf hg := by
     refine { __ := (inferInstance : IsPreimmersion (f ≫ g)), isLocallyClosed_range := ?_ }
-    simp only [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp]
+    simp only [Scheme.Hom.coe_comp, Set.range_comp]
     exact f.isLocallyClosed_range.image g.isEmbedding.isInducing g.isLocallyClosed_range
 
 set_option backward.isDefEq.respectTransparency.types false in

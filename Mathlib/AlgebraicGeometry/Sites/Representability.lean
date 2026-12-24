@@ -39,7 +39,7 @@ locally representable.
 
 namespace AlgebraicGeometry
 
-open CategoryTheory Category Limits Opposite
+open CategoryTheory Category Limits Opposite MorphismProperty
 
 universe u
 
@@ -58,7 +58,7 @@ Later, we will also assume:
 -/
 variable (F : Sheaf Scheme.zariskiTopology.{u} (Type u))
   {ι : Type u} {X : ι → Scheme.{u}}
-  (f : (i : ι) → yoneda.obj (X i) ⟶ F.obj) (hf : ∀ i, IsOpenImmersion.presheaf (f i))
+  (f : (i : ι) → yoneda.obj (X i) ⟶ F.obj) (hf : ∀ i, presheaf @IsOpenImmersion (f i))
 
 namespace LocalRepresentability
 
@@ -76,10 +76,10 @@ noncomputable def glueData : GlueData where
   f_mono i j :=
     have := (hf j).property _ _ _ ((hf i).1.isPullback' (f j)).flip
     IsOpenImmersion.mono _
-  f_id i := IsOpenImmersion.isIso_fst'_self IsOpenImmersion.le_monomorphisms (hf i)
+  f_id i := isIso_fst'_self IsOpenImmersion.le_monomorphisms (hf i)
   t i j := (hf i).rep.symmetry (hf j).rep
   t_id i := by apply (hf i).rep.hom_ext' <;>
-    simp [IsOpenImmersion.fst'_self_eq_snd IsOpenImmersion.le_monomorphisms (hf i)]
+    simp [fst'_self_eq_snd IsOpenImmersion.le_monomorphisms (hf i)]
   t' i j k := lift₃ _ _ _ (pullback₃.p₂ _ _ _) (pullback₃.p₃ _ _ _) (pullback₃.p₁ _ _ _)
     (by simp) (by simp)
   t_fac i j k := (hf j).rep.hom_ext' (by simp) (by simp)

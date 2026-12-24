@@ -107,6 +107,11 @@ lemma stalkMap [Flat f] (x : X) : (f.stalkMap x).hom.Flat :=
 lemma iff_flat_stalkMap : Flat f ↔ ∀ x, (f.stalkMap x).hom.Flat :=
   ⟨fun _ ↦ stalkMap f, fun H ↦ of_stalkMap f H⟩
 
+lemma eq_stalkwise : @Flat = stalkwise RingHom.Flat := by
+  ext; apply Flat.iff_flat_stalkMap
+
+alias _root_.AlgebraicGeometry.Scheme.Hom.flat_stalkMap := Flat.stalkMap
+
 set_option backward.isDefEq.respectTransparency.types false in
 instance {X : Scheme.{u}} {ι : Type v} [Small.{u} ι] {Y : ι → Scheme.{u}} {f : ∀ i, Y i ⟶ X}
     [∀ i, Flat (f i)] : Flat (Sigma.desc f) :=
@@ -134,8 +139,8 @@ lemma isQuotientMap_of_surjective {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f] [Qua
     rw [Scheme.Hom.coe_opensRange, ← Set.image_preimage_eq_inter_range]
     apply (𝒰.f i).isOpenEmbedding.isOpenMap
     refine this (f := pullback.fst (𝒰.f i) f) _ ?_ ⟨_, rfl⟩
-    rw [← Set.preimage_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base, pullback.condition,
-      Scheme.Hom.comp_base, TopCat.coe_comp, Set.preimage_comp]
+    rw [← Set.preimage_comp, ← Scheme.Hom.coe_comp, pullback.condition,
+      Scheme.Hom.coe_comp, Set.preimage_comp]
     exact hs.preimage (Scheme.Hom.continuous _)
   obtain ⟨R, rfl⟩ := hY
   wlog hX : ∃ S, X = Spec S
@@ -143,7 +148,7 @@ lemma isQuotientMap_of_surjective {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f] [Qua
     let 𝒰 := X.affineCover.finiteSubcover
     let p : ∐ (fun i : 𝒰.I₀ ↦ 𝒰.X i) ⟶ X := Sigma.desc (fun i ↦ 𝒰.f i)
     refine this (f := (∐ (fun i : 𝒰.I₀ ↦ 𝒰.X i)).isoSpec.inv ≫ p ≫ f) _ _ ?_ ⟨_, rfl⟩
-    rw [← Category.assoc, Scheme.Hom.comp_base, TopCat.coe_comp, Set.preimage_comp]
+    rw [← Category.assoc, Scheme.Hom.coe_comp, Set.preimage_comp]
     exact hs.preimage (_ ≫ p).continuous
   obtain ⟨S, rfl⟩ := hX
   obtain ⟨φ, rfl⟩ := Spec.map_surjective f
@@ -438,11 +443,11 @@ lemma isIso_pushoutSection_of_iSup_eq
 lemma mono_pushoutSection_of_isCompact_of_flat_right [Flat f]
     (hUS : IsAffineOpen US) (hUT : IsAffineOpen UT) (hUX : IsCompact (X := X) UX) :
     Mono (pushoutSection H hUST hUSX hUY) := by
-  obtain ⟨I, hI, e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUX
+  obtain ⟨I, hI, hI', e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUX
   have := hI.to_subtype
   exact mono_pushoutSection_of_iSup_eq (ι := I) H hUST hUSX hUY (·) (by rwa [iSup_subtype, eq_comm])
     (fun i ↦
-      have := isIso_pushoutSection_of_isAffineOpen H hUST _ rfl hUS hUT i.val.property
+      have := isIso_pushoutSection_of_isAffineOpen H hUST _ rfl hUS hUT (hI' _ i.prop)
       inferInstance)
     (f.flat_appLE hUS hUT _)
 
@@ -457,15 +462,15 @@ lemma isIso_pushoutSection_of_isQuasiSeparated_of_flat_right [Flat f]
     (hUS : IsAffineOpen US) (hUT : IsAffineOpen UT)
     (hUX : IsCompact (X := X) UX) (hUX' : IsQuasiSeparated (α := X) UX) :
     IsIso (pushoutSection H hUST hUSX hUY) := by
-  obtain ⟨I, hI, e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUX
+  obtain ⟨I, hI, hI', e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUX
   have hIUX (i : I) : i.val ≤ UX := by rw [e]; intro i; aesop
   have := hI.to_subtype
   exact isIso_pushoutSection_of_iSup_eq H hUST hUSX hUY (fun i : I ↦ i)
     (by rwa [iSup_subtype, eq_comm])
-    (fun i ↦ isIso_pushoutSection_of_isAffineOpen _ _ _ _ hUS hUT i.val.property)
+    (fun i ↦ isIso_pushoutSection_of_isAffineOpen _ _ _ _ hUS hUT (hI' _ i.prop))
     (fun i j ↦ mono_pushoutSection_of_isCompact_of_flat_right _ _ _ _ hUS hUT
-      (hUX' _ _ (hIUX _) i.val.val.is_open' i.val.property.isCompact (hIUX _) j.val.val.is_open'
-        j.val.property.isCompact))
+      (hUX' _ _ (hIUX _) i.val.isOpen (hI' _ i.prop).isCompact (hIUX _) j.val.isOpen
+        (hI' _ j.prop).isCompact))
     (f.flat_appLE hUS hUT _)
 
 lemma isIso_pushoutSection_of_isQuasiSeparated_of_flat_left [Flat iX]
@@ -480,10 +485,10 @@ lemma mono_pushoutSection_of_isCompact_of_flat_left_of_ringHomFlat [Flat iX]
     (hUS : IsAffineOpen US) (hUT : IsCompact (X := T) UT)
     (hUX : IsCompact (X := X) UX) (hf : (f.appLE US UT hUST).hom.Flat) :
     Mono (pushoutSection H hUST hUSX hUY) := by
-  obtain ⟨I, hI, e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUX
+  obtain ⟨I, hI, hI', e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUX
   have := hI.to_subtype
   exact mono_pushoutSection_of_iSup_eq _ _ _ _ (fun i : I ↦ i) (by rwa [iSup_subtype, eq_comm])
-    (fun i ↦ mono_pushoutSection_of_isCompact_of_flat_left _ _ _ _ hUS i.val.property hUT) hf
+    (fun i ↦ mono_pushoutSection_of_isCompact_of_flat_left _ _ _ _ hUS (hI' _ i.prop) hUT) hf
 
 lemma mono_pushoutSection_of_isCompact_of_flat_right_of_ringHomFlat [Flat f]
     (hUS : IsAffineOpen US) (hUT : IsCompact (X := T) UT)
@@ -501,15 +506,15 @@ lemma isIso_pushoutSection_of_isCompact_of_flat_right_of_ringHomFlat [Flat f]
     IsIso (pushoutSection H hUST hUSX hUY) := by
   suffices IsIso (pushoutSection H.flip hUSX hUST (hUY.trans (inf_comm _ _))) by
     rw [← isIso_comp_left_iff (pushoutSymmetry _ _).hom]; convert this; cat_disch
-  obtain ⟨I, hI, e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUT
+  obtain ⟨I, hI, hI', e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUT
   have hIUT (i : I) : i.val ≤ UT := by rw [e]; intro i; aesop
   have := hI.to_subtype
   exact isIso_pushoutSection_of_iSup_eq _ _ _ _ (fun i : I ↦ i) (by rwa [iSup_subtype, eq_comm])
-    (fun i ↦ isIso_pushoutSection_of_isQuasiSeparated_of_flat_left _ _ _ _ hUS i.val.property
+    (fun i ↦ isIso_pushoutSection_of_isQuasiSeparated_of_flat_left _ _ _ _ hUS (hI' _ i.prop)
       hUX hUX')
     (fun i j ↦ mono_pushoutSection_of_isCompact_of_flat_left_of_ringHomFlat _ _ _ _ hUS hUX
-      (hUT' _ _ (hIUT _) i.val.val.is_open' i.val.property.isCompact (hIUT _) j.val.val.is_open'
-        j.val.property.isCompact)
+      (hUT' _ _ (hIUT _) i.val.isOpen (hI' _ i.prop).isCompact (hIUT _) j.val.isOpen
+        (hI' _ j.prop).isCompact)
       hiX) hiX
 
 end sections

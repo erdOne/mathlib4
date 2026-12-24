@@ -68,7 +68,7 @@ then the closed points of `X` are in bijection with the `k`-points of `X`. -/
 @[simps]
 def pointEquivClosedPoint :
     {p : Spec ↧K ⟶ X // p ≫ f = 𝟙 _} ≃ closedPoints X where
-  toFun p := ⟨p.val (IsLocalRing.closedPoint K), by
+  toFun p := ⟨p.val ⊥, by
     have := isClosedImmersion_of_comp_eq_id _ _ p.property
     have := p.val.isClosedEmbedding.isClosed_range
     rwa [Set.range_eq_singleton] at this

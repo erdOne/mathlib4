@@ -54,7 +54,7 @@ namespace QuasiCompactCover
 lemma isCompactOpenCovered_of_isCompact [QuasiCompactCover 𝒰]
     {U : S.Opens} (hU : IsCompact (U : Set S)) :
     IsCompactOpenCovered (𝒰.f ·) (U : Set S) := by
-  obtain ⟨Us, hUs, hUf, hUc⟩ := S.isBasis_affineOpens.exists_finite_of_isCompact hU
+  obtain ⟨Us, hUs, hUf, hUc⟩ := S.isBasis_isAffineOpen.exists_finite_of_isCompact hU
   refine .of_biUnion_eq_of_finite (SetLike.coe '' Us) (by simp_all) (hUf.image _) ?_
   simpa using fun t ht ↦ IsAffineOpen.isCompactOpenCovered 𝒰 (hUs ht)
 
@@ -67,7 +67,7 @@ lemma exists_isAffineOpen_of_isCompact [QuasiCompactCover 𝒰] {U : S.Opens}
       (∀ i, IsAffineOpen (V i)) ∧
       ⋃ i, 𝒰.f (f i) '' (V i) = U := by
   obtain ⟨n, a, V, ha, heq⟩ := (isCompactOpenCovered_of_isCompact 𝒰 hU).exists_mem_of_isBasis
-    (fun i ↦ (𝒰.X i).isBasis_affineOpens) (fun _ _ h ↦ h.isCompact)
+    (fun i ↦ (𝒰.X i).isBasis_isAffineOpen) (fun _ _ h ↦ h.isCompact)
   exact ⟨n, a, V, ha, heq⟩
 
 /-- If the component maps of `𝒰` are open, `𝒰` is quasi-compact. This in particular
@@ -101,8 +101,8 @@ instance [QuasiCompactCover 𝒰] {T : Scheme.{u}} (f : T ⟶ S) :
   refine ⟨fun {U'} hU' ↦ ?_⟩
   wlog h : ∃ (U : S.Opens), IsAffineOpen U ∧ f '' U' ⊆ U generalizing U'
   · refine .of_isCompact_of_forall_exists_isCompactOpenCovered hU'.isCompact fun x hxU ↦ ?_
-    obtain ⟨W, hW, hx, _⟩ := isBasis_iff_nbhd.mp S.isBasis_affineOpens (mem_top (f x))
-    obtain ⟨W', hW', hx', hle⟩ := isBasis_iff_nbhd.mp T.isBasis_affineOpens
+    obtain ⟨W, hW, hx⟩ := S.exists_isAffineOpen_and_mem (f x)
+    obtain ⟨W', hW', hx', hle⟩ := T.exists_isAffineOpen_and_mem_and_le
       (show x ∈ f ⁻¹ᵁ W ⊓ U' from ⟨hx, hxU⟩)
     exact ⟨W', le_trans hle inf_le_right, by simpa [hx], W'.is_open',
       this hW' ⟨W, hW, by simpa using! le_trans hle inf_le_left⟩⟩
@@ -201,12 +201,12 @@ lemma exists_hom {S : Scheme.{u}} (𝒰 : S.Cover (Scheme.precoverage P))
         f i := (hV _).fromSpec ≫ 𝒰.f (f _)
         idx s := ⟨idx s⟩
         covers s := by
-          use (hV _).isoSpec.hom.base ⟨x s, hmem s⟩
+          use (hV _).isoSpec.hom ⟨x s, hmem s⟩
           rw [← Scheme.Hom.comp_apply, ← IsAffineOpen.isoSpec_inv_ι, Category.assoc,
             Iso.hom_inv_id_assoc]
           simp [hx]
         map_prop i :=
-          RespectsLeft.precomp (Q := IsOpenImmersion) _ inferInstance _ (𝒰.map_prop _) }
+          RespectsLeft.precomp (Q := @IsOpenImmersion) _ inferInstance _ (𝒰.map_prop _) }
   · exact
       { s₀ i := f i.down
         h₀ i := (hV i.down).fromSpec }
@@ -221,9 +221,9 @@ This cover is again quasi-compact.
 noncomputable def ulift {S : Scheme.{u}} (𝒰 : PreZeroHypercover.{w} S) [QuasiCompactCover 𝒰] :
     PreZeroHypercover.{u} S :=
   𝒰.restrictIndex
-      fun i : (Σ U : S.affineOpens,
-        Fin (exists_isAffineOpen_of_isCompact 𝒰 U.property.isCompact).choose) ↦
-    (exists_isAffineOpen_of_isCompact 𝒰 i.1.property.isCompact).choose_spec.choose i.2
+      fun i : (Σ U : S.AffineOpens,
+        Fin (exists_isAffineOpen_of_isCompact 𝒰 U.isAffineOpen.isCompact).choose) ↦
+    (exists_isAffineOpen_of_isCompact 𝒰 i.1.isAffineOpen.isCompact).choose_spec.choose i.2
 
 /-- The refinement morphism of the lifted cover. -/
 noncomputable def uliftHom {S : Scheme.{u}} (𝒰 : PreZeroHypercover S) [QuasiCompactCover 𝒰] :

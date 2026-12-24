@@ -402,6 +402,19 @@ theorem hasPullback_symmetry_of_hasPullbacksAlong {S X Y : C} {f : X ⟶ S} [Has
     {g : Y ⟶ S} : HasPullback f g :=
   hasPullback_symmetry g f
 
+/-- In `WalkingSpan`, `none` is the product of `left` and `right` -/
+@[to_dual]
+def WalkingSpan.isLimitLeftRight :
+    IsLimit (BinaryFan.mk WalkingSpan.Hom.fst WalkingSpan.Hom.snd) where
+  lift
+  | ⟨.zero, _⟩ => 𝟙 _
+  | ⟨.left, π⟩ => nomatch π.app ⟨.right⟩
+  | ⟨.right, π⟩ => nomatch π.app ⟨.left⟩
+  fac _ _ := Subsingleton.elim _ _
+  uniq _ _ _ := Subsingleton.elim _ _
+
+/-- In `WalkingCospan`, `none` is the coproduct of `left` and `right` -/
+add_decl_doc WalkingCospan.isColimitLeftRight
 section Products
 
 variable {C}

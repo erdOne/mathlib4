@@ -38,20 +38,21 @@ section fromSpecStalk
 /--
 A morphism from `Spec(O_x)` to `X`, which is defined with the help of an affine open
 neighborhood `U` of `x`.
+
+Use `Scheme.fromSpecStalk` and `Scheme.fromSpecStalk_def` instead.
 -/
-noncomputable def IsAffineOpen.fromSpecStalk
+private noncomputable def IsAffineOpen.fromSpecStalk
     {X : Scheme} {U : X.Opens} (hU : IsAffineOpen U) {x : X} (hxU : x ∈ U) :
     Spec (X.presheaf.stalk x) ⟶ X :=
-  Spec.map (X.presheaf.germ _ x hxU) ≫ hU.fromSpec
+  Spec.map (X.presheaf.germ U x hxU) ≫ hU.fromSpec
 
 /--
 The morphism from `Spec(O_x)` to `X` given by `IsAffineOpen.fromSpec` does not depend on the affine
 open neighborhood of `x` we choose.
 -/
-theorem IsAffineOpen.fromSpecStalk_eq (x : X) (hxU : x ∈ U) (hxV : x ∈ V) :
+private theorem IsAffineOpen.fromSpecStalk_eq (x : X) (hxU : x ∈ U) (hxV : x ∈ V) :
     hU.fromSpecStalk hxU = hV.fromSpecStalk hxV := by
-  obtain ⟨U', h₁, h₂, h₃ : U' ≤ U ⊓ V⟩ :=
-    Opens.isBasis_iff_nbhd.mp X.isBasis_affineOpens (show x ∈ U ⊓ V from ⟨hxU, hxV⟩)
+  obtain ⟨U', h₁, h₂, h₃⟩ := X.exists_isAffineOpen_and_mem_and_le (show x ∈ U ⊓ V from ⟨hxU, hxV⟩)
   transitivity fromSpecStalk h₁ h₂
   · delta fromSpecStalk
     rw [← hU.map_fromSpec h₁ (homOfLE <| h₃.trans inf_le_left).op, ← Spec.map_comp_assoc,
@@ -63,6 +64,7 @@ theorem IsAffineOpen.fromSpecStalk_eq (x : X) (hxU : x ∈ U) (hxV : x ∈ V) :
 /--
 If `x` is a point of `X`, this is the canonical morphism from `Spec(O_x)` to `X`.
 -/
+@[no_expose]
 noncomputable def Scheme.fromSpecStalk (X : Scheme) (x : X) :
     Spec (X.presheaf.stalk x) ⟶ X :=
   (isAffineOpen_opensRange (X.affineCover.f (X.affineCover.idx x))).fromSpecStalk
@@ -75,10 +77,11 @@ noncomputable
 instance (X : Scheme.{u}) (x : X) : (Spec (X.presheaf.stalk x)).CanonicallyOver X where
 
 @[simp]
-theorem IsAffineOpen.fromSpecStalk_eq_fromSpecStalk {x : X} (hxU : x ∈ U) :
-    hU.fromSpecStalk hxU = X.fromSpecStalk x := fromSpecStalk_eq ..
+theorem Scheme.fromSpecStalk_def {x : X} (hxU : x ∈ U) :
+    X.fromSpecStalk x = Spec.map (X.presheaf.germ U x hxU) ≫ hU.fromSpec :=
+  IsAffineOpen.fromSpecStalk_eq ..
 
-instance IsAffineOpen.fromSpecStalk_isPreimmersion {X : Scheme.{u}} {U : Opens X}
+private lemma IsAffineOpen.fromSpecStalk_isPreimmersion {X : Scheme.{u}} {U : Opens X}
     (hU : IsAffineOpen U) (x : X) (hx : x ∈ U) : IsPreimmersion (hU.fromSpecStalk hx) := by
   dsimp [IsAffineOpen.fromSpecStalk]
   have : IsPreimmersion (Spec.map (X.presheaf.germ U x hx)) :=
@@ -92,9 +95,9 @@ instance {X : Scheme.{u}} (x : X) : IsPreimmersion (X.fromSpecStalk x) :=
   IsAffineOpen.fromSpecStalk_isPreimmersion _ _ _
 
 set_option backward.isDefEq.respectTransparency.types false in
-lemma IsAffineOpen.fromSpecStalk_closedPoint {U : Opens X} (hU : IsAffineOpen U)
+private lemma IsAffineOpen.fromSpecStalk_closedPoint {U : Opens X} (hU : IsAffineOpen U)
     {x : X} (hxU : x ∈ U) :
-    hU.fromSpecStalk hxU (closedPoint (X.presheaf.stalk x)) = x := by
+    hU.fromSpecStalk hxU ⊥ = x := by
   rw [IsAffineOpen.fromSpecStalk, Scheme.Hom.comp_apply]
   rw [← hU.primeIdealOf_eq_map_closedPoint ⟨x, hxU⟩, hU.fromSpec_primeIdealOf ⟨x, hxU⟩]
 
@@ -102,20 +105,18 @@ namespace Scheme
 
 @[simp]
 lemma fromSpecStalk_closedPoint {x : X} :
-    X.fromSpecStalk x (closedPoint (X.presheaf.stalk x)) = x :=
+    X.fromSpecStalk x ⊥ = x :=
   IsAffineOpen.fromSpecStalk_closedPoint _ _
 
-set_option backward.isDefEq.respectTransparency false in
 lemma fromSpecStalk_app {x : X} (hxU : x ∈ U) :
     (X.fromSpecStalk x).app U =
       X.presheaf.germ U x hxU ≫
         (ΓSpecIso (X.presheaf.stalk x)).inv ≫
           (Spec (X.presheaf.stalk x)).presheaf.map (homOfLE le_top).op := by
-  obtain ⟨_, ⟨V : X.Opens, hV, rfl⟩, hxV, hVU⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open
-    hxU U.is_open'
-  rw [← hV.fromSpecStalk_eq_fromSpecStalk hxV, IsAffineOpen.fromSpecStalk, Scheme.Hom.comp_app,
+  obtain ⟨V, hV, hxV, hVU⟩ := X.exists_isAffineOpen_and_mem_and_le hxU
+  rw [X.fromSpecStalk_def hV hxV, Scheme.Hom.comp_app,
     hV.fromSpec_app_of_le _ hVU, ← X.presheaf.germ_res (homOfLE hVU) x hxV]
-  simp [Category.assoc, ← ΓSpecIso_inv_naturality_assoc]
+  simp [Scheme.Hom.appTop_eq_appLE, ← Spec.map_comp]
 
 lemma fromSpecStalk_appTop {x : X} :
     (X.fromSpecStalk x).appTop =
@@ -128,11 +129,9 @@ set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc (attr := simp)]
 lemma SpecMap_stalkSpecializes_fromSpecStalk {x y : X} (h : x ⤳ y) :
     Spec.map (X.presheaf.stalkSpecializes h) ≫ X.fromSpecStalk y = X.fromSpecStalk x := by
-  obtain ⟨_, ⟨U, hU, rfl⟩, hyU, -⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ y) isOpen_univ
-  have hxU : x ∈ U := h.mem_open U.is_open' hyU
-  rw [← hU.fromSpecStalk_eq_fromSpecStalk hyU, ← hU.fromSpecStalk_eq_fromSpecStalk hxU,
-    IsAffineOpen.fromSpecStalk, IsAffineOpen.fromSpecStalk, ← Category.assoc, ← Spec.map_comp,
+  obtain ⟨U, hU, hyU⟩ := X.exists_isAffineOpen_and_mem y
+  have hxU : x ∈ U := h.mem_open U.isOpen hyU
+  rw [X.fromSpecStalk_def hU hyU, X.fromSpecStalk_def hU hxU, ← Category.assoc, ← Spec.map_comp,
     TopCat.Presheaf.germ_stalkSpecializes]
 
 instance {x y : X} (h : x ⤳ y) : (Spec.map (X.presheaf.stalkSpecializes h)).IsOver X where
@@ -141,13 +140,11 @@ set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc (attr := simp)]
 lemma SpecMap_stalkMap_fromSpecStalk {x} :
     Spec.map (f.stalkMap x) ≫ Y.fromSpecStalk _ = X.fromSpecStalk x ≫ f := by
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ := Y.isBasis_affineOpens.exists_subset_of_mem_open
-    (Set.mem_univ (f x)) isOpen_univ
-  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open
-    hxU (f ⁻¹ᵁ U).is_open'
-  rw [← hU.fromSpecStalk_eq_fromSpecStalk hxU, ← hV.fromSpecStalk_eq_fromSpecStalk hxV,
-    IsAffineOpen.fromSpecStalk, ← Spec.map_comp_assoc, Scheme.Hom.germ_stalkMap f _ x hxU,
-    IsAffineOpen.fromSpecStalk, Spec.map_comp_assoc, ← X.presheaf.germ_res (homOfLE hVU) x hxV,
+  obtain ⟨U, hU, hxU⟩ := Y.exists_isAffineOpen_and_mem (f x)
+  obtain ⟨V, hV, hxV, hVU⟩ := X.exists_isAffineOpen_and_mem_and_le (show x ∈ f ⁻¹ᵁ U from hxU)
+  rw [Y.fromSpecStalk_def hU hxU, X.fromSpecStalk_def hV hxV,
+    ← Spec.map_comp_assoc, Scheme.Hom.germ_stalkMap f _ x hxU,
+    Spec.map_comp_assoc, ← X.presheaf.germ_res (homOfLE hVU) x hxV,
     Spec.map_comp_assoc, Category.assoc, ← Spec.map_comp_assoc (f.app _),
       Hom.app_eq_appLE, Hom.appLE_map, IsAffineOpen.SpecMap_appLE_fromSpec]
 
@@ -212,9 +209,8 @@ set_option backward.isDefEq.respectTransparency.types false in
 lemma Spec.fromSpecStalk_eq :
     (Spec R).fromSpecStalk x =
       Spec.map ((Scheme.ΓSpecIso R).inv ≫ (Spec R).presheaf.germ ⊤ x trivial) := by
-  rw [← (isAffineOpen_top (Spec R)).fromSpecStalk_eq_fromSpecStalk (x := x) trivial,
-    IsAffineOpen.fromSpecStalk, IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv,
-    ← Spec.map_comp]
+  rw [Scheme.fromSpecStalk_def (isAffineOpen_top (Spec R)) (x := x) trivial,
+    IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp]
 
 -- This is not a simp lemma to respect the abstraction boundaries
 /-- A variant of `Spec.fromSpecStalk_eq` that breaks abstraction boundaries. -/
@@ -233,32 +229,47 @@ section stalkClosedPointIso
 this is the isomorphism between the stalk of `Spec R` at `𝔪` and `R`. -/
 noncomputable
 def stalkClosedPointIso :
-    (Spec R).presheaf.stalk (closedPoint R) ≅ R :=
+    (Spec R).presheaf.stalk ⊥ ≅ R :=
   Spec.stalkIso _ _ ≪≫ (IsLocalization.atUnits R
       (closedPoint R).asIdeal.primeCompl fun _ ↦ not_not.mp).toRingEquiv.toCommRingCatIso.symm
 
-lemma stalkClosedPointIso_inv :
+/-- A version of `stalkClosedPointIso_inv` that breaks the abstraction barrier. -/
+lemma stalkClosedPointIso_inv' :
     (stalkClosedPointIso R).inv = StructureSheaf.toStalk R _ := by
   ext x
   exact (StructureSheaf.stalkIso R _).commutes _
 
+lemma stalkClosedPointIso_inv {R : CommRingCat} [IsLocalRing R] :
+    (stalkClosedPointIso R).inv = (Scheme.ΓSpecIso R).inv ≫ (Spec R).presheaf.germ ⊤ ⊥ trivial :=
+  stalkClosedPointIso_inv' R
+
 set_option backward.isDefEq.respectTransparency.types false in
 lemma ΓSpecIso_hom_stalkClosedPointIso_inv :
     (Scheme.ΓSpecIso R).hom ≫ (stalkClosedPointIso R).inv =
-      (Spec R).presheaf.germ ⊤ (closedPoint _) trivial := by
+      (Spec R).presheaf.germ ⊤ ⊥ trivial := by
   rw [stalkClosedPointIso_inv, ← Iso.eq_inv_comp]
-  rfl
 
 @[reassoc (attr := simp)]
-lemma germ_stalkClosedPointIso_hom :
-    (Spec R).presheaf.germ ⊤ (closedPoint _) trivial ≫ (stalkClosedPointIso R).hom =
+lemma germ_stalkClosedPointIso_hom (U : (Spec R).Opens) (hU : ⊥ ∈ U) :
+    (Spec R).presheaf.germ U ⊥ hU ≫ (stalkClosedPointIso R).hom =
+      (Spec R).presheaf.map (eqToHom (eq_top_iff.mpr fun _ _ ↦
+      (IsLocalRing.specializes_closedPoint _).mem_open U.isOpen hU).symm).op ≫
       (Scheme.ΓSpecIso R).hom := by
+  obtain rfl : U = ⊤ := eq_top_iff.mpr fun x _ ↦
+    (IsLocalRing.specializes_closedPoint _).mem_open U.isOpen hU
   rw [← ΓSpecIso_hom_stalkClosedPointIso_inv, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  simp
+
+@[reassoc]
+lemma germ_top_stalkClosedPointIso_hom :
+    (Spec R).presheaf.germ ⊤ ⊥ (by simp) ≫ (stalkClosedPointIso R).hom =
+      (Scheme.ΓSpecIso R).hom := by
+  simp
 
 set_option backward.isDefEq.respectTransparency false in
 lemma Spec_stalkClosedPointIso :
-    Spec.map (stalkClosedPointIso R).inv = (Spec R).fromSpecStalk (closedPoint R) := by
-  rw [stalkClosedPointIso_inv, Spec.fromSpecStalk_eq']
+    Spec.map (stalkClosedPointIso R).inv = (Spec R).fromSpecStalk ⊥ := by
+  rw [stalkClosedPointIso_inv, Spec.fromSpecStalk_eq]
 
 end stalkClosedPointIso
 
@@ -276,13 +287,14 @@ This is inverse to `φ ↦ Spec.map φ ≫ X.fromSpecStalk (f 𝔪)`. See `SpecT
 -/
 noncomputable
 def stalkClosedPointTo :
-    X.presheaf.stalk (f (closedPoint R)) ⟶ R :=
-  f.stalkMap (closedPoint R) ≫ (stalkClosedPointIso R).hom
+    X.presheaf.stalk (f ⊥) ⟶ R :=
+  f.stalkMap ⊥ ≫ (stalkClosedPointIso R).hom
 
-set_option backward.isDefEq.respectTransparency.types false in
+
 instance isLocalHom_stalkClosedPointTo :
     IsLocalHom (stalkClosedPointTo f).hom :=
-  inferInstanceAs <| IsLocalHom (f.stalkMap (closedPoint R) ≫ (stalkClosedPointIso R).hom).hom
+  inferInstanceAs <| IsLocalHom (f.stalkMap ⊥ ≫ (stalkClosedPointIso R).hom).hom
+
 
 /--
 Copy of `isLocalHom_stalkClosedPointTo` which unbundles the comm ring.
@@ -290,17 +302,21 @@ Copy of `isLocalHom_stalkClosedPointTo` which unbundles the comm ring.
 Useful for use in combination with `CommRingCat.of K` for a field `K`.
 -/
 instance isLocalHom_stalkClosedPointTo' {R : Type u} [CommRing R] [IsLocalRing R]
-    (f : Spec (.of R) ⟶ X) :
+    (f : Spec ↧R ⟶ X) :
     IsLocalHom (stalkClosedPointTo f).hom :=
   isLocalHom_stalkClosedPointTo f
 
+@[simp]
+lemma stalkMap_stalkClosedPointIso_hom :
+    f.stalkMap ⊥ ≫ (stalkClosedPointIso R).hom = stalkClosedPointTo f := rfl
+
 lemma preimage_eq_top_of_closedPoint_mem
-    {U : Opens X} (hU : f (closedPoint R) ∈ U) : f ⁻¹ᵁ U = ⊤ :=
+    {U : Opens X} (hU : f ⊥ ∈ U) : f ⁻¹ᵁ U = ⊤ :=
   IsLocalRing.closed_point_mem_iff.mp hU
 
 set_option backward.isDefEq.respectTransparency.types false in
 lemma stalkClosedPointTo_comp (g : X ⟶ Y) :
-    stalkClosedPointTo (f ≫ g) = g.stalkMap _ ≫ stalkClosedPointTo f := by
+    stalkClosedPointTo (f ≫ g) = g.stalkMap (f ⊥) ≫ stalkClosedPointTo f := by
   rw [stalkClosedPointTo, Scheme.Hom.stalkMap_comp]
   exact Category.assoc _ _ _
 
@@ -308,14 +324,13 @@ set_option backward.isDefEq.respectTransparency false in
 lemma germ_stalkClosedPointTo_Spec {R S : CommRingCat} [IsLocalRing S] (φ : R ⟶ S) :
     (Spec R).presheaf.germ ⊤ _ trivial ≫ stalkClosedPointTo (Spec.map φ) =
       (ΓSpecIso R).hom ≫ φ := by
-  rw [stalkClosedPointTo, Scheme.Hom.germ_stalkMap_assoc, ← Iso.inv_comp_eq,
-    ← ΓSpecIso_inv_naturality_assoc]
-  simp_rw [Opens.map_top]
-  rw [germ_stalkClosedPointIso_hom, Iso.inv_hom_id, Category.comp_id]
+  rw [stalkClosedPointTo, Scheme.Hom.germ_stalkMap_assoc, ← Iso.inv_comp_eq]
+  refine (ΓSpecIso_inv_naturality_assoc ..).symm.trans ?_
+  simp [germ_stalkClosedPointIso_hom]
 
 set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc]
-lemma germ_stalkClosedPointTo (U : Opens X) (hU : f (closedPoint R) ∈ U) :
+lemma germ_stalkClosedPointTo (U : Opens X) (hU : f ⊥ ∈ U) :
     X.presheaf.germ U _ hU ≫ stalkClosedPointTo f = f.app U ≫
       ((Spec R).presheaf.mapIso (eqToIso (preimage_eq_top_of_closedPoint_mem f hU).symm).op ≪≫
         ΓSpecIso R).hom := by
@@ -331,43 +346,94 @@ lemma germ_stalkClosedPointTo_Spec_fromSpecStalk
     {x : X} (f : X.presheaf.stalk x ⟶ R) [IsLocalHom f.hom] (U : Opens X) (hU) :
     X.presheaf.germ U _ hU ≫ stalkClosedPointTo (Spec.map f ≫ X.fromSpecStalk x) =
       X.presheaf.germ U x (by simpa using hU) ≫ f := by
-  have : (Spec.map f ≫ X.fromSpecStalk x) (closedPoint R) = x := by
-    rw [Hom.comp_apply, Spec_closedPoint, fromSpecStalk_closedPoint]
-  have : x ∈ U := this ▸ hU
-  simp only [germ_stalkClosedPointTo, Hom.comp_app,
-    fromSpecStalk_app (X := X) (x := x) this, Category.assoc, Iso.trans_hom, Functor.mapIso_hom,
-      (Spec.map f).app_eq_appLE, Hom.appLE_map_assoc, Hom.map_appLE_assoc]
-  simp_rw [← Opens.map_top (Spec.map f).base]
-  rw [← (Spec.map f).app_eq_appLE, ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
+  have : x ∈ U := by simpa using hU
+  simp [- Hom.coe_comp, germ_stalkClosedPointTo, fromSpecStalk_app this,
+      (Spec.map f).app_eq_appLE, ← Scheme.Hom.appTop_eq_appLE, -Scheme.Hom.app_eq_appLE]
 
-set_option backward.isDefEq.respectTransparency.types false in
 lemma stalkClosedPointTo_fromSpecStalk (x : X) :
     stalkClosedPointTo (X.fromSpecStalk x) =
       (X.presheaf.stalkCongr (by rw [fromSpecStalk_closedPoint]; rfl)).hom := by
   refine TopCat.Presheaf.stalk_hom_ext _ fun U hxU ↦ ?_
   simp only [TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.germ_stalkSpecializes]
   have : X.fromSpecStalk x = Spec.map (𝟙 (X.presheaf.stalk x)) ≫ X.fromSpecStalk x := by simp
-  convert germ_stalkClosedPointTo_Spec_fromSpecStalk (𝟙 (X.presheaf.stalk x)) U hxU
+  convert germ_stalkClosedPointTo_Spec_fromSpecStalk (𝟙 (X.presheaf.stalk x)) U (by simpa using hxU)
 
-set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc]
 lemma Spec_stalkClosedPointTo_fromSpecStalk :
     Spec.map (stalkClosedPointTo f) ≫ X.fromSpecStalk _ = f := by
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open
-    (Set.mem_univ (f (closedPoint R))) isOpen_univ
+  obtain ⟨U, hU, hxU⟩ := X.exists_isAffineOpen_and_mem (f ⊥)
   have := IsAffineOpen.SpecMap_appLE_fromSpec f hU (isAffineOpen_top _)
     (preimage_eq_top_of_closedPoint_mem f hxU).ge
   rw [IsAffineOpen.fromSpec_top, Iso.eq_inv_comp, isoSpec_Spec_hom] at this
-  rw [← hU.fromSpecStalk_eq_fromSpecStalk hxU, IsAffineOpen.fromSpecStalk, ← Spec.map_comp_assoc,
-    germ_stalkClosedPointTo]
+  rw [Scheme.fromSpecStalk_def hU hxU, ← Spec.map_comp_assoc, germ_stalkClosedPointTo]
   simpa only [Iso.trans_hom, Functor.mapIso_hom, Iso.op_hom, Category.assoc,
     Hom.app_eq_appLE, Hom.appLE_map_assoc, Spec.map_comp_assoc]
+
+attribute [simp, refl] Inseparable.refl
+
+set_option backward.isDefEq.respectTransparency.types false in
+@[simp]
+lemma stalkMap_fromSpecStalk (X : Scheme) {x : X} :
+    (X.fromSpecStalk x).stalkMap ⊥ =
+    (X.presheaf.stalkCongr (by simp)).hom ≫ (stalkClosedPointIso _).inv := by
+  refine TopCat.Presheaf.stalk_hom_ext _ fun U h ↦ ?_
+  simp only [Hom.germ_stalkMap, show x ∈ U by simpa using h, fromSpecStalk_app,
+    ΓSpecIso_inv_naturality_assoc, Category.assoc, TopCat.Presheaf.germ_res',
+    TopCat.Presheaf.stalkCongr_hom, stalkClosedPointIso_inv, ← Hom.comp_appTop_assoc,
+    ← Spec.map_comp, TopCat.Presheaf.germ_stalkSpecializes]
+
+set_option backward.isDefEq.respectTransparency.types false in
+@[simp, reassoc]
+theorem stalkClosedPointTo_SpecMap
+    {R S : CommRingCat} (f : R ⟶ S) [IsLocalHom f.hom] [IsLocalRing R] [IsLocalRing S] :
+    Scheme.stalkClosedPointTo (Spec.map f) =
+      ((Spec _).presheaf.stalkCongr (.of_eq (Spec.map_bot f))).hom ≫
+      (stalkClosedPointIso R).hom ≫ f := by
+  rw [← Iso.inv_comp_eq, ← cancel_epi (stalkClosedPointIso _).inv]
+  simp [-Iso.cancel_iso_hom_left, stalkClosedPointIso_inv, Scheme.germ_stalkClosedPointTo_Spec]
+
+lemma stalkMap_specMap_of_isLocalHom
+    {R S : CommRingCat} [IsLocalRing R] [IsLocalRing S] (f : R ⟶ S) [IsLocalHom f.hom] :
+    (Spec.map f).stalkMap ⊥ =
+      ((Spec R).presheaf.stalkCongr (by simp) ≪≫ stalkClosedPointIso R).hom ≫
+      f ≫ (stalkClosedPointIso S).inv := by
+  rw [← Category.assoc, Iso.eq_comp_inv]
+  simp
 
 end Scheme
 
 end stalkClosedPointTo
 
 variable {R}
+
+set_option backward.isDefEq.respectTransparency false in
+/--
+Given a local ring `R` and point `x` on a scheme `X`,
+morphisms `Spec R ⟶ X` sending the closed pont to `x`
+corresponds bijectively to local ring homomorphisms `f : 𝒪_{X, x} ⟶ R`.
+-/
+@[simps apply_coe symm_apply_coe]
+noncomputable
+def stalkToEquivSpecTo (R : CommRingCat) {X : Scheme} [IsLocalRing R] (x : X) :
+    { f : X.presheaf.stalk x ⟶ R // IsLocalHom f.hom } ≃
+      { f : Spec R ⟶ X // f ⊥ = x } where
+  toFun f := ⟨Spec.map f.val ≫ X.fromSpecStalk x, by have := f.prop; simp⟩
+  invFun f := ⟨(X.presheaf.stalkCongr (.of_eq f.prop)).inv ≫
+    Scheme.stalkClosedPointTo f.val, inferInstance⟩
+  left_inv
+  | ⟨f, hf⟩ => by
+    ext1
+    simp [Scheme.stalkClosedPointTo_comp]
+  right_inv f := by ext1; simp [Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
+
+theorem Scheme.Hom.ext_of_isLocalRing {R : CommRingCat} {X : Scheme} [IsLocalRing R]
+    (f₁ f₂ : Spec R ⟶ X) (e : f₁ ⊥ = f₂ ⊥)
+    (h : Scheme.stalkClosedPointTo f₁ =
+      (X.presheaf.stalkCongr (by simp [e])).hom ≫ Scheme.stalkClosedPointTo f₂) : f₁ = f₂ := by
+  refine congr_arg Subtype.val
+    ((stalkToEquivSpecTo R (f₂ ⊥)).symm.injective (a₁ := ⟨f₁, e⟩) (a₂ := ⟨f₂, rfl⟩) ?_)
+  ext1
+  simp [h]
 
 omit [IsLocalRing R] in
 /-- useful lemma for applications of `SpecToEquivOfLocalRing` -/
@@ -393,15 +459,14 @@ Given a local ring `R` and scheme `X`, morphisms `Spec R ⟶ X` corresponds to p
 noncomputable
 def SpecToEquivOfLocalRing :
     (Spec R ⟶ X) ≃ Σ x, { f : X.presheaf.stalk x ⟶ R // IsLocalHom f.hom } where
-  toFun f := ⟨f (closedPoint R), Scheme.stalkClosedPointTo f, inferInstance⟩
+  toFun f := ⟨f ⊥, Scheme.stalkClosedPointTo f, inferInstance⟩
   invFun xf := Spec.map xf.2.val ≫ X.fromSpecStalk xf.1
   left_inv := Scheme.Spec_stalkClosedPointTo_fromSpecStalk
   right_inv xf := by
     obtain ⟨x, ⟨f, hf⟩⟩ := xf
     symm
     refine SpecToEquivOfLocalRing_eq_iff.mpr ⟨?_, ?_⟩
-    · simp only [Scheme.Hom.comp_base, TopCat.coe_comp, Function.comp_apply, Spec_closedPoint,
-        Scheme.fromSpecStalk_closedPoint]
+    · simp
     · refine TopCat.Presheaf.stalk_hom_ext _ fun U hxU ↦ ?_
       simp only [Scheme.germ_stalkClosedPointTo_Spec_fromSpecStalk,
         TopCat.Presheaf.stalkCongr_hom, TopCat.Presheaf.germ_stalkSpecializes_assoc]

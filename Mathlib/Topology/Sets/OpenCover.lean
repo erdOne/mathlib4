@@ -41,6 +41,10 @@ lemma of_sets {v : ι → Set X} (h_open : ∀ i, IsOpen (v i)) (h_iUnion : ⋃ 
     IsOpenCover (fun i ↦ ⟨v i, h_open i⟩) := by
   simp [IsOpenCover, h_iUnion]
 
+lemma of_forall (H : ∀ x, ∃ i, x ∈ u i) :
+    IsOpenCover u :=
+  eq_top_iff.mpr fun x _ ↦ (by simpa using H x)
+
 lemma iSup_eq_top (hu : IsOpenCover u) : ⨆ i, u i = ⊤ := hu
 
 lemma iSup_set_eq_univ (hu : IsOpenCover u) : ⋃ i, (u i : Set X) = univ := by

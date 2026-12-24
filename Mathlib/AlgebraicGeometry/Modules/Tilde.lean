@@ -136,7 +136,7 @@ lemma restrictAppIso_smul_Spec {S : CommRingCat.{u}} (f : R ⟶ S)
   have :
       f ≫ (ΓSpecIso S).inv ≫ (Spec S).presheaf.map U.leTop.op ≫ (Hom.appIso (Spec.map f) U).inv =
         (ΓSpecIso R).inv ≫ (Spec R).presheaf.map (Spec.map f ''ᵁ U).leTop.op := by
-    simp [Iso.cancel_iso_inv_left, Hom.app_eq_appLE]
+    simp [Iso.cancel_iso_inv_left, Hom.appTop_eq_appLE]
     rfl
   rw [this]
 
@@ -587,7 +587,7 @@ lemma Scheme.Modules.exists_isOpenCover_presentation {X : Scheme.{u}} (M : X.Mod
     ∃ (ι : Type u) (U : ι → X.Opens) (_ : ∀ i, (M.restrict (U i).ι).Presentation),
       IsOpenCover U ∧ (∀ i, IsAffineOpen (U i)) := by
   obtain ⟨⟨I, W, cov, pres⟩⟩ := SheafOfModules.IsQuasicoherent.nonempty_quasicoherentData (M := M)
-  choose κ hsub heq using fun i ↦ Opens.isBasis_iff_cover.mp X.isBasis_affineOpens (W i)
+  choose κ hsub heq using fun i ↦ Opens.isBasis_iff_cover.mp X.isBasis_isAffineOpen (W i)
   refine ⟨Σ (i : I), κ i, fun j ↦ j.2, fun i ↦ ?_, ?_, ?_⟩
   · let u := X.homOfLE (U := i.2) (V := W i.1) (by simp [heq, le_sSup])
     have : PreservesColimitsOfSize.{u, u} (restrictFunctor u) := inferInstance

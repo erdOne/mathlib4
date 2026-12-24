@@ -59,7 +59,7 @@ instance descendsAlong_universallyClosed_surjective_inf_flat_inf_quasicompact :
   let r : pullback (pullback.fst (Spec.map φ) f) (pullback.fst (Spec.map φ) g) ⟶ pullback f g :=
     pullback.map _ _ _ _ (pullback.snd _ _) (pullback.snd _ _) (Spec.map φ) (pullback.condition ..)
       (pullback.condition ..)
-  have : IsClosed ((pullback.snd (Spec.map φ) f).base ⁻¹' ((pullback.fst f g).base '' s)) := by
+  have : IsClosed ((pullback.snd (Spec.map φ) f) ⁻¹' ((pullback.fst f g) '' s)) := by
     rw [← Scheme.image_preimage_eq_of_isPullback (isPullback_map_snd_snd ..)]
     exact p.isClosedMap _ (hs.preimage r.continuous)
   rwa [(Flat.isQuotientMap_of_surjective _).isClosed_preimage] at this
@@ -78,7 +78,7 @@ instance descendsAlong_universallyOpen_surjective_inf_flat_inf_quasicompact :
   let r : pullback (pullback.fst (Spec.map φ) f) (pullback.fst (Spec.map φ) g) ⟶ pullback f g :=
     pullback.map _ _ _ _ (pullback.snd _ _) (pullback.snd _ _) (Spec.map φ) (pullback.condition ..)
       (pullback.condition ..)
-  have : IsOpen ((pullback.snd (Spec.map φ) f).base ⁻¹' ((pullback.fst f g).base '' s)) := by
+  have : IsOpen ((pullback.snd (Spec.map φ) f) ⁻¹' ((pullback.fst f g) '' s)) := by
     rw [← Scheme.image_preimage_eq_of_isPullback (isPullback_map_snd_snd ..)]
     exact p.isOpenMap _ (hs.preimage r.continuous)
   rwa [(Flat.isQuotientMap_of_surjective _).isOpen_preimage] at this
@@ -135,14 +135,14 @@ set_option backward.isDefEq.respectTransparency.types false in
 /-- Being an open immersion satisfies fpqc descent. -/
 @[stacks 02L3]
 instance descendsAlong_isOpenImmersion_surjective_inf_flat_inf_quasicompact' :
-    IsOpenImmersion.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := by
+    MorphismProperty.DescendsAlong @IsOpenImmersion (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := by
   apply DescendsAlong.mk'
   intro X Y Z f g _ hf hg
   have : UniversallyOpen g :=
     MorphismProperty.of_pullback_fst_of_descendsAlong
       (P := @UniversallyOpen) (Q := @Surjective ⊓ @Flat ⊓ @QuasiCompact) (f := f)
       hf inferInstance
-  let U : Z.Opens := ⟨Set.range g.base, g.isOpenMap.isOpen_range⟩
+  let U : Z.Opens := ⟨Set.range g, g.isOpenMap.isOpen_range⟩
   let f' := pullback.snd f U.ι
   let g' : Y ⟶ U := IsOpenImmersion.lift U.ι g (by simp [U])
   have : Surjective g' := ⟨fun ⟨x, ⟨y, hy⟩⟩ ↦

@@ -120,9 +120,9 @@ section pushforward
 variable [QuasiCompact f] [Semiring R] {N : Type*} [DecidableEq N] (wx : X → N) (wy : Y → N)
 
 lemma degree_eq_map_of_unique [Unique Y] (D : AlgebraicCycle X R)
-    (hw : ∀ x, D x ≠ 0 → f.residueDegree x ≠ 0 → wx x = wy (f.base x)) :
+    (hw : ∀ x, D x ≠ 0 → f.residueDegree x ≠ 0 → wx x = wy (f x)) :
     degree f D = map f wx wy D default := by
-  have : f.base ⁻¹' {default} = Set.univ := Set.eq_univ_of_forall fun _ ↦ Unique.eq_default _
+  have : f ⁻¹' {default} = Set.univ := Set.eq_univ_of_forall fun _ ↦ Unique.eq_default _
   simp only [degree_apply, map, Function.locallyFinsupp.map_apply, this, finsum_mem_univ]
   refine finsum_congr fun x ↦ ?_
   by_cases hD : D x = 0

@@ -111,10 +111,10 @@ lemma isGermInjectiveAt_iff_of_isOpenImmersion {x : X} [IsOpenImmersion f] :
   obtain ⟨U, hxU, hU, hU', H⟩ :=
     Y.exists_le_and_germ_injective (f x) (V := f.opensRange) ⟨x, rfl⟩
   obtain ⟨V, hV⟩ := (IsOpenImmersion.affineOpensEquiv f).surjective ⟨⟨U, hU⟩, hU'⟩
-  obtain rfl : f ''ᵁ V = U := Subtype.ext_iff.mp (Subtype.ext_iff.mp hV)
+  obtain rfl : f ''ᵁ V = U := congr(($hV).val)
   obtain ⟨y, hy, e : f y = f x⟩ := hxU
   obtain rfl := f.isOpenEmbedding.injective e
-  refine ⟨V, hy, V.property, ?_⟩
+  refine ⟨V, hy, V.isAffineOpen, ?_⟩
   replace H := ((MorphismProperty.injective CommRingCat).cancel_right_of_respectsIso _
     (f.stalkMap y)).mpr H
   replace H := ((MorphismProperty.injective CommRingCat).cancel_left_of_respectsIso
@@ -209,8 +209,7 @@ lemma spread_out_unique_of_isGermInjective {x : X} [X.IsGermInjectiveAt x]
     (H : f.stalkMap x =
       Y.presheaf.stalkSpecializes (Inseparable.of_eq e.symm).specializes ≫ g.stalkMap x) :
     ∃ (U : X.Opens), x ∈ U ∧ U.ι ≫ f = U.ι ≫ g := by
-  obtain ⟨_, ⟨V : Y.Opens, hV, rfl⟩, hxV, -⟩ :=
-    Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
+  obtain ⟨V, hV, hxV⟩ := Y.exists_isAffineOpen_and_mem (f x)
   have hxV' : g x ∈ V := e ▸ hxV
   obtain ⟨U, hxU, _, hUV, HU⟩ := X.exists_le_and_germ_injective x (f ⁻¹ᵁ V ⊓ g ⁻¹ᵁ V) ⟨hxV, hxV'⟩
   refine ⟨U, hxU, ?_⟩
@@ -223,14 +222,15 @@ lemma spread_out_unique_of_isGermInjective {x : X} [X.IsGermInjectiveAt x]
         g.appLE V₀ U₀ (eU ▸ eV ▸ hUV.trans inf_le_right) by
     rw [← cancel_mono V.toScheme.isoSpec.hom]
     simp only [Scheme.isoSpec, asIso_hom, Scheme.toSpecΓ_naturality,
-      Scheme.Hom.app_eq_appLE, Scheme.Hom.resLE_appLE]
+      Scheme.Hom.appTop_eq_appLE, Scheme.Hom.resLE_appLE]
     congr 2
     apply this <;> simp
   rintro U V rfl rfl
   have := ConcreteCategory.mono_of_injective _ HU
   rw [← cancel_mono (X.presheaf.germ U x hxU)]
-  simp only [Scheme.Hom.appLE, Category.assoc, X.presheaf.germ_res', ← Scheme.Hom.germ_stalkMap, H]
-  simp only [TopCat.Presheaf.germ_stalkSpecializes_assoc, Scheme.Hom.germ_stalkMap]
+  simp [Scheme.Hom.appLE, Category.assoc, X.presheaf.germ_res', ← Scheme.Hom.germ_stalkMap, H,
+    -Scheme.Hom.app_eq_appLE, hxV]
+  simp
 
 set_option backward.isDefEq.respectTransparency.types false in
 /--
@@ -242,7 +242,7 @@ lemma spread_out_unique_of_isGermInjective' {x : X} [X.IsGermInjectiveAt x]
     (e : X.fromSpecStalk x ≫ f = X.fromSpecStalk x ≫ g) :
     ∃ (U : X.Opens), x ∈ U ∧ U.ι ≫ f = U.ι ≫ g := by
   fapply spread_out_unique_of_isGermInjective
-  · simpa using congr($e (IsLocalRing.closedPoint _))
+  · simpa using congr($e ⊥)
   · apply Spec.map_injective
     rw [← cancel_mono (Y.fromSpecStalk _)]
     simpa [Scheme.SpecMap_stalkSpecializes_fromSpecStalk]
@@ -350,15 +350,13 @@ lemma spread_out_of_isGermInjective [LocallyOfFiniteType sY] {x : X} [X.IsGermIn
     ∃ (U : X.Opens) (hxU : x ∈ U) (f : U.toScheme ⟶ Y),
       Spec.map φ ≫ Y.fromSpecStalk y = U.fromSpecStalkOfMem x hxU ≫ f ∧
       f ≫ sY = U.ι ≫ sX := by
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-    S.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (sX x)) isOpen_univ
+  obtain ⟨U, hU, hxU⟩ := S.exists_isAffineOpen_and_mem (sX x)
   have hyU : sY y ∈ U := e ▸ hxU
-  obtain ⟨_, ⟨V : Y.Opens, hV, rfl⟩, hyV, iVU⟩ :=
-    Y.isBasis_affineOpens.exists_subset_of_mem_open hyU (sY ⁻¹ᵁ U).is_open'
+  obtain ⟨V, hV, hyV, iVU⟩ := Y.exists_isAffineOpen_and_mem_and_le (U := sY ⁻¹ᵁ U) hyU
   have : sY.appLE U V iVU ≫ Y.presheaf.germ V y hyV ≫ φ =
       sX.app U ≫ X.presheaf.germ (sX ⁻¹ᵁ U) x hxU := by
     rw [Scheme.Hom.appLE, Category.assoc, Y.presheaf.germ_res_assoc,
-      ← Scheme.Hom.germ_stalkMap_assoc, h]
+      ← Scheme.Hom.germ_stalkMap_assoc _ _ _ hyU, h]
     simp
   obtain ⟨W, hxW, φ', i, hW, h₁, h₂⟩ :=
     exists_lift_of_germInjective (R := Γ(S, U)) (A := Γ(Y, V)) (U := sX ⁻¹ᵁ U) (x := x) hxU
@@ -366,8 +364,7 @@ lemma spread_out_of_isGermInjective [LocallyOfFiniteType sY] {x : X} [X.IsGermIn
     (sY.finiteType_appLE hU hV _) this
   refine ⟨W, hxW, W.toSpecΓ ≫ Spec.map φ' ≫ hV.fromSpec, ?_, ?_⟩
   · rw [W.fromSpecStalkOfMem_toSpecΓ_assoc x hxW, ← Spec.map_comp_assoc, ← h₁,
-      Spec.map_comp, Category.assoc, ← IsAffineOpen.fromSpecStalk,
-      IsAffineOpen.fromSpecStalk_eq_fromSpecStalk]
+      Spec.map_comp, Category.assoc, Scheme.fromSpecStalk_def]
   · simp only [Category.assoc]
     rw [← IsAffineOpen.SpecMap_appLE_fromSpec sY hU hV iVU, ← Spec.map_comp_assoc, ← h₂,
       ← Scheme.Hom.appLE, ← hW.isoSpec_hom, IsAffineOpen.SpecMap_appLE_fromSpec sX hU hW i,

@@ -60,12 +60,11 @@ lemma IsJointlySurjectivePreserving.exists_preimage_snd_triplet_of_prop
 set_option backward.isDefEq.respectTransparency.types false in
 instance : IsJointlySurjectivePreserving @IsOpenImmersion where
   exists_preimage_fst_triplet_of_prop {X Y S f g} _ hg x y h := by
-    rw [← show _ = (pullback.fst _ _ : pullback f g ⟶ _).base from
+    rw [← Scheme.Hom.coe_base, ← show _ = (pullback.fst _ _ : pullback f g ⟶ _).base from
         PreservesPullback.iso_hom_fst Scheme.forgetToTop f g]
-    have : x ∈ Set.range (pullback.fst f.base g.base) := by
+    have ⟨a, ha⟩ : x ∈ Set.range (pullback.fst f.base g.base) := by
       rw [TopCat.pullback_fst_range f.base g.base]
-      use y
-    obtain ⟨a, ha⟩ := this
+      exact ⟨y, by simpa⟩
     use (PreservesPullback.iso Scheme.forgetToTop f g).inv a
     rwa [← TopCat.comp_app, Iso.inv_hom_id_assoc]
 

@@ -99,23 +99,23 @@ local notation "𝖣" => D.toGlueData
 
 /-- The glue data of locally ringed spaces associated to a family of glue data of schemes. -/
 abbrev toLocallyRingedSpaceGlueData : LocallyRingedSpace.GlueData :=
-  { f_open := D.f_open
+  { f_open i j := (D.f_open i j).toIsOpenImmersion
     toGlueData := 𝖣.mapGlueData forgetToLocallyRingedSpace }
 
 instance (i j : 𝖣.J) :
-    LocallyRingedSpace.IsOpenImmersion ((D.toLocallyRingedSpaceGlueData).toGlueData.f i j) := by
-  apply GlueData.f_open
+    LocallyRingedSpace.IsOpenImmersion ((D.toLocallyRingedSpaceGlueData).toGlueData.f i j) :=
+  (D.f_open i j).toIsOpenImmersion
 
 instance (i j : 𝖣.J) :
     SheafedSpace.IsOpenImmersion
-      (D.toLocallyRingedSpaceGlueData.toSheafedSpaceGlueData.toGlueData.f i j) := by
-  apply GlueData.f_open
+      (D.toLocallyRingedSpaceGlueData.toSheafedSpaceGlueData.toGlueData.f i j) :=
+  (D.f_open i j).toIsOpenImmersion
 
 instance (i j : 𝖣.J) :
     PresheafedSpace.IsOpenImmersion
       (D.toLocallyRingedSpaceGlueData.toSheafedSpaceGlueData.toPresheafedSpaceGlueData.toGlueData.f
-        i j) := by
-  apply GlueData.f_open
+        i j) :=
+  (D.f_open i j).toIsOpenImmersion
 
 instance (i : 𝖣.J) :
     LocallyRingedSpace.IsOpenImmersion ((D.toLocallyRingedSpaceGlueData).toGlueData.ι i) := by
@@ -173,7 +173,7 @@ theorem ι_isoLocallyRingedSpace_inv (i : D.J) :
 
 set_option backward.isDefEq.respectTransparency false in
 instance ι_isOpenImmersion (i : D.J) : IsOpenImmersion (𝖣.ι i) := by
-  rw [IsOpenImmersion, ← D.ι_isoLocallyRingedSpace_inv]; infer_instance
+  rw [isOpenImmersion_iff, ← D.ι_isoLocallyRingedSpace_inv]; infer_instance
 
 theorem ι_jointly_surjective (x : 𝖣.glued.carrier) :
     ∃ (i : D.J) (y : (D.U i).carrier), D.ι i y = x :=
@@ -247,7 +247,7 @@ theorem ι_eq_iff (i j : D.J) (x : (D.U i).carrier) (y : (D.U j).carrier) :
       D.toLocallyRingedSpaceGlueData.toSheafedSpaceGlueData.toPresheafedSpaceGlueData.toTopGlueData
       i j x y)
   rw [← ((TopCat.mono_iff_injective D.isoCarrier.inv).mp _).eq_iff, ← ConcreteCategory.comp_apply]
-  · simp_rw [← D.ι_isoCarrier_inv]
+  · simp_rw [← Scheme.Hom.coe_base, ← D.ι_isoCarrier_inv]
     rfl -- `rfl` was not needed before https://github.com/leanprover-community/mathlib4/pull/13170
   · infer_instance
 
@@ -256,7 +256,7 @@ theorem isOpen_iff (U : Set D.glued.carrier) : IsOpen U ↔ ∀ i, IsOpen (D.ι 
   rw [← (TopCat.homeoOfIso D.isoCarrier.symm).isOpen_preimage, TopCat.GlueData.isOpen_iff]
   apply forall_congr'
   intro i
-  rw [← Set.preimage_comp, ← ι_isoCarrier_inv]
+  rw [← Set.preimage_comp, ← Scheme.Hom.coe_base, ← ι_isoCarrier_inv]
   rfl
 
 /-- The open cover of the glued space given by the glue data. -/
@@ -362,19 +362,17 @@ theorem fromGlued_injective : Function.Injective 𝒰.fromGlued := by
   intro x y h
   obtain ⟨i, x, rfl⟩ := 𝒰.gluedCover.ι_jointly_surjective x
   obtain ⟨j, y, rfl⟩ := 𝒰.gluedCover.ι_jointly_surjective y
-  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply] at h
-  simp_rw [← Scheme.Hom.comp_base] at h
-  rw [ι_fromGlued, ι_fromGlued] at h
+  simp_rw [← Scheme.Hom.comp_apply, ι_fromGlued] at h
   let e :=
     (TopCat.pullbackConeIsLimit _ _).conePointUniqueUpToIso
       (isLimitOfHasPullbackOfPreservesLimit Scheme.forgetToTop (𝒰.f i) (𝒰.f j))
   rw [𝒰.gluedCover.ι_eq_iff]
   use e.hom ⟨⟨x, y⟩, h⟩
   constructor
-  · erw [← ConcreteCategory.comp_apply e.hom,
+  · erw [← Scheme.Hom.coe_base, ← ConcreteCategory.comp_apply e.hom,
       IsLimit.conePointUniqueUpToIso_hom_comp _ _ WalkingCospan.left]
     rfl
-  · erw [← ConcreteCategory.comp_apply e.hom, pullbackSymmetry_hom_comp_fst,
+  · erw [← Scheme.Hom.coe_base, ← ConcreteCategory.comp_apply e.hom, pullbackSymmetry_hom_comp_fst,
       IsLimit.conePointUniqueUpToIso_hom_comp _ _ WalkingCospan.right]
     rfl
 
@@ -400,8 +398,7 @@ theorem isOpenMap_fromGlued : IsOpenMap 𝒰.fromGlued := by
   · rw [← Set.image_preimage_eq_inter_range]
     apply (𝒰.f (𝒰.idx x)).isOpenEmbedding.isOpenMap
     convert! hU (𝒰.idx x) using 1
-    simp only [← ι_fromGlued, gluedCover_U, Hom.comp_base, TopCat.hom_comp, ContinuousMap.coe_comp,
-      Set.preimage_comp]
+    simp only [← ι_fromGlued, gluedCover_U, Hom.coe_comp, Set.preimage_comp]
     congr! 1
     exact Set.preimage_image_eq _ 𝒰.fromGlued_injective
   · exact ⟨hx, 𝒰.covers x⟩
@@ -415,9 +412,7 @@ instance : Epi 𝒰.fromGlued.base := by
   intro x
   obtain ⟨y, h⟩ := 𝒰.covers x
   use 𝒰.gluedCover.ι (𝒰.idx x) y
-  rw [← ConcreteCategory.comp_apply]
-  rw [← 𝒰.ι_fromGlued (𝒰.idx x)] at h
-  exact h
+  rwa [← 𝒰.ι_fromGlued (𝒰.idx x)] at h
 
 instance : IsOpenImmersion 𝒰.fromGlued :=
   IsOpenImmersion.of_isIso_stalkMap _ 𝒰.isOpenEmbedding_fromGlued
@@ -482,7 +477,7 @@ lemma hom_ext_of_forall {X Y : Scheme} (f g : X ⟶ Y)
     I₀ := X, X i := (U i), f i := (U i).ι,
     mem₀ := by
       rw [presieve₀_mem_precoverage_iff]
-      refine ⟨fun x ↦ ⟨x, by simpa using hxU x⟩, inferInstance⟩ }
+      refine ⟨fun x ↦ ⟨x, by simpa [Opens.toScheme_carrier] using hxU x⟩, inferInstance⟩ }
   exact 𝒰.hom_ext _ _ hU
 
 set_option backward.defeqAttrib.useBackward true in
@@ -582,11 +577,9 @@ lemma fst_inv_eq_snd_inv
   obtain ⟨l, hli, hlj, y, hy₁, hy₂⟩ := (F ⋙ forget).exists_map_eq_of_isLocallyDirected k₁.2.1 k₂.2.1
     ((pullback.fst _ _ ≫ (F.map k₁.2.1).isoOpensRange.inv) x)
     ((pullback.snd _ _ ≫ (F.map k₂.2.1).isoOpensRange.inv) x) (by
-      simp only [Functor.comp_obj, forget_obj, Functor.comp_map, forget_map,
-        ConcreteCategory.hom_ofHom, Hom.comp_base, TopCat.hom_comp, ContinuousMap.comp_apply,
-        TypeCat.Fun.coe_mk]
+      dsimp
       simp only [← Hom.comp_apply]
-      congr 5
+      congr 1
       simpa using congr($(pullback.condition (f := (F.obj i).homOfLE h₁)
         (g := (F.obj i).homOfLE h₂)) ≫ Scheme.Opens.ι _))
   let α : F.obj l ⟶ pullback ((F.obj i).homOfLE h₁) ((F.obj i).homOfLE h₂) :=
@@ -600,8 +593,6 @@ lemma fst_inv_eq_snd_inv
       simp only [pullback.lift_fst, α]; infer_instance
     exact .of_comp _ (pullback.fst _ _)
   have : α y = x := by
-    simp only [Functor.comp_obj, forget_obj, Functor.comp_map, forget_map, Hom.comp_base,
-      TopCat.hom_comp, ContinuousMap.comp_apply] at hy₁
     apply (pullback.fst ((F.obj i).homOfLE h₁) _).isOpenEmbedding.injective
     simp only [← Scheme.Hom.comp_apply, α, pullback.lift_fst]
     simp_all
@@ -632,8 +623,7 @@ def t (i j : J) : (V F i j).toScheme ⟶ (V F j i).toScheme :=
     rintro _ ⟨x, rfl⟩
     obtain ⟨l, x, rfl⟩ := (Scheme.Opens.iSupOpenCover _).exists_eq x
     simp only [V, tAux, ← Scheme.Hom.comp_apply, Cover.ι_glueMorphisms]
-    simp only [Opens.range_ι, iSup_mk, carrier_eq_coe, Hom.coe_opensRange, coe_mk, Hom.comp_base,
-      TopCat.hom_comp, ContinuousMap.comp_apply]
+    simp only [Opens.range_ι, iSup_mk, carrier_eq_coe, Hom.coe_opensRange, coe_mk]
     exact Set.mem_iUnion.mpr ⟨⟨l.1, l.2.2, l.2.1⟩, ⟨_, rfl⟩⟩)
 
 lemma t_id (i : J) : t F i i = 𝟙 _ := by
@@ -841,8 +831,8 @@ lemma ι_eq_ι_iff {i j : J} {xi : F.obj i} {xj : F.obj j} :
   apply ((glueData F).ι _).isOpenEmbedding.injective
   simp only [← Scheme.Hom.comp_apply, Category.assoc, GlueData.glue_condition]
   trans (glueData F).ι k y
-  · simp [← glueDataι_naturality F kj]; rfl
-  · simp [← glueDataι_naturality F ki, ← hy]; rfl
+  · simp [← glueDataι_naturality F kj]
+  · simp [← glueDataι_naturality F ki, ← hy]
 
 set_option backward.isDefEq.respectTransparency false in
 lemma ι_jointly_surjective (x : ↑(colimit F)) :
@@ -863,6 +853,24 @@ instance (F : WidePushoutShape J ⥤ Scheme.{u}) [∀ {i j} (f : i ⟶ j), IsOpe
   have (i : _) : Mono ((F ⋙ forget).map (.init i)) :=
     (mono_iff_injective _).mpr (F.map _).isOpenEmbedding.injective
   inferInstance
+
+lemma ι_preimage_opensRange {i j k : J} (fki : k ⟶ i) (fkj : k ⟶ j)
+    (h : IsLimit (BinaryFan.mk fki fkj)) :
+    colimit.ι F j ⁻¹ᵁ (colimit.ι F i).opensRange = (F.map fkj).opensRange := by
+  apply le_antisymm
+  · suffices ∀ (l : J) (flj : l ⟶ j) (a : _) (fli : l ⟶ i), ∃ x, F.map fkj x = F.map flj a by
+      simpa [IsMemLE.le_iff_mem_imp_mem, ι_eq_ι_iff, @forall_comm (F.obj j)] using! this
+    refine fun l flj a fli ↦ ⟨F.map (h.lift (BinaryFan.mk fli flj)) a, ?_⟩
+    have : h.lift (BinaryFan.mk fli flj) ≫ fkj = flj := h.fac _ ⟨.right⟩
+    simp [← Scheme.Hom.comp_apply, -Hom.comp_base, ← Functor.map_comp, this]
+  · suffices ∀ a, ∃ l, Nonempty (l ⟶ i) ∧ ∃ flj x, F.map flj x = F.map fkj a by
+      simpa [IsMemLE.le_iff_mem_imp_mem, ι_eq_ι_iff]
+    exact fun a ↦ ⟨_, ⟨fki⟩, fkj, _, rfl⟩
+
+lemma isPullback_ι_ι {i j k : J} (fki : k ⟶ i) (fkj : k ⟶ j)
+    (h : IsLimit (BinaryFan.mk fki fkj)) :
+    IsPullback (F.map fki) (F.map fkj) (colimit.ι F i) (colimit.ι F j) :=
+  IsOpenImmersion.isPullback _ _ _ _ (by simp) (ι_preimage_opensRange _ fki _ h)
 
 end IsLocallyDirected
 

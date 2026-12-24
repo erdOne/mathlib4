@@ -24,7 +24,8 @@ namespace AlgebraicGeometry
 
 lemma isIso_iff_isOpenImmersion_and_surjective {X Y : Scheme.{u}} (f : X ⟶ Y) :
     IsIso f ↔ IsOpenImmersion f ∧ Surjective f := by
-  rw [surjective_iff, ← TopCat.epi_iff_surjective, isIso_iff_isOpenImmersion_and_epi_base]
+  rw [surjective_iff, ← Scheme.Hom.coe_base,
+    ← TopCat.epi_iff_surjective, isIso_iff_isOpenImmersion_and_epi_base]
 
 lemma isomorphisms_eq_isOpenImmersion_inf_surjective :
     isomorphisms Scheme = (@IsOpenImmersion ⊓ @Surjective : MorphismProperty Scheme) := by

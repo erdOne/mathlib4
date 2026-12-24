@@ -145,6 +145,20 @@ lemma of_formallyUnramified_of_flat [Flat f] [FormallyUnramified f]
   rw [Etale.iff_flat_and_formallyUnramified]
   exact ⟨inferInstance, inferInstance, inferInstance⟩
 
+set_option backward.isDefEq.respectTransparency false in
+lemma etale_eq_flat_inf_formallyUnramified :
+    @Etale = (@Flat ⊓ @FormallyUnramified ⊓ @LocallyOfFinitePresentation : MorphismProperty _) := by
+  rw [inf_assoc]; ext; apply Etale.iff_flat_and_formallyUnramified
+
+lemma etale_iff_formallyUnramified_and_smooth {f : X ⟶ Y} :
+    Etale f ↔ FormallyUnramified f ∧ Smooth f := by
+  rw [etale_iff, formallyUnramified_iff, smooth_iff]
+  grind [RingHom.etale_iff_formallyUnramified_and_smooth]
+
+lemma etale_eq_formallyUnramified_inf_smooth :
+    @Etale = (@FormallyUnramified ⊓ @Smooth : MorphismProperty _) := by
+  ext; apply etale_iff_formallyUnramified_and_smooth
+
 end Etale
 
 namespace Scheme

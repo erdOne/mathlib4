@@ -85,16 +85,17 @@ lemma GeometricallyReduced.isReduced_of_flat_of_finite_irreducibleComponents
       rw [Z.property.1.closure_genericPoint (isClosed_of_mem_irreducibleComponents _ Z.property)]
       exact Z.property)
   let (Z : _) := (hpt Z).toField
+  have (Z : _) : Subsingleton (Spec <| pt Z) := inferInstanceAs (Subsingleton (Spec ↧(pt Z)))
   let Z := ∐ fun Z ↦ Spec (pt Z)
   let g : Z ⟶ Y := Sigma.desc fun Z ↦ Y.fromSpecStalk _
-  have : Finite Z := (sigmaMk _).finite_iff.mp inferInstance
+  have : Finite Z := (sigmaMk _).finite_iff.mp (Finite.instSigma )
   have : QuasiCompact g := ⟨fun _ _ _ ↦ (Set.toFinite _).isCompact⟩
   have H : IsSchemeTheoreticallyDominant g := by
     rw [isSchemeTheoreticallyDominant_iff_isDominant, isDominant_iff, denseRange_iff_closure_range,
       Set.eq_univ_iff_forall]
     intro y
     let z : Z := Sigma.ι (fun Z ↦ Spec (pt Z)) ⟨_, irreducibleComponent_mem_irreducibleComponents y⟩
-      (IsLocalRing.closedPoint _)
+      ⊥
     have hz : g z ⤳ y := by
       simp only [g, z, Z, ← Scheme.Hom.comp_apply, Sigma.ι_comp_desc, pt,
         Scheme.fromSpecStalk_closedPoint]
@@ -117,9 +118,8 @@ lemma GeometricallyReduced.isReduced_of_flat_of_isLocallyNoetherian
   apply +allowSynthFailures @IsReduced.of_openCover (𝒰 := Y.affineCover.pullback₁ f)
   intro i
   have : IsReduced (Y.affineCover.X i) := isReduced_of_isOpenImmersion (Y.affineCover.f i)
-  have : Finite ↑(irreducibleComponents ↥(Y.affineCover.X i)) := by
-    let : IsNoetherian (Y.affineCover.X i) := {}
-    exact TopologicalSpace.NoetherianSpace.finite_irreducibleComponents
+  have : Finite ↑(irreducibleComponents ↥(Y.affineCover.X i)) :=
+    TopologicalSpace.NoetherianSpace.finite_irreducibleComponents
   exact isReduced_of_flat_of_finite_irreducibleComponents (pullback.snd _ _)
 
 /--

@@ -39,7 +39,8 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-variable (X : Scheme.{u}) (Z : Set X) (hZ : Z ∈ irreducibleComponents X) [IsNoetherian X]
+variable (X : Scheme.{u}) (Z : Set X) (hZ : Z ∈ irreducibleComponents X) [IsLocallyNoetherian X]
+    [CompactSpace X]
 
 /-- The complement of the irreducible components unequal to `Z` of a Noetherian scheme. -/
 def irreducibleComponentOpen : Opens X :=

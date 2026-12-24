@@ -21,8 +21,6 @@ We define and prove basic properties about Artinian and locally Artinian Schemes
 
 * `AlgebraicGeometry.IsLocallyArtinian`: A scheme is locally Artinian if for all open affines,
   the section ring is an Artinian ring.
-* `AlgebraicGeometry.IsArtinianScheme`: A scheme is Artinian if it is locally Artinian and
-  quasi-compact.
 
 ## Main results
 
@@ -30,9 +28,8 @@ We define and prove basic properties about Artinian and locally Artinian Schemes
   locally Artinian if and only if it is LocallyNoetherian and it has the discrete topology.
 * `AlgebraicGeometry.IsArtinianScheme.iff_isNoetherian_and_discreteTopology`: A scheme is Artinian
   if and only if it is Noetherian and has the discrete topology.
-* `AlgebraicGeometry.IsArtinianScheme.finite`: An Artinian scheme is finite.
-* `AlgebraicGeometry.Scheme.isArtinianScheme_Spec`: A commutative ring R is Artinian if and only if
-  Spec R is Artinian.
+* `AlgebraicGeometry.Scheme.isLocallyArtinian_Spec`: A commutative ring R is Artinian if and only if
+  Spec R is locally Artinian.
 -/
 
 public section
@@ -49,26 +46,26 @@ variable {X Y : Scheme.{u}} (f : X ⟶ Y)
 
 /-- A scheme `X` is locally Artinian if `𝒪ₓ(U)` is Artinian for all affine `U`. -/
 class IsLocallyArtinian (X : Scheme) : Prop where
-  isArtinianRing_presheaf_obj : ∀ (U : X.affineOpens),
+  isArtinianRing_presheaf_obj : ∀ (U : X.Opens), IsAffineOpen U →
     IsArtinianRing Γ(X, U) := by infer_instance
 
-attribute [instance] IsLocallyArtinian.isArtinianRing_presheaf_obj
+alias IsAffineOpen.isArtinianRing := IsLocallyArtinian.isArtinianRing_presheaf_obj
 
 instance IsLocallyArtinian.isLocallyNoetherian [h : IsLocallyArtinian X] :
     IsLocallyNoetherian X where
+  isNoetherianRing_obj _ hU := have := hU.isArtinianRing; inferInstance
 
-instance IsLocallyArtinian.isArtinianRing_of_isAffine [h : IsLocallyArtinian X] [IsAffine X] :
-    IsArtinianRing Γ(X, ⊤) :=
-  h.isArtinianRing_presheaf_obj ⟨⊤, isAffineOpen_top X⟩
+instance IsLocallyArtinian.isArtinianRing_of_isAffine [IsLocallyArtinian X] [IsAffine X] :
+    IsArtinianRing Γ(X, ⊤) := (isAffineOpen_top X).isArtinianRing
 
 lemma IsLocallyArtinian.of_topologicalKrullDim_le_zero
     [IsLocallyNoetherian X] (h : topologicalKrullDim X ≤ 0) : IsLocallyArtinian X where
-  isArtinianRing_presheaf_obj U := by
-    have _ : IsNoetherianRing Γ(X, U) := IsLocallyNoetherian.component_noetherian U
+  isArtinianRing_presheaf_obj U hU := by
+    have _ : IsNoetherianRing Γ(X, U) := hU.isNoetherianRing
     rw [isArtinianRing_iff_krullDimLE_zero, Ring.KrullDimLE, Order.krullDimLE_iff, ← ringKrullDim,
       Nat.cast_zero, ← PrimeSpectrum.topologicalKrullDim_eq_ringKrullDim Γ(X, U)]
     change topologicalKrullDim (Spec Γ(X, U)) ≤ 0
-    rw [← IsHomeomorph.topologicalKrullDim_eq _ U.property.isoSpec.hom.homeomorph.isHomeomorph]
+    rw [← IsHomeomorph.topologicalKrullDim_eq _ hU.isoSpec.hom.homeomorph.isHomeomorph]
     exact (topologicalKrullDim_subspace_le X U).trans h
 
 theorem IsLocallyArtinian.of_isLocallyNoetherian_of_discreteTopology
@@ -79,9 +76,8 @@ theorem IsLocallyArtinian.of_isLocallyNoetherian_of_discreteTopology
 /-- See `isLocallyArtinian_of_isImmersion`. -/
 private lemma IsLocallyArtinian.of_isOpenImmersion [IsOpenImmersion f] [IsLocallyArtinian Y] :
     IsLocallyArtinian X where
-  isArtinianRing_presheaf_obj U :=
-    have : IsArtinianRing ↑Γ(Y, f ''ᵁ ↑U) :=
-      IsLocallyArtinian.isArtinianRing_presheaf_obj ⟨_, U.property.image_of_isOpenImmersion f⟩
+  isArtinianRing_presheaf_obj U hU :=
+    have : IsArtinianRing Γ(Y, f ''ᵁ U) := (hU.image_of_isOpenImmersion f).isArtinianRing
     (f.appIso U).commRingCatIsoToRingEquiv.surjective.isArtinianRing
 
 instance [IsLocallyArtinian X] {U : X.Opens} : IsLocallyArtinian U := .of_isOpenImmersion U.ι
@@ -94,11 +90,11 @@ instance (priority := low) IsLocallyArtinian.discreteTopology [IsLocallyArtinian
     DiscreteTopology X := by
   apply discreteTopology_iff_isOpen_singleton.mpr
   intro x
-  obtain ⟨W, hW1, hW2, _⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top x)
-  have : IsArtinianRing Γ(X, W) := IsLocallyArtinian.isArtinianRing_presheaf_obj ⟨_, hW1⟩
+  obtain ⟨W, hW1, hW2⟩ := X.exists_isAffineOpen_and_mem x
+  have : IsArtinianRing Γ(X, W) := hW1.isArtinianRing
   have : DiscreteTopology (Spec Γ(X, W)) := inferInstanceAs (DiscreteTopology (PrimeSpectrum _))
   have : DiscreteTopology W := hW1.isoSpec.hom.homeomorph.symm.discreteTopology
-  simpa using (isOpen_discrete ({⟨x, hW2⟩} : Set W)).trans W.is_open'
+  simpa using (isOpen_discrete ({⟨x, hW2⟩} : Set W)).trans W.isOpen
 
 theorem IsLocallyArtinian.iff_isLocallyNoetherian_and_discreteTopology :
     IsLocallyArtinian X ↔ IsLocallyNoetherian X ∧ DiscreteTopology X :=
@@ -110,7 +106,7 @@ theorem IsLocallyArtinian.of_isImmersion [IsImmersion f] [IsLocallyArtinian Y] :
   iff_isLocallyNoetherian_and_discreteTopology.mpr
     ⟨LocallyOfFiniteType.isLocallyNoetherian f, f.isEmbedding.discreteTopology⟩
 
-/-- A commutative ring `R` is Artinian if and only if `Spec R` is an Artinian scheme. -/
+/-- A commutative ring `R` is Artinian if and only if `Spec R` is a locally Artinian scheme. -/
 @[simp] theorem Scheme.isLocallyArtinianScheme_Spec {R : CommRingCat} :
     IsLocallyArtinian (Spec R) ↔ IsArtinianRing R where
   mp _ := (AlgebraicGeometry.Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv.isArtinianRing
@@ -118,7 +114,7 @@ theorem IsLocallyArtinian.of_isImmersion [IsImmersion f] [IsLocallyArtinian Y] :
     (topologicalKrullDim_zero_of_discreteTopology (PrimeSpectrum _))
 
 theorem isLocallyArtinian_iff_openCover (𝒰 : X.OpenCover) :
-    IsLocallyArtinian X ↔ ∀ (i : 𝒰.I₀), IsLocallyArtinian (𝒰.X i) := by
+    IsLocallyArtinian X ↔ ∀ i, IsLocallyArtinian (𝒰.X i) := by
   refine ⟨fun h ↦ inferInstance, fun H ↦ ?_⟩
   refine IsLocallyArtinian.iff_isLocallyNoetherian_and_discreteTopology.mpr ⟨?_, ?_⟩
   · exact (isLocallyNoetherian_iff_openCover 𝒰).mpr inferInstance
@@ -130,7 +126,7 @@ set_option backward.isDefEq.respectTransparency.types false in
 theorem isLocallyArtinian_iff_of_isOpenCover {ι : Type*} {U : ι → X.Opens}
     (hU : TopologicalSpace.IsOpenCover U) (hU' : ∀ i, IsAffineOpen (U i)) :
     IsLocallyArtinian X ↔ ∀ i, IsArtinianRing Γ(X, U i) := by
-  refine ⟨fun _ _ ↦ IsLocallyArtinian.isArtinianRing_presheaf_obj ⟨_, hU' _⟩, fun H ↦ ?_⟩
+  refine ⟨fun _ _ ↦ (hU' _).isArtinianRing, fun H ↦ ?_⟩
   rw [isLocallyArtinian_iff_openCover (X.openCoverOfIsOpenCover U hU)]
   have : ∀ i, IsLocallyArtinian (Spec Γ(X, U i)) := by simpa
   exact fun i ↦ .of_isImmersion (hU' _).isoSpec.hom
@@ -149,41 +145,18 @@ instance (priority := low) {X : Scheme} [DiscreteTopology X] [IsReduced X] :
       fun i ↦ this (inferInstanceAs (Subsingleton ({i} : Set X)))
   cases isEmpty_or_nonempty X
   · infer_instance
-  have : IsIntegral X := (isIntegral_iff_irreducibleSpace_and_isReduced _).mpr
+  have : IsIntegral X := isIntegral_iff_irreducibleSpace_and_isReduced.mpr
     ⟨⟨inferInstance⟩, inferInstance⟩
   let := (isField_of_isIntegral_of_subsingleton X).toField
   have : IsLocallyArtinian (Spec Γ(X, ⊤)) := Scheme.isLocallyArtinianScheme_Spec.mpr inferInstance
   exact .of_isImmersion X.isoSpec.hom
 
-/-- A scheme is Artinian if it is locally Artinian and quasi-compact -/
-@[mk_iff]
-class IsArtinianScheme (X : Scheme.{u}) : Prop extends IsLocallyArtinian X, CompactSpace X
+lemma IsLocallyArtinian.finite (X : Scheme) [IsLocallyArtinian X] [CompactSpace X] : Finite X :=
+  finite_of_compact_of_discrete
 
-/-- The underlying type of an Artinian Scheme is finite -/
-instance (priority := low) IsArtinianScheme.finite [IsArtinianScheme X] :
-    Finite X := finite_of_compact_of_discrete
-
-instance (priority := low) IsArtinianScheme.isNoetherianScheme [IsArtinianScheme X] :
-    IsNoetherian X where
-
-/-- A scheme is Artinian if and only if it is Noetherian and has the discrete topology. -/
-theorem IsArtinianScheme.iff_isNoetherian_and_discreteTopology :
-    IsArtinianScheme X ↔ IsNoetherian X ∧ DiscreteTopology X := by
-  aesop (add simp [isArtinianScheme_iff, isNoetherian_iff,
-    IsLocallyArtinian.iff_isLocallyNoetherian_and_discreteTopology])
-
-instance {R : CommRingCat} [IsArtinianRing R] :
-    IsArtinianScheme (Spec R) :=
-  IsArtinianScheme.iff_isNoetherian_and_discreteTopology.mpr
-    ⟨inferInstance, inferInstanceAs (DiscreteTopology (PrimeSpectrum R))⟩
-
-/-- Spec of a field is artinian. -/
-instance (priority := low) {X : Scheme} [Subsingleton X] [IsReduced X] :
-    IsArtinianScheme X where
-
-/-- A commutative ring `R` is Artinian if and only if `Spec R` is an Artinian scheme -/
-theorem Scheme.isArtinianScheme_Spec {R : CommRingCat} :
-    IsArtinianScheme (Spec R) ↔ IsArtinianRing R := by
-  simp [isArtinianScheme_iff, (inferInstance : CompactSpace (Spec R))]
+lemma IsLocallyArtinian.isAffine (X : Scheme) [IsLocallyArtinian X] [CompactSpace X] :
+    IsAffine X :=
+  have := IsLocallyArtinian.finite X
+  inferInstance
 
 end AlgebraicGeometry

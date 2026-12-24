@@ -136,21 +136,20 @@ nonrec lemma Scheme.Hom.isLocallyConstructible_image (f : X ⟶ Y)
     rw [Set.image_preimage_eq_inter_range, ← Set.image_comp, ← Set.image_comp,
       Subtype.range_coe_subtype, Set.ofPred_mem_eq]
     change _ = (Y.affineCover.pullbackHom f i ≫
-      (Y.affineCover.f i).isoOpensRange.hom ≫ Opens.ι _).base.hom '' _
-    rw [Scheme.Hom.isoOpensRange_hom_ι, Cover.pullbackHom_map, Scheme.Hom.comp_base,
-      TopCat.hom_comp, ContinuousMap.coe_comp, Set.image_comp, Set.image_preimage_eq_inter_range]
+      (Y.affineCover.f i).isoOpensRange.hom ≫ Opens.ι _) '' _
+    rw [Scheme.Hom.isoOpensRange_hom_ι, Cover.pullbackHom_map, Scheme.Hom.coe_comp,
+      Set.image_comp, Set.image_preimage_eq_inter_range]
     simp [IsOpenImmersion.range_pullbackFst, Set.image_inter_preimage]
   obtain ⟨R, rfl⟩ := hY
   wlog hX : ∃ S, X = Spec S
-  · have inst : CompactSpace X := HasAffineProperty.iff_of_isAffine.mp ‹QuasiCompact f›
+  · have inst : CompactSpace X := (HasAffineProperty.iff_of_isAffine _).mp ‹QuasiCompact f›
     let 𝒰 := X.affineCover.finiteSubcover
     rw [← 𝒰.isOpenCover_opensRange.iUnion_inter s, Set.image_iUnion]
     refine .iUnion fun i ↦ ?_
     have inst : QuasiCompact (𝒰.f i ≫ f) :=
-      HasAffineProperty.iff_of_isAffine.mpr (inferInstanceAs (CompactSpace (Spec _)))
+      (HasAffineProperty.iff_of_isAffine _).mpr (inferInstanceAs (CompactSpace (Spec _)))
     convert this (hs.preimage_of_isOpenEmbedding (𝒰.f i).isOpenEmbedding) _ (𝒰.f i ≫ f) ⟨_, rfl⟩
-    rw [Scheme.Hom.comp_base, ← TopCat.Hom.hom, ← TopCat.Hom.hom, TopCat.hom_comp,
-      ContinuousMap.coe_comp, Set.image_comp, Set.image_preimage_eq_inter_range, coe_opensRange]
+    rw [Scheme.Hom.coe_comp, Set.image_comp, Set.image_preimage_eq_inter_range, coe_opensRange]
   obtain ⟨S, rfl⟩ := hX
   obtain ⟨φ, rfl⟩ := Spec.map_surjective f
   rw [HasRingHomProperty.Spec_iff (P := @LocallyOfFinitePresentation)] at hf

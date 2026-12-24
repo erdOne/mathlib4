@@ -10,6 +10,10 @@ public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.KrullDimension.Zero
 public import Mathlib.RingTheory.LocalProperties.Reduced
 
+import Mathlib.Algebra.Category.Ring.Epi
+import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
+
 set_option doc.verso true
 set_option doc.verso.suggestions false
 
@@ -36,12 +40,15 @@ open TopologicalSpace Opposite CategoryTheory CategoryTheory.Limits TopCat Topol
 
 namespace AlgebraicGeometry
 
-variable (X : Scheme)
+variable (X : Scheme.{u})
 
 instance : T0Space X :=
   T0Space.of_open_cover fun x => ⟨_, X.affineCover.covers x,
     (X.affineCover.f _).opensRange.is_open', IsEmbedding.t0Space (Y := PrimeSpectrum _)
     (isAffineOpen_opensRange (X.affineCover.f _)).isoSpec.schemeIsoToHomeo.isEmbedding⟩
+
+instance {X : Scheme.{u}} : PartialOrder X where
+  le_antisymm _ _ hab hba := Inseparable.eq (inseparable_iff_specializes_and.mpr ⟨hba, hab⟩)
 
 instance : QuasiSober X := by
   apply +allowSynthFailures
@@ -74,7 +81,7 @@ class IsReduced : Prop where
 
 attribute [instance] IsReduced.component_reduced
 
-theorem isReduced_of_isReduced_stalk [∀ x : X, _root_.IsReduced (X.presheaf.stalk x)] :
+theorem isReduced_of_isReduced_stalk [∀ x, _root_.IsReduced (X.presheaf.stalk x)] :
     IsReduced X := by
   refine ⟨fun U => ⟨fun s hs => ?_⟩⟩
   apply Presheaf.section_ext X.sheaf U s 0
@@ -96,6 +103,11 @@ instance isReduced_stalk_of_isReduced [IsReduced X] (x : X) :
   replace e' := (IsNilpotent.mk _ _ e').eq_zero (R := Γ(X, V))
   rw [← X.presheaf.germ_res iU x hxV, CommRingCat.comp_apply, e', map_zero]
 
+variable {X} in
+theorem isReduced_iff_isReduced_stalk :
+    IsReduced X ↔ ∀ x, _root_.IsReduced (X.presheaf.stalk x) :=
+  ⟨fun _ _ ↦ inferInstance, fun _ ↦ isReduced_of_isReduced_stalk _⟩
+
 theorem isReduced_of_isOpenImmersion {X Y : Scheme} (f : X ⟶ Y) [IsOpenImmersion f]
     [IsReduced Y] : IsReduced X := by
   constructor
@@ -104,13 +116,15 @@ theorem isReduced_of_isOpenImmersion {X Y : Scheme} (f : X ⟶ Y) [IsOpenImmersi
   exact isReduced_of_injective (inv <| f.app (f ''ᵁ U)).hom
     (asIso <| f.app (f ''ᵁ U) : Γ(Y, f ''ᵁ U) ≅ _).symm.commRingCatIsoToRingEquiv.injective
 
+alias IsReduced.of_isOpenImmersion := isReduced_of_isOpenImmersion
+
 instance {X : Scheme} {U : X.Opens} [IsReduced X] : IsReduced U :=
-    isReduced_of_isOpenImmersion U.ι
+    .of_isOpenImmersion U.ι
 
 instance {𝒰 : X.OpenCover} [IsReduced X] (i : 𝒰.I₀) : IsReduced (𝒰.X i) :=
   isReduced_of_isOpenImmersion (𝒰.f i)
 
-instance : ObjectProperty.IsClosedUnderIsomorphisms (C := Scheme) (IsReduced ·) :=
+instance : ObjectProperty.IsClosedUnderIsomorphisms (IsReduced ·) :=
   ⟨fun e _ ↦ isReduced_of_isOpenImmersion e.inv⟩
 
 set_option backward.isDefEq.respectTransparency.types false in
@@ -122,12 +136,14 @@ instance {R : CommRingCat.{u}} [H : _root_.IsReduced R] : IsReduced (Spec R) := 
   exact isReduced_of_injective (Spec.stalkIso R x).hom.hom
     (Spec.stalkIso R x).commRingCatIsoToRingEquiv.injective
 
-theorem affine_isReduced_iff (R : CommRingCat) :
+theorem isReduced_Spec_iff {R : CommRingCat} :
     IsReduced (Spec R) ↔ _root_.IsReduced R := by
   refine ⟨?_, fun h => inferInstance⟩
   intro h
   exact isReduced_of_injective (Scheme.ΓSpecIso R).inv.hom
     (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv.injective
+
+@[deprecated (since := "2026-12-14")] alias affine_isReduced_iff := isReduced_Spec_iff
 
 theorem isReduced_of_isAffine_isReduced [IsAffine X] [_root_.IsReduced Γ(X, ⊤)] :
     IsReduced X :=
@@ -179,13 +195,13 @@ theorem reduce_to_affine_nbhd (P : ∀ (X : Scheme) (_ : X), Prop)
   apply h₁
 
 set_option backward.isDefEq.respectTransparency false in
-theorem eq_zero_of_basicOpen_eq_bot {X : Scheme} [hX : IsReduced X] {U : X.Opens}
+theorem eq_zero_of_basicOpen_eq_bot {X : Scheme} [IsReduced X] {U : X.Opens}
     (s : Γ(X, U)) (hs : X.basicOpen s = ⊥) : s = 0 := by
   apply TopCat.Presheaf.section_ext X.sheaf U
   intro x hx
   change (X.sheaf.presheaf.germ U x hx) s = (X.sheaf.presheaf.germ U x hx) 0
   rw [map_zero]
-  induction U using reduce_to_affine_global generalizing hX with
+  induction U using reduce_to_affine_global generalizing ‹IsReduced X› with
   | h₁ X U H =>
     obtain ⟨V, hx, i, H⟩ := H ⟨x, hx⟩
     specialize H (X.presheaf.map i.op s)
@@ -198,9 +214,9 @@ theorem eq_zero_of_basicOpen_eq_bot {X : Scheme} [hX : IsReduced X] {U : X.Opens
     rintro H hX s hs _ ⟨x, rfl⟩
     have := isReduced_of_isOpenImmersion f
     specialize H (f.app _ s) _ x ⟨x, rfl⟩
-    · rw [← Scheme.preimage_basicOpen, hs]; ext1; simp [Opens.map]
+    · rw [← Scheme.preimage_basicOpen, hs]; ext1; simp
     · have H : (X.presheaf.germ _ x _).hom _ = 0 := H
-      rw [← Scheme.Hom.germ_stalkMap_apply f ⟨_, _⟩ x] at H
+      rw [← Scheme.Hom.germ_stalkMap_apply f _ x (by simp)] at H
       apply_fun inv <| f.stalkMap x at H
       rw [← CommRingCat.comp_apply, CategoryTheory.IsIso.hom_inv_id, map_zero] at H
       exact H
@@ -218,7 +234,7 @@ theorem basicOpen_eq_bot_iff {X : Scheme} [IsReduced X] {U : X.Opens}
   simp
 
 set_option backward.isDefEq.respectTransparency.types false in
-/-- If `X` is reduced and has finitely many irreducible components, then the stalks at the generic
+/-- If `X` is reduced, then the stalks at the generic
 points of the irreducible components are fields. -/
 lemma isField_stalk_of_closure_mem_irreducibleComponents
     (x : X) (hx : closure {x} ∈ irreducibleComponents X) [IsReduced X] :
@@ -242,12 +258,13 @@ lemma isField_stalk_of_closure_mem_irreducibleComponents
 and `𝒪ₓ(U)` is an integral domain for each `U ≠ ∅`. -/
 class IsIntegral : Prop where
   nonempty : Nonempty X := by infer_instance
-  component_integral : ∀ (U : X.Opens) [Nonempty U], IsDomain Γ(X, U) := by infer_instance
+  isDomain_obj : ∀ (U : X.Opens) [Nonempty U], IsDomain Γ(X, U) := by infer_instance
 
-attribute [instance] IsIntegral.component_integral IsIntegral.nonempty
+attribute [instance] IsIntegral.isDomain_obj
+attribute [instance low] IsIntegral.nonempty
 
 instance [IsIntegral X] : IsDomain Γ(X, ⊤) :=
-  @IsIntegral.component_integral _ _ _ ⟨Nonempty.some inferInstance, trivial⟩
+  @IsIntegral.isDomain_obj _ _ _ ⟨Nonempty.some inferInstance, trivial⟩
 
 instance (priority := 900) isReduced_of_isIntegral [IsIntegral X] : IsReduced X := by
   constructor
@@ -260,7 +277,7 @@ instance (priority := 900) isReduced_of_isIntegral [IsIntegral X] : IsReduced X 
   · have : Nonempty U := by simpa
     infer_instance
 
-instance Scheme.component_nontrivial (X : Scheme.{u}) (U : X.Opens) [Nonempty U] :
+instance Scheme.nontrivial_obj (X : Scheme.{u}) (U : X.Opens) [Nonempty U] :
     Nontrivial Γ(X, U) :=
   LocallyRingedSpace.component_nontrivial (hU := ‹_›)
 
@@ -290,7 +307,7 @@ instance irreducibleSpace_of_isIntegral [IsIntegral X] : IrreducibleSpace X := b
       exacts [hS h, hT h]
     · simp
 
-theorem isIntegral_of_irreducibleSpace_of_isReduced [IsReduced X] [H : IrreducibleSpace X] :
+theorem isIntegral_of_irreducibleSpace_of_isReduced [IsReduced X] [IrreducibleSpace X] :
     IsIntegral X := by
   constructor; · infer_instance
   intro U hU
@@ -309,6 +326,7 @@ theorem isIntegral_of_irreducibleSpace_of_isReduced [IsReduced X] [H : Irreducib
     exact e.symm
   exact NoZeroDivisors.to_isDomain _
 
+variable {X} in
 theorem isIntegral_iff_irreducibleSpace_and_isReduced :
     IsIntegral X ↔ IrreducibleSpace X ∧ IsReduced X :=
   ⟨fun _ => ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ =>
@@ -316,16 +334,13 @@ theorem isIntegral_iff_irreducibleSpace_and_isReduced :
 
 theorem isIntegral_of_isOpenImmersion {X Y : Scheme} (f : X ⟶ Y) [IsOpenImmersion f]
     [IsIntegral Y] [Nonempty X] : IsIntegral X := by
-  constructor; · infer_instance
-  intro U hU
+  refine ⟨inferInstance, fun U hU ↦ ?_⟩
   rw [← f.preimage_image_eq U]
-  have : IsDomain Γ(Y, f ''ᵁ U) := by
-    apply +allowSynthFailures IsIntegral.component_integral
-    exact ⟨⟨_, _, hU.some.prop, rfl⟩⟩
+  have : Nonempty (f ''ᵁ U) := ⟨_, _, hU.some.prop, rfl⟩
   exact (asIso <| f.app (f ''ᵁ U) :
     Γ(Y, f ''ᵁ U) ≅ _).symm.commRingCatIsoToRingEquiv.toMulEquiv.isDomain _
 
-lemma IsIntegral.of_isIso {X Y : Scheme.{u}} [h : IsIntegral X] (f : X ⟶ Y) [IsIso f] :
+lemma IsIntegral.of_isIso {X Y : Scheme.{u}} [IsIntegral X] (f : X ⟶ Y) [IsIso f] :
     IsIntegral Y := by
   suffices Nonempty Y from isIntegral_of_isOpenImmersion (inv f)
   exact Nonempty.map f inferInstance
@@ -336,10 +351,12 @@ instance {R : CommRingCat} [IsDomain R] : IrreducibleSpace (Spec R) := by
 instance {R : CommRingCat} [IsDomain R] : IsIntegral (Spec R) :=
   isIntegral_of_irreducibleSpace_of_isReduced _
 
-theorem affine_isIntegral_iff (R : CommRingCat) :
+theorem isIntegral_Spec_iff (R : CommRingCat) :
     IsIntegral (Spec R) ↔ IsDomain R :=
   ⟨fun _ => MulEquiv.isDomain Γ(Spec R, ⊤)
     (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv.toMulEquiv, fun _ => inferInstance⟩
+
+@[deprecated (since := "2026-12-14")] alias affine_isIntegral_iff := isIntegral_Spec_iff
 
 theorem isIntegral_of_isAffine_of_isDomain [IsAffine X] [Nonempty X] [IsDomain Γ(X, ⊤)] :
     IsIntegral X :=
@@ -358,14 +375,14 @@ theorem map_injective_of_isIntegral [IsIntegral X] {U V : X.Opens} (i : U ⟶ V)
   simpa using H
 
 noncomputable
-instance [IsIntegral X] : OrderTop X where
+instance [IrreducibleSpace X] : OrderTop X where
   top := genericPoint X
   le_top a := genericPoint_specializes a
 
 open IrreducibleCloseds Set in
 @[stacks 02I4]
 lemma coheight_eq_of_isOpenImmersion {U X : Scheme} {x : U} (f : U ⟶ X) [IsOpenImmersion f] :
-    Order.coheight (f.base x) = Order.coheight x := f.isOpenEmbedding.coheight_eq
+    Order.coheight (f x) = Order.coheight x := f.isOpenEmbedding.coheight_eq
 
 set_option backward.isDefEq.respectTransparency.types false in
 open Order in
@@ -406,5 +423,40 @@ lemma isField_of_isIntegral_of_subsingleton (X : Scheme.{u}) [IsIntegral X] [Sub
     IsField Γ(X, ⊤) := by
   rw [← PrimeSpectrum.t1Space_iff_isField]
   apply X.isoSpec.hom.homeomorph.t1Space
+
+lemma isIso_of_mono_of_subsingleton
+    {X Y : Scheme} (f : X ⟶ Y) [IsReduced Y] [Subsingleton Y] [Mono f] [Nonempty X] :
+    IsIso f := by
+  wlog hY : ∃ R, Y = Spec R generalizing Y
+  · have inst : Subsingleton (Spec Γ(Y, ⊤)) := Y.isoSpec.inv.injective.subsingleton
+    have := this (f ≫ Y.isoSpec.hom) ⟨_, rfl⟩
+    rwa [isIso_comp_right_iff] at this
+  obtain ⟨R, rfl⟩ := hY
+  wlog hX : ∃ S, X = Spec S generalizing X
+  · have inst := f.injective.subsingleton
+    have inst := Nonempty.map X.isoSpec.hom ‹_›
+    rw [← X.isoSpec.hom_inv_id_assoc f]
+    have := this (X.isoSpec.inv ≫ f) ⟨_, rfl⟩
+    infer_instance
+  obtain ⟨S, rfl⟩ := hX
+  obtain ⟨φ, rfl⟩ := Spec.map_surjective f
+  have : Epi φ := (op_mono_iff _).mp (Functor.mono_of_mono_map Scheme.Spec ‹Mono _›)
+  have : IrreducibleSpace (Spec R) := .mk (.map (Spec.map φ) ‹_›)
+  have := (isIntegral_Spec_iff R).mp (isIntegral_of_irreducibleSpace_of_isReduced _)
+  have : Nontrivial S := PrimeSpectrum.nonempty_iff_nontrivial.mp ‹_›
+  have := CommRingCat.isIso_of_epi_of_isField φ
+    (PrimeSpectrum.subsingleton_iff_isField_of_isReduced.mp ‹Subsingleton (Spec R)›)
+  infer_instance
+
+lemma isOpenImmersion_of_mono_of_discreteTopology
+    {X Y : Scheme} (f : X ⟶ Y) [IsReduced Y] [DiscreteTopology Y] [Mono f] :
+    IsOpenImmersion f := by
+  wlog hY : Subsingleton Y
+  · refine (IsZariskiLocalAtTarget.iff_of_iSup_eq_top @IsOpenImmersion
+      (.of_sets (fun i ↦ isOpen_discrete _) (Set.iUnion_of_singleton Y))).mpr fun i ↦ ?_
+    refine this _ (show Subsingleton ({i} : Set Y) by infer_instance)
+  cases isEmpty_or_nonempty X
+  · infer_instance
+  · have := isIso_of_mono_of_subsingleton f; infer_instance
 
 end AlgebraicGeometry

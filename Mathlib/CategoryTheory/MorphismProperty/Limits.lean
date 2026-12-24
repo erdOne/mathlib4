@@ -949,6 +949,9 @@ lemma hasOfPostcompProperty_iff_le_diagonal [P.IsStableUnderBaseChange]
     · exact P.of_isPullback (pullback_lift_diagonal_isPullback g f) (hP _ hf)
     · exact P.pullback_snd _ _ hcomp
 
+lemma diagonal_inf (P Q : MorphismProperty C) :
+    (P ⊓ Q).diagonal = P.diagonal ⊓ Q.diagonal := rfl
+
 end Diagonal
 
 section Universally

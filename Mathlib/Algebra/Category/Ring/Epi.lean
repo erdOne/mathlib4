@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Epi
 public import Mathlib.Algebra.Category.Ring.Basic
 
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
+import Mathlib.RingTheory.SimpleModule.Basic
 
 set_option doc.verso true
 set_option doc.verso.suggestions false
@@ -54,3 +55,20 @@ lemma RingHom.surjective_iff_epi_and_finite {R S : CommRingCat} {f : R ⟶ S} :
     Function.Surjective f ↔ Epi f ∧ RingHom.Finite f.hom where
   mp h := ⟨ConcreteCategory.epi_of_surjective f h, .of_surjective f.hom h⟩
   mpr := fun ⟨_, h⟩ ↦ surjective_of_epi_of_finite f h
+
+lemma CommRingCat.isIso_of_epi_of_isField
+    {R S : CommRingCat} (f : R ⟶ S) [Epi f] (hR : IsField R) [Nontrivial S] : IsIso f := by
+  let := hR.toField
+  let := f.hom.toAlgebra
+  have H : CommRingCat.ofHom (algebraMap S (TensorProduct R S S)) =
+      CommRingCat.ofHom Algebra.TensorProduct.includeRight.toRingHom := by
+    rw [← cancel_epi f]
+    ext x
+    simp [← RingHom.algebraMap_toAlgebra f.hom]
+  suffices Function.Surjective f by
+    exact (ConcreteCategory.isIso_iff_bijective _).mpr ⟨f.hom.injective, this⟩
+  intro a
+  obtain ⟨l, hl⟩ := IsSemisimpleModule.extension_property
+    (Algebra.linearMap R S) f.hom.injective .id
+  have := congr(TensorProduct.lift ((LinearMap.lsmul R S).comp l) ($H a))
+  exact ⟨l a, by simpa [show l 1 = 1 by simpa using congr($hl 1), Algebra.smul_def] using! this⟩

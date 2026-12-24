@@ -41,7 +41,7 @@ The converse holds by `inferInstance`.
 theorem IsOpenImmersion.of_flat_of_mono {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f]
     [LocallyOfFinitePresentation f] [Mono f] : IsOpenImmersion f := by
   wlog hf : Surjective f
-  · let U : Y.Opens := ⟨Set.range f.base, f.isOpenMap.isOpen_range⟩
+  · let U : Y.Opens := ⟨Set.range f, f.isOpenMap.isOpen_range⟩
     -- needed to prevent `wlog` to go in a typeclass loop
     have hU : IsOpenImmersion U.ι := U.instIsOpenImmersionι
     let f' := hU.lift U.ι f (by simp [U])
@@ -55,9 +55,9 @@ theorem IsOpenImmersion.of_flat_of_mono {X Y : Scheme.{u}} (f : X ⟶ Y) [Flat f
     have := this f' ⟨fun ⟨x, ⟨y, hy⟩⟩ ↦
       ⟨y, by apply U.ι.injective; simp [← Scheme.Hom.comp_apply, f', hy]⟩⟩
     infer_instance
-  have hhomeo : IsHomeomorph f.base := ⟨f.continuous, f.isOpenMap, f.injective, f.surjective⟩
+  have hhomeo : IsHomeomorph f := ⟨f.continuous, f.isOpenMap, f.injective, f.surjective⟩
   have : QuasiCompact f := ⟨fun U hU hc ↦ hhomeo.homeomorph.isCompact_preimage.mpr hc⟩
   have := Flat.isIso_of_surjective_of_mono f
-  exact .of_isIso f
+  infer_instance
 
 end AlgebraicGeometry

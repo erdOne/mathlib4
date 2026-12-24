@@ -85,7 +85,7 @@ lemma Scheme.nonempty_of_isLimit [IsCofilteredOrEmpty I]
     have : Nonempty c'.cone.pt := by
       apply +allowSynthFailures PrimeSpectrum.instNonemptyOfNontrivial
       have (i' : _) : Nontrivial ((F ⋙ Scheme.Γ.rightOp).leftOp.obj i') := by
-        apply +allowSynthFailures Scheme.component_nontrivial
+        apply +allowSynthFailures Scheme.nontrivial_obj
         simp
       exact CommRingCat.FilteredColimits.nontrivial
         (isColimitCoconeLeftOpOfCone _ (limit.isLimit (F ⋙ Scheme.Γ.rightOp)))
@@ -182,7 +182,7 @@ lemma exists_map_eq_top
   by_contra! H
   obtain ⟨s, hs⟩ := exists_mem_of_isClosed_of_nonempty' D c hc (fun j f ↦ (D.map f ⁻¹ᵁ U)ᶜ)
     (fun j f ↦ (D.map f ⁻¹ᵁ U).is_open'.isClosed_compl) (fun j f ↦ by
-      simp only [TopologicalSpace.Opens.map_coe, Set.nonempty_compl, ne_eq]
+      simp only [Set.nonempty_compl, ne_eq]
       exact SetLike.coe_injective.ne (H j f))
     (fun j f ↦ (D.map f ⁻¹ᵁ U).is_open'.isClosed_compl.isCompact)
     (fun j k fkj fji x (hx : _ ∉ U) ↦ by rwa [Functor.map_comp] at hx)
@@ -241,7 +241,7 @@ instance [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)] {i : I}
   convert!
     ((hV.image_of_isOpenImmersion (D.map k.hom ⁻¹ᵁ U).ι).preimage
           (D.map f.left)).preimage_of_isOpenImmersion
-      (D.map j.hom ⁻¹ᵁ U).ι ?_
+      (D.map j.hom ⁻¹ᵁ U).ι ?_ using 1
   · ext x
     change _ ∈ V ↔ _
     refine ⟨fun h ↦ ⟨⟨(D.map f.left).base x.val, ?_⟩, ?_, rfl⟩, ?_⟩
@@ -307,8 +307,7 @@ lemma isBasis_preimage_isAffineOpen [IsCofiltered I] [∀ {i j} (f : i ⟶ j), I
       { (c.π.app i ⁻¹ᵁ V : c.pt.Opens) | (i : I) (V : (D.obj i).Opens) (_ : IsAffineOpen V) } := by
   refine TopologicalSpace.Opens.isBasis_iff_nbhd.mpr fun {U x} hxU ↦ ?_
   obtain ⟨i⟩ := IsCofiltered.nonempty (C := I)
-  obtain ⟨_, ⟨V, hV : IsAffineOpen V, rfl⟩, hxV, -⟩ :=
-    (D.obj i).isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (c.π.app i x)) isOpen_univ
+  obtain ⟨V, hV, hxV⟩ := (D.obj i).exists_isAffineOpen_and_mem (c.π.app i x)
   have (j : _) : IsAffine ((opensDiagram D i V).op.obj j).unop := hV.preimage _
   have (j : _) : IsAffine ((opensDiagram D i V).obj j) := hV.preimage _
   obtain ⟨r, hrU, hxr⟩ := IsAffineOpen.exists_basicOpen_le
@@ -321,7 +320,7 @@ lemma isBasis_preimage_isAffineOpen [IsCofiltered I] [∀ {i j} (f : i ⟶ j), I
     convert!
       show r = ((topIso _).inv ≫ ((opensCone D c i V).π.app j).appTop ≫ (topIso _).hom) s from
         (c.π.app i ⁻¹ᵁ V).topIso.commRingCatIsoToRingEquiv.symm_apply_eq.mp hs.symm using 3
-    simp [Scheme.Hom.app_eq_appLE, Scheme.Hom.resLE_appLE]
+    simp [Scheme.Hom.appTop_eq_appLE, Scheme.Hom.resLE_appLE]
   refine ⟨_, ⟨j.left, _, (hV.preimage _).basicOpen s, rfl⟩, ?_⟩
   simp only [Functor.const_obj_obj, Scheme.preimage_basicOpen] at this ⊢
   rw [← c.pt.basicOpen_res_eq _ (eqToHom h.symm).op, ← CommRingCat.comp_apply,
@@ -344,7 +343,7 @@ lemma exists_preimage_eq
     fun b ↦ (@fj (i b) (by simpa using ⟨b.val, b.property, rfl⟩)).some
   refine ⟨j, ⨆ (k : s), D.map (fj _) ⁻¹ᵁ V k, ?_, ?_⟩
   · simp only [TopologicalSpace.Opens.iSup_mk, TopologicalSpace.Opens.carrier_eq_coe,
-      TopologicalSpace.Opens.map_coe, TopologicalSpace.Opens.coe_mk]
+      TopologicalSpace.Opens.coe_mk]
     exact isCompact_iUnion fun i ↦ ((hV i).preimage _).isCompact
   · simp [-TopologicalSpace.Opens.iSup_mk, Scheme.Hom.preimage_iSup,
       ← Scheme.Hom.comp_preimage, c.w, hVi, sSup_eq_iSup']
@@ -501,7 +500,7 @@ lemma exists_index : ∃ (i' : I) (hii' : i' ⟶ A.i),
   use (A.c.π.app A.i ≫ A.a) s
   have H : A.c.π.app A.i ≫ A.a ≫ pullback.diagonal f =
       A.c.π.app A.i ≫ pullback.lift A.a A.b (A.ha.symm.trans A.hb) := by ext <;> simp [hab]
-  simp [← Scheme.Hom.comp_apply, -Scheme.Hom.comp_base, H]
+  simp [← Scheme.Hom.comp_apply, -Scheme.Hom.coe_comp, H]
 
 /-- (Implementation)
 The index `i'` such that `a` and `b` restricted onto `i'` maps into the diagonal components.
@@ -731,13 +730,12 @@ lemma exists_appTop_map_eq_zero_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom
   classical
   have (x : D.obj i) : ∃ (U : (D.obj i).Opens) (hU : IsAffineOpen U)
       (hU : x ∈ U) (j : I) (f : j ⟶ i), (D.map f).app U (s |_ U) = 0 := by
-    obtain ⟨_, ⟨U, hU : IsAffineOpen U, rfl⟩, hxU, -⟩ :=
-      (D.obj i).isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+    obtain ⟨U, hU, hxU⟩ := (D.obj i).exists_isAffineOpen_and_mem x
     have (j : Over i) : IsAffine ((opensDiagram D i U).obj j) := hU.preimage (D.map _)
     obtain ⟨j, f, hj⟩ := exists_appTop_map_eq_zero_of_isAffine_of_isLimit _ _
       (isLimitOpensCone D c hc i U) (.mk (𝟙 i)) (((opensDiagramι D i U).app _).appTop s) (by
         convert congr((c.pt.presheaf.map (homOfLE le_top).op).hom $hs)
-        · simp [Scheme.Hom.app_eq_appLE, Scheme.Hom.resLE_appLE, ← ConcreteCategory.comp_apply]; rfl
+        · simp [Scheme.Hom.appTop_eq_appLE, Scheme.Hom.resLE_appLE, ← comp_apply]; rfl
         · simp)
     refine ⟨U, hU, hxU, j.left, j.hom, ?_⟩
     have hf : f.left = j.hom := by simpa using Over.w f
@@ -746,7 +744,7 @@ lemma exists_appTop_map_eq_zero_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom
     convert congr(t' $hj)
     · dsimp [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict]
       simp only [Scheme.Hom.app_eq_appLE, ← ConcreteCategory.comp_apply, hf, Scheme.Hom.map_appLE,
-        TopologicalSpace.Opens.map_top, Scheme.Hom.resLE_appLE]
+        Scheme.Hom.resLE_appLE, Scheme.Hom.appTop_eq_appLE]
       simp [t']
     · simp
   choose U hU hxU j f H using this
@@ -769,7 +767,7 @@ lemma exists_appTop_map_eq_zero_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom
   convert congr((D.map (fk _)).appLE _ _ h₂ $(H l))
   · dsimp [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict]
     simp [Scheme.Hom.app_eq_appLE, ← ConcreteCategory.comp_apply, -CommRingCat.hom_comp,
-      Scheme.Hom.appLE_comp_appLE, ← Functor.map_comp, h₁]
+      Scheme.Hom.appLE_comp_appLE, ← Functor.map_comp, h₁, Scheme.Hom.appTop_eq_appLE]
   · simp
 
 set_option backward.defeqAttrib.useBackward true in
@@ -790,7 +788,7 @@ lemma exists_app_map_eq_zero_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D
       dsimp [Scheme.Opens.toScheme_presheaf_obj]
       rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply]
       congr! 2
-      simp [Scheme.Hom.app_eq_appLE, Scheme.Hom.resLE_appLE])
+      simp [Scheme.Hom.appTop_eq_appLE, Scheme.Hom.app_eq_appLE, Scheme.Hom.resLE_appLE])
   dsimp at hf
   refine ⟨j.left, f.left, ?_⟩
   have hf' : f.left = j.hom := by simpa using Over.w f
@@ -800,7 +798,7 @@ lemma exists_app_map_eq_zero_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D
   · dsimp [Scheme.Opens.toScheme_presheaf_obj]
     rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply]
     congr! 2
-    simp [Scheme.Hom.app_eq_appLE, Scheme.Hom.resLE_appLE]
+    simp [Scheme.Hom.app_eq_appLE, Scheme.Hom.appTop_eq_appLE, Scheme.Hom.resLE_appLE]
   · simp
 
 include hc in
@@ -809,7 +807,7 @@ lemma exists_app_map_eq_map_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.
     (hs : (c.π.app i).app U s = (c.π.app i).app U t) :
     ∃ (j : I) (f : j ⟶ i), (D.map f).app U s = (D.map f).app U t := by
   simpa [sub_eq_zero] using exists_app_map_eq_zero_of_isLimit _ _ hc hU (s - t)
-    (by simpa +instances [map_sub, sub_eq_zero])
+    (by simpa +instances [map_sub, sub_eq_zero] using hs)
 
 include hc in
 lemma exists_appTop_π_eq_of_isAffine_of_isLimit
@@ -829,9 +827,7 @@ lemma exists_appTop_π_eq_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.ma
   have (x : c.pt) : ∃ (i : I) (U : (D.obj i).Opens) (hU : IsAffineOpen U)
       (hU : (c.π.app i).base x ∈ U) (t : Γ(D.obj i, U)), (c.π.app i).app U t = s |_ _ := by
     have i := IsCofiltered.nonempty (C := I).some
-    obtain ⟨_, ⟨U, hU : IsAffineOpen U, rfl⟩, hxU, -⟩ :=
-      (D.obj i).isBasis_affineOpens.exists_subset_of_mem_open
-        (Set.mem_univ ((c.π.app i).base x)) isOpen_univ
+    obtain ⟨U, hU, hxU⟩ := (D.obj i).exists_isAffineOpen_and_mem (c.π.app i x)
     have (j : Over i) : IsAffine ((opensDiagram D i U).obj j) := hU.preimage (D.map _)
     obtain ⟨j, t, hj⟩ := exists_appTop_π_eq_of_isAffine_of_isLimit _ _
       (isLimitOpensCone D c hc i U) (s |_ _)
@@ -843,7 +839,7 @@ lemma exists_appTop_π_eq_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.ma
       convert! congr(c.pt.presheaf.map (homOfLE H).op $hj)
       · convert! ConcreteCategory.comp_apply _ _ _
         congr
-        simp [Scheme.Hom.app_eq_appLE, Scheme.Hom.resLE_appLE]
+        simp [Scheme.Hom.app_eq_appLE, Scheme.Hom.appTop_eq_appLE, Scheme.Hom.resLE_appLE]
       · dsimp [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict]
         change _ = (c.pt.presheaf.map (homOfLE _).op ≫ c.pt.presheaf.map (homOfLE _).op) s
         rw [← Functor.map_comp]
@@ -872,8 +868,7 @@ lemma exists_appTop_π_eq_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.ma
         D.map fkj ⁻¹ᵁ ((D.map fjx ⁻¹ᵁ U x ⊓ D.map fjy ⁻¹ᵁ U y)) := by simp; rfl
     apply_fun (D.obj k).presheaf.map (homOfLE H).op at hk
     dsimp [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict] at hk ⊢
-    simpa [sub_eq_zero, ← ConcreteCategory.comp_apply, -Scheme.Hom.comp_appLE,
-      Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_comp_appLE] using hk
+    simpa [sub_eq_zero, ← ConcreteCategory.comp_apply] using hk
   choose j fjx fjy hj using this
   obtain ⟨σ, hσ⟩ := CompactSpace.elim_nhds_subcover (fun x ↦ ((c.π.app (i x)) ⁻¹ᵁ U x).carrier)
     (fun x ↦ ((c.π.app (i x)) ⁻¹ᵁ U x).is_open'.mem_nhds (by exact hxU x))
@@ -894,7 +889,7 @@ lemma exists_appTop_π_eq_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.ma
   obtain ⟨k', fk'k, hk'⟩ := exists_map_eq_top D c hc
     (⨆ (x : _) (hx : x ∈ σ), D.map (fk (hiS hx)) ⁻¹ᵁ U x) (by
     apply SetLike.coe_injective
-    simpa [← Set.preimage_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base])
+    simpa [← Set.preimage_comp, ← Scheme.Hom.coe_comp])
   have := ((Presheaf.isSheaf_iff_isSheaf_forget _ _ (forget _)).mp (D.obj k').IsSheaf).isSheafFor
     (.ofArrows (fun x : σ ↦ D.map (fk'k ≫ fk (hiS x.property)) ⁻¹ᵁ U x.val) fun x ↦ homOfLE le_top)
     (fun x _ ↦ by
@@ -917,13 +912,11 @@ lemma exists_appTop_π_eq_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.ma
     · dsimp [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict]
       simp only [← ConcreteCategory.comp_apply]
       congr 2
-      simp [Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_comp_appLE,
-        -Scheme.Hom.comp_appLE, ← Functor.map_comp, hk₁]
+      simp [← Functor.map_comp, hk₁]
     · dsimp [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict]
       simp only [← ConcreteCategory.comp_apply]
       congr 2
-      simp [Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_comp_appLE,
-        -Scheme.Hom.comp_appLE, ← Functor.map_comp, hk₂]
+      simp [← Functor.map_comp, hk₂]
   refine ⟨k', t₀, TopCat.Presheaf.section_ext c.pt.sheaf _ _ _ fun y hy ↦ c.pt.presheaf.germ_ext
     (c.π.app _ ⁻¹ᵁ U (σi y)) (hσi y) (homOfLE le_top) (homOfLE le_top) ?_⟩
   have H : c.π.app (i (σi y)) ⁻¹ᵁ U (σi y) ≤
@@ -931,15 +924,11 @@ lemma exists_appTop_π_eq_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.ma
     rw [← Scheme.Hom.comp_preimage, Cone.w]
   convert congr(c.pt.presheaf.map (homOfLE H).op ((c.π.app k').app _ $(ht₀ ⟨_, hσiσ y⟩))).symm
   · refine (ht (σi y)).symm.trans ?_
-    dsimp [Scheme.Opens.toScheme_presheaf_obj]
+    dsimp
     rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply]
     congr 2
-    simp [Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_comp_appLE, -Scheme.Hom.comp_appLE]
-  · dsimp [Scheme.Opens.toScheme_presheaf_obj]
-    rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-      ← ConcreteCategory.comp_apply]
-    congr 2
-    simp [Scheme.Hom.app_eq_appLE]
+    simp
+  · simp [Scheme.Hom.appTop_eq_appLE, ← ConcreteCategory.comp_apply]
 
 include hc in
 lemma nonempty_isColimit_Γ_mapCocone [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)]
@@ -974,8 +963,7 @@ lemma Scheme.exists_isQuasiAffine_of_isLimit [IsCofiltered I]
   have (x : c.pt) : ∃ (i : I) (f : Γ(D.obj i, ⊤)),
       IsAffineOpen (Scheme.basicOpen _ f) ∧ c.π.app i x ∈ (Scheme.basicOpen _ f) := by
     obtain ⟨i⟩ := IsCofiltered.nonempty (C := I)
-    obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ := (D.obj i).isBasis_affineOpens.exists_subset_of_mem_open
-      (Set.mem_univ (c.π.app i x)) isOpen_univ
+    obtain ⟨U, hU, hxU⟩ := (D.obj i).exists_isAffineOpen_and_mem (c.π.app i x)
     obtain ⟨_, ⟨_, ⟨r, hr, rfl⟩, rfl⟩, hxr, hrU⟩ :=
       (IsQuasiAffine.isBasis_basicOpen c.pt).exists_subset_of_mem_open hxU (c.π.app i ⁻¹ᵁ U).isOpen
     obtain ⟨j, r, rfl⟩ := exists_appTop_π_eq_of_isLimit D c hc r
@@ -1115,8 +1103,8 @@ lemma Scheme.OpenCover.exists_of_isCofiltered_of_finite [IsCofiltered I]
       IsAffineOpen.range_fromSpec, SetLike.mem_coe]
     exact ⟨fun x ↦ hV.exists_mem x, inferInstance⟩
   · intro k
-    exact IsOpenImmersion.lift (V k).ι (𝒰.f _ ≫ c.π.app i) (by simp [hV'', Set.range_comp]) ≫
-      (hV' k).left.isoSpec.hom
+    exact IsOpenImmersion.lift (V k).ι (𝒰.f _ ≫ c.π.app i)
+      (by simp [hV'', Set.range_comp, Scheme.Hom.coe_comp]) ≫ (hV' k).left.isoSpec.hom
   · intro k
     dsimp
     refine ⟨⟨?_⟩, ⟨PullbackCone.IsLimit.mk _ ?_ ?_ ?_ ?_⟩⟩
@@ -1214,9 +1202,9 @@ lemma Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation
     ∃ (i : I) (g : D.obj i ⟶ X), c.π.app i ≫ g = a ∧ g ≫ f = t.app i := by
   -- The open cover of `c := lim Dᵢ` indexed by triplets of affine opens `(U, V, W)` with
   -- `U ⊆ c`, `V ⊆ X`, `W ⊆ S` such that `U` maps to `V` maps to `W`.
-  have 𝒰 := (c.pt.isBasis_affineOpens).isOpenCover_mem_and_le
-    (((X.isBasis_affineOpens).isOpenCover_mem_and_le
-    ((S.isBasis_affineOpens).isOpenCover.comap f.base.hom)).comap a.base.hom)
+  have 𝒰 := (c.pt.isBasis_isAffineOpen).isOpenCover_mem_and_le
+    (((X.isBasis_isAffineOpen).isOpenCover_mem_and_le
+    ((S.isBasis_isAffineOpen).isOpenCover.comap f.base.hom)).comap a.base.hom)
   -- By qcqs, this cover descends to some finite affine open cover `𝒱` of `Dᵢ`.
   obtain ⟨i, s, 𝒱, h𝒱, h𝒱𝒰⟩ :=
     Scheme.exists_isOpenCover_and_isAffine D c hc _ 𝒰 fun U ↦ U.property.1
@@ -1248,6 +1236,7 @@ lemma Scheme.exists_π_app_comp_eq_of_locallyOfFinitePresentation
           Functor.const_obj_map, Category.comp_id, le_refl]
       naturality {k₁ k₂} f₁₂ := by simp [Hom.resLE_comp_resLE] }
     have (j : s) : IsAffine j.val.val.2.val.1 := j.val.val.2.prop.1
+    have (j : s) : IsAffine j.val.val.2.val.2 := j.val.val.2.val.2.prop
     choose k ak hk hk' using fun j ↦ exists_π_app_comp_eq_of_locallyOfFinitePresentation_of_isAffine
       _ (t𝒱 j) (f.resLE _ _ j.val.val.2.prop.2) _ (isLimitOpensCone D c hc i' (𝒱' j))
       (a.resLE _ _ ((h𝒱'𝒰 _).trans_le j.val.prop.2)) (by

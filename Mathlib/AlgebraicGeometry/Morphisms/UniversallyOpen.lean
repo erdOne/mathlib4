@@ -133,11 +133,11 @@ lemma Flat.generalizingMap [Flat f] : GeneralizingMap f := by
     (topologically GeneralizingMap)
   change topologically GeneralizingMap f
   rw [HasRingHomProperty.iff_appLE (P := topologically GeneralizingMap)]
-  intro U V e
+  intro U hU V hV e
   algebraize [(f.appLE U V e).hom]
   apply Algebra.HasGoingDown.iff_generalizingMap_primeSpectrumComap.mp
   convert Algebra.HasGoingDown.of_flat
-  exact HasRingHomProperty.appLE @Flat f ‹_› U V e
+  exact HasRingHomProperty.appLE @Flat f ‹_› hU hV e
 
 /-- A flat morphism, locally of finite presentation is universally open. -/
 @[stacks 01UA]

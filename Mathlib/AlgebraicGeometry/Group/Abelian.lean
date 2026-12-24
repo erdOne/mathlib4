@@ -81,17 +81,17 @@ theorem isCommMonObj_of_isProper_of_isIntegral_tensorObj_of_isAlgClosed [IsAlgCl
   -- `1 ∈ U ⊆ G` such that `γ ∣_ U` factors through a finite scheme over `U`.
   obtain ⟨U, hηU, H⟩ := exists_finite_imageι_comp_morphismRestrict_of_finite_image_preimage
     γ.left (fst G G).left (η[G].left point) (by
-      dsimp [-Scheme.Hom.comp_base, γ]
+      dsimp [-Scheme.Hom.coe_comp, γ]
       simp only [pullback.lift_fst]
       exact (Set.finite_singleton _).subset H)
   have H (x : U) : ((pullback.fst G.hom G.hom) ⁻¹' {x.val} ∩ Set.range ⇑γ.left).Finite := by
     refine ((((γ.left.imageι ≫ (fst G G).left) ∣_ U).finite_preimage_singleton x).image
       (Scheme.Opens.ι _ ≫ γ.left.imageι)).subset ?_
     have : U.ι ⁻¹' {x.val} = {x} := by ext; simp
-    rw [← this, ← Set.preimage_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base,
-      morphismRestrict_ι, ← Category.assoc, Scheme.Hom.comp_base (_ ≫ _) (fst G G).left,
-      TopCat.coe_comp, Set.preimage_comp, Set.image_preimage_eq_inter_range]
-    simp only [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, Scheme.Opens.range_ι]
+    rw [← this, ← Set.preimage_comp, ← Scheme.Hom.coe_comp,
+      morphismRestrict_ι, ← Category.assoc, Scheme.Hom.coe_comp (_ ≫ _) (fst G G).left,
+      Set.preimage_comp, Set.image_preimage_eq_inter_range]
+    simp only [Scheme.Hom.coe_comp, Set.range_comp, Scheme.Opens.range_ι]
     dsimp
     rw [Set.image_preimage_eq_inter_range, Scheme.IdealSheafData.range_subschemeι,
       Scheme.Hom.support_ker, ← Set.inter_assoc, ← Set.preimage_inter,
@@ -118,15 +118,15 @@ theorem isCommMonObj_of_isProper_of_isIntegral_tensorObj_of_isAlgClosed [IsAlgCl
           ((IrreducibleSpace.isIrreducible_univ _).image α.left
               α.left.continuous.continuousOn).isPreirreducible
         rw [Over.tensorHom_left]
-        simp [Set.range_comp, Scheme.Pullback.range_map, x]
+        simp [Scheme.Hom.coe_comp, Set.range_comp, Scheme.Pullback.range_map, x]
       · exact ⟨y, subset_closure (by simp), rfl⟩
       · refine ⟨xe, subset_closure ?_, ?_⟩
-        · simp [xe, ← Scheme.Hom.comp_apply, -Scheme.Hom.comp_base]
+        · simp [xe, ← Scheme.Hom.comp_apply, -Scheme.Hom.coe_comp]
         · simp only [xe, γ, ← Scheme.Hom.comp_apply, ← Over.comp_left]
-          congr 6; ext <;> simp
+          congr 1; ext <;> simp
     convert congr((snd G G).left $this) using 1
     · simp [γ, ← Scheme.Hom.comp_apply]
-    · simp [xe, ← Scheme.Hom.comp_apply, -Scheme.Hom.comp_base]
+    · simp [xe, ← Scheme.Hom.comp_apply, -Scheme.Hom.coe_comp]
   · simp
 
 /-- A proper geometrically integral group scheme over a field is commutative. -/

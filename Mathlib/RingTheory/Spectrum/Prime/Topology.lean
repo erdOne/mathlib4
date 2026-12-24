@@ -602,6 +602,11 @@ lemma iSup_basicOpen_eq_top_iff {ι : Type*} {f : ι → R} :
   rw [← PrimeSpectrum.zeroLocus_empty_iff_eq_top, compl_involutive.eq_iff]
   simp only [Set.iUnion_singleton_eq_range, Set.compl_univ, PrimeSpectrum.zeroLocus_span]
 
+open TopologicalSpace in
+lemma isOpenCover_basicOpen_iff {ι : Type*} {f : ι → R} :
+    IsOpenCover (basicOpen <| f ·) ↔ Ideal.span (Set.range f) = ⊤ :=
+  iSup_basicOpen_eq_top_iff
+
 lemma iSup_basicOpen_eq_top_iff' {s : Set R} :
     (⨆ i ∈ s, PrimeSpectrum.basicOpen i) = ⊤ ↔ Ideal.span s = ⊤ := by
   conv_rhs => rw [← Subtype.range_val (s := s), ← iSup_basicOpen_eq_top_iff]

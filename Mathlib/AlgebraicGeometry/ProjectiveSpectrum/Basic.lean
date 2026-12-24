@@ -143,10 +143,12 @@ def basicOpenToSpec : (basicOpen 𝒜 f).toScheme ⟶ Spec ↧(Away 𝒜 f) :=
   (basicOpen 𝒜 f).toSpecΓ ≫ Spec.map (awayToSection 𝒜 f)
 
 set_option backward.isDefEq.respectTransparency.types false in
-lemma basicOpenToSpec_app_top :
-    (basicOpenToSpec 𝒜 f).app ⊤ = (Scheme.ΓSpecIso _).hom ≫ awayToSection 𝒜 f ≫
+lemma basicOpenToSpec_appTop :
+    (basicOpenToSpec 𝒜 f).appTop = (Scheme.ΓSpecIso _).hom ≫ awayToSection 𝒜 f ≫
       (basicOpen 𝒜 f).topIso.inv := by
   simp [basicOpenToSpec, Scheme.Opens.toSpecΓ_appTop]
+
+@[deprecated (since := "2026-12-15")] alias basicOpenToSpec_app_top := basicOpenToSpec_appTop
 
 /-- The structure map `Proj A ⟶ Spec A₀`. -/
 noncomputable
@@ -177,7 +179,7 @@ when `f` is homogeneous of positive degree. -/
 noncomputable
 def basicOpenIsoAway : ↧(Away 𝒜 f) ≅ Γ(Proj 𝒜, basicOpen 𝒜 f) :=
   have : IsIso (awayToSection 𝒜 f) := by
-    have := basicOpenToSpec_app_top 𝒜 f
+    have := basicOpenToSpec_appTop 𝒜 f
     rw [← Iso.inv_comp_eq, Iso.eq_comp_inv] at this
     rw [← this, ← basicOpenIsoSpec_hom 𝒜 f f_deg hm]
     infer_instance
@@ -259,7 +261,8 @@ def pullbackAwayιIso :
     Limits.pullback (awayι 𝒜 f f_deg hm) (awayι 𝒜 g g_deg hm') ≅ Spec ↧(Away 𝒜 x) :=
     IsOpenImmersion.isoOfRangeEq (Limits.pullback.fst _ _ ≫ awayι 𝒜 f f_deg hm)
       (awayι 𝒜 x (hx ▸ SetLike.mul_mem_graded f_deg g_deg) (hm.trans_le (m.le_add_right m'))) <| by
-  rw [IsOpenImmersion.range_pullback_to_base_of_left]
+  ext1
+  simp only [Scheme.Hom.coe_opensRange, IsOpenImmersion.range_pullback_to_base_of_left]
   change ((awayι 𝒜 f _ _).opensRange ⊓ (awayι 𝒜 g _ _).opensRange).carrier =
     (awayι 𝒜 _ _ _).opensRange.carrier
   rw [opensRange_awayι, opensRange_awayι, opensRange_awayι, ← basicOpen_mul, hx]
@@ -307,8 +310,7 @@ lemma awayι_preimage_basicOpen :
   ext1
   trans Set.range (Spec.map (CommRingCat.ofHom (awayMap 𝒜 g_deg rfl)))
   · rw [← pullbackAwayιIso_inv_fst 𝒜 f_deg hm g_deg hm' rfl]
-    simp only [TopologicalSpace.Opens.map_coe, Scheme.Hom.comp_base,
-      TopCat.hom_comp, ContinuousMap.coe_comp, Set.range_comp]
+    simp only [Scheme.Hom.coe_preimage, Scheme.Hom.coe_comp, Set.range_comp]
     rw [Set.range_eq_univ.mpr (by exact
       (pullbackAwayιIso 𝒜 f_deg hm g_deg hm' rfl).inv.homeomorph.surjective),
       ← opensRange_awayι _ _ g_deg hm']
@@ -464,34 +466,25 @@ lemma fromOfGlobalSections_preimage_basicOpen {r : A} {n : ℕ} (hn : 0 < n) (hr
   apply le_antisymm
   · intro x hx
     obtain ⟨i, x, rfl⟩ := (openCoverOfMapIrrelevantEqTop 𝒜 f hf).exists_eq x
-    rw [← SetLike.mem_coe] at hx -- TODO : mem version of TopologicalSpace.Opens.map_coe
-    simp only [TopologicalSpace.Opens.map_coe, Set.mem_preimage, SetLike.mem_coe,
-      ← Scheme.Hom.comp_apply, fromOfGlobalSections, Scheme.Cover.ι_glueMorphisms] at hx
-    simp only [openCoverOfMapIrrelevantEqTop,
-      toBasicOpenOfGlobalSections, Scheme.isoOfEq_inv, Category.assoc, basicOpenIsoSpec_inv_ι] at hx
-    simp only [Scheme.Hom.comp_base, Scheme.homOfLE_base, TopCat.hom_comp, ContinuousMap.comp_assoc,
-      ContinuousMap.comp_apply, morphismRestrict_base, TopologicalSpace.Opens.carrier_eq_coe] at hx
-    rw [← SetLike.mem_coe, ← Set.mem_preimage, ← TopologicalSpace.Opens.map_coe,
-      Proj.awayι_preimage_basicOpen (𝒜 := 𝒜) i.2.2.2 i.2.2.1 hr hn,
-      ← Set.mem_preimage, ← TopologicalSpace.Opens.map_coe, ← Function.Injective.mem_set_image
-      (Spec.map (CommRingCat.ofHom (algebraMap Γ(X, ⊤) _))).isOpenEmbedding.injective,
-      ← Scheme.Hom.comp_apply, basicOpenIsoSpecAway, IsOpenImmersion.isoOfRangeEq_hom_fac] at hx
-    rw [← SetLike.mem_coe, ← Scheme.toSpecΓ_preimage_basicOpen, TopologicalSpace.Opens.map_coe,
-        Set.mem_preimage]
-    refine Set.mem_of_subset_of_mem (Set.image_subset_iff.mpr ?_) hx
-    change PrimeSpectrum.basicOpen _ ≤ PrimeSpectrum.basicOpen _
-    simp only [CommRingCat.ofHom_comp, CommRingCat.hom_comp, CommRingCat.hom_ofHom,
-      RingHom.coe_comp, Function.comp_apply, HomogeneousLocalization.algebraMap_apply,
-      HomogeneousLocalization.Away.val_mk, Localization.mk_eq_mk', IsLocalization.map_mk', map_pow,
-      PrimeSpectrum.basicOpen_le_basicOpen_iff, IsLocalization.mk'_mem_iff]
-    exact Ideal.pow_mem_of_mem _ (Ideal.le_radical (Ideal.mem_span_singleton_self _)) _ i.2.2.1
+    simp only [fromOfGlobalSections, openCoverOfMapIrrelevantEqTop, toBasicOpenOfGlobalSections,
+      Scheme.isoOfEq_inv, Category.assoc, basicOpenIsoSpec_inv_ι, Scheme.Hom.mem_preimage,
+      ← Scheme.Hom.comp_apply, Scheme.Cover.ι_glueMorphisms] at hx
+    simp only [Scheme.Hom.comp_apply, ← Scheme.Hom.mem_preimage] at hx
+    rw [Proj.awayι_preimage_basicOpen (𝒜 := 𝒜) i.2.2.2 i.2.2.1 hr hn] at hx
+    have : ∀ n, X.toSpecΓ x.val ∈ PrimeSpectrum.basicOpen (f (i.2.1 ^ n * r ^ i.fst)) := by
+      simpa [Localization.mk_eq_mk', IsLocalization.map_mk', IsLocalization.mk'_mem_iff, ← map_pow,
+        Ideal.IsPrime.pow_mem_iff_mem _ _ i.2.2.1, basicOpenIsoSpecAway_hom_apply,
+        IsLocalization.algebraMap_mem_map_algebraMap_iff (.powers (f i.2.1)),
+        Submonoid.mem_powers_iff] using! (PrimeSpectrum.comap_basicOpen _ _).le hx
+    replace this : x.val ∈ X.toSpecΓ ⁻¹ᵁ PrimeSpectrum.basicOpen (f r) := by
+      simpa [PrimeSpectrum.basicOpen_pow _ _ i.2.2.1] using this 0
+    rwa [Scheme.toSpecΓ_preimage_basicOpen] at this
   · intro x hx
     let I : (openCoverOfMapIrrelevantEqTop 𝒜 f hf).I₀ := ⟨n, r, hn, hr⟩
     obtain ⟨x, rfl⟩ : x ∈ ((openCoverOfMapIrrelevantEqTop 𝒜 f hf).f I).opensRange := by
       simpa [openCoverOfMapIrrelevantEqTop] using hx
-    rw [← SetLike.mem_coe] -- TODO : mem version of TopologicalSpace.Opens.map_coe
-    simp only [TopologicalSpace.Opens.map_coe, Set.mem_preimage,
-      ← Scheme.Hom.comp_apply, fromOfGlobalSections]
+    simp only [fromOfGlobalSections, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply,
+      Scheme.Cover.ι_glueMorphisms]
     simp
 
 set_option backward.isDefEq.respectTransparency.types false in

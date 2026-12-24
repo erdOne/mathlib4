@@ -56,6 +56,7 @@ def AffineScheme :=
 deriving Category
 
 /-- A Scheme is affine if the canonical map `X ⟶ Spec Γ(X)` is an isomorphism. -/
+@[mk_iff]
 class IsAffine (X : Scheme) : Prop where
   affine : IsIso X.toSpecΓ
 
@@ -70,12 +71,12 @@ def Scheme.isoSpec (X : Scheme) [IsAffine X] : X ≅ Spec Γ(X, ⊤) :=
 
 @[reassoc]
 theorem Scheme.isoSpec_hom_naturality {X Y : Scheme} [IsAffine X] [IsAffine Y] (f : X ⟶ Y) :
-    X.isoSpec.hom ≫ Spec.map (f.appTop) = f ≫ Y.isoSpec.hom := by
+    X.isoSpec.hom ≫ Spec.map f.appTop = f ≫ Y.isoSpec.hom := by
   simp only [isoSpec, asIso_hom, Scheme.toSpecΓ_naturality]
 
 @[reassoc]
 theorem Scheme.isoSpec_inv_naturality {X Y : Scheme} [IsAffine X] [IsAffine Y] (f : X ⟶ Y) :
-    Spec.map (f.appTop) ≫ Y.isoSpec.inv = X.isoSpec.inv ≫ f := by
+    Spec.map f.appTop ≫ Y.isoSpec.inv = X.isoSpec.inv ≫ f := by
   rw [Iso.eq_inv_comp, isoSpec, asIso_hom, ← Scheme.toSpecΓ_naturality_assoc, isoSpec,
     asIso_inv, IsIso.hom_inv_id, Category.comp_id]
 
@@ -124,6 +125,9 @@ theorem IsAffine.of_isIso {X Y : Scheme} (f : X ⟶ Y) [IsIso f] [h : IsAffine Y
 
 theorem IsAffine.iff_of_isIso {X Y : Scheme} (f : X ⟶ Y) [IsIso f] : IsAffine X ↔ IsAffine Y :=
   ⟨fun _ ↦ .of_isIso (inv f), fun _ ↦ .of_isIso f⟩
+
+instance (priority := 100) isAffine_of_isEmpty {X : Scheme} [IsEmpty X] : IsAffine X :=
+  .of_isIso (inv (Scheme.emptyTo X) ≫ Scheme.emptyTo (Spec ↧PUnit))
 
 /-- If `f : X ⟶ Y` is a morphism between affine schemes, the corresponding arrow is isomorphic
 to the arrow of the morphism on prime spectra induced by the map on global sections. -/
@@ -251,33 +255,33 @@ end AffineScheme
 def IsAffineOpen {X : Scheme} (U : X.Opens) : Prop :=
   IsAffine U
 
-/-- The set of affine opens as a subset of `opens X`. -/
-def Scheme.affineOpens (X : Scheme) : Set X.Opens :=
-  {U : X.Opens | IsAffineOpen U}
-
-instance {Y : Scheme.{u}} (U : Y.affineOpens) : IsAffine U :=
-  U.property
-
-set_option backward.isDefEq.respectTransparency.types false in
 theorem isAffineOpen_opensRange {X Y : Scheme} [IsAffine X] (f : X ⟶ Y)
-    [H : IsOpenImmersion f] : IsAffineOpen f.opensRange := by
-  refine .of_isIso (IsOpenImmersion.isoOfRangeEq f (Y.ofRestrict _) ?_).inv
-  exact Subtype.range_val.symm
+    [IsOpenImmersion f] : IsAffineOpen f.opensRange :=
+  .of_isIso (IsOpenImmersion.isoOfRangeEq f f.opensRange.ι (by simp)).inv
 
 theorem isAffineOpen_top (X : Scheme) [IsAffine X] : IsAffineOpen (⊤ : X.Opens) := by
   convert isAffineOpen_opensRange (𝟙 X)
   ext1
   exact Set.range_id.symm
 
-theorem exists_isAffineOpen_mem_and_subset {X : Scheme.{u}} {x : X}
-    {U : X.Opens} (hxU : x ∈ U) : ∃ W : X.Opens, IsAffineOpen W ∧ x ∈ W ∧ W.carrier ⊆ U := by
-  obtain ⟨R, f, hf⟩ := AlgebraicGeometry.Scheme.exists_affine_mem_range_and_range_subset hxU
-  exact ⟨Scheme.Hom.opensRange f (H := hf.1),
-    ⟨AlgebraicGeometry.isAffineOpen_opensRange f (H := hf.1), hf.2.1, hf.2.2⟩⟩
+theorem isAffineOpen_bot (X : Scheme) : IsAffineOpen (⊥ : X.Opens) :=
+  @isAffine_of_isEmpty _ (inferInstanceAs (IsEmpty (∅ : Set X)))
+
+theorem Scheme.exists_isAffineOpen_and_mem_and_le {X : Scheme.{u}} {x : X}
+    {U : X.Opens} (hxU : x ∈ U) : ∃ W : X.Opens, IsAffineOpen W ∧ x ∈ W ∧ W ≤ U := by
+  obtain ⟨R, f, _, hf₁, hf₂⟩ := Scheme.exists_affine_mem_range_and_range_subset hxU
+  exact ⟨f.opensRange, ⟨AlgebraicGeometry.isAffineOpen_opensRange f, hf₁, hf₂⟩⟩
+
+@[deprecated (since := "2026-12-14")] alias exists_isAffineOpen_mem_and_subset :=
+  Scheme.exists_isAffineOpen_and_mem_and_le
+
+theorem Scheme.exists_isAffineOpen_and_mem {X : Scheme.{u}} (x : X) :
+    ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U := by
+  simpa using X.exists_isAffineOpen_and_mem_and_le (x := x) (U := ⊤)
 
 lemma Scheme.exists_Spec_apply_eq {X : Scheme.{u}} (x : X) :
     ∃ (R : CommRingCat.{u}) (f : Spec R ⟶ X) (_ : IsOpenImmersion f) (y : Spec R),
-    f.base y = x :=
+    f y = x :=
   ⟨X.affineOpenCover.X _, X.affineOpenCover.f _, inferInstance, X.affineOpenCover.covers x⟩
 
 instance Scheme.isAffine_affineCover (X : Scheme) (i : X.affineCover.I₀) :
@@ -302,7 +306,8 @@ instance {X} [IsAffine X] (i) :
     IsAffine ((Scheme.coverOfIsIso (P := @IsOpenImmersion) (𝟙 X)).X i) := by
   dsimp; infer_instance
 
-theorem Scheme.isBasis_affineOpens (X : Scheme) : Opens.IsBasis X.affineOpens := by
+theorem Scheme.isBasis_isAffineOpen (X : Scheme) :
+    Opens.IsBasis { U : X.Opens | IsAffineOpen U } := by
   rw [Opens.isBasis_iff_nbhd]
   rintro U x (hU : x ∈ (U : Set X))
   obtain ⟨S, hS, hxS, hSU⟩ := X.affineBasisCover_is_basis.exists_subset_of_mem_open hU U.isOpen
@@ -310,12 +315,12 @@ theorem Scheme.isBasis_affineOpens (X : Scheme) : Opens.IsBasis X.affineOpens :=
   rcases hS with ⟨i, rfl⟩
   exact isAffineOpen_opensRange _
 
-theorem iSup_affineOpens_eq_top (X : Scheme) : ⨆ i : X.affineOpens, (i : X.Opens) = ⊤ := by
-  apply Opens.ext
-  rw [Opens.coe_iSup]
-  apply IsTopologicalBasis.sUnion_eq
-  rw [← Set.image_eq_range]
-  exact X.isBasis_affineOpens
+@[deprecated (since := "2026-12-14")]
+alias Scheme.isBasis_affineOpens := Scheme.isBasis_isAffineOpen
+
+theorem iSup_isAffineOpen_eq_top (X : Scheme) : ⨆ (U : X.Opens) (_ : IsAffineOpen U), U = ⊤ := by
+  rw [iSup_subtype']
+  exact X.isBasis_isAffineOpen.isOpenCover.iSup_eq_top
 
 theorem Scheme.map_PrimeSpectrum_basicOpen_of_affine
     (X : Scheme) [IsAffine X] (f : Γ(X, ⊤)) :
@@ -345,7 +350,6 @@ lemma Scheme.Opens.toSpecΓ_SpecMap_presheaf_map {X : Scheme} (U V : X.Opens) (h
   delta Scheme.Opens.toSpecΓ
   simp [← Spec.map_comp, ← X.presheaf.map_comp, toSpecΓ_naturality_assoc]
 
-set_option backward.isDefEq.respectTransparency false in
 @[reassoc] -- not simp because simp can prove this.
 lemma Scheme.Opens.toSpecΓ_SpecMap_presheaf_map_top {X : Scheme} (U : X.Opens) :
     U.toSpecΓ ≫ Spec.map (X.presheaf.map (homOfLE le_top).op) = U.ι ≫ X.toSpecΓ := by
@@ -357,25 +361,43 @@ lemma Scheme.Opens.toSpecΓ_top {X : Scheme} :
     (⊤ : X.Opens).toSpecΓ = (⊤ : X.Opens).ι ≫ X.toSpecΓ := by
   simp [Scheme.Opens.toSpecΓ, toSpecΓ_naturality]; rfl
 
-set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc]
 lemma Scheme.Opens.toSpecΓ_appTop {X : Scheme.{u}} (U : X.Opens) :
     U.toSpecΓ.appTop = (Scheme.ΓSpecIso Γ(X, U)).hom ≫ U.topIso.inv := by
-  simp [Scheme.Opens.toSpecΓ]
+  simp [Scheme.Opens.toSpecΓ, Scheme.Hom.comp_appTop]
+
+@[reassoc]
+lemma Scheme.Opens.toSpecΓ_appLE_top {X : Scheme.{u}} (U : X.Opens) (V) :
+    U.toSpecΓ.appLE ⊤ V (by simp) = (Scheme.ΓSpecIso Γ(X, U)).hom ≫ U.topIso.inv ≫
+      U.toScheme.presheaf.map (homOfLE (by simp)).op := by
+  rw [← Scheme.Opens.toSpecΓ_appTop_assoc, Scheme.Hom.appTop_eq_appLE, Scheme.Hom.appLE_map]
 
 set_option backward.isDefEq.respectTransparency false in
 @[reassoc (attr := simp)]
 lemma Scheme.Opens.toSpecΓ_naturality {X Y : Scheme} (f : X ⟶ Y) (U : Y.Opens) :
     (f ⁻¹ᵁ U).toSpecΓ ≫ Spec.map (f.app U) = f ∣_ U ≫ U.toSpecΓ := by
-  simp only [toSpecΓ, topIso, Functor.mapIso_inv, Iso.op_inv, eqToIso.inv,
-    eqToHom_op, Hom.app_eq_appLE, Category.assoc, ← Spec.map_comp, Hom.appLE_map,
-    toSpecΓ_naturality_assoc, TopologicalSpace.Opens.map_top, morphismRestrict_appLE, Hom.map_appLE]
+  simp [toSpecΓ, topIso, Hom.app_eq_appLE, Hom.appTop_eq_appLE, ← Spec.map_comp,
+    toSpecΓ_naturality_assoc]
 
 @[reassoc (attr := simp)]
 lemma Scheme.Opens.toSpecΓ_SpecMap_appLE
     {X Y : Scheme} (f : X ⟶ Y) (U : Y.Opens) (V : X.Opens) (hUV) :
     V.toSpecΓ ≫ Spec.map (f.appLE U V hUV) = f.resLE U V hUV ≫ U.toSpecΓ := by
-  simp [Hom.appLE, Hom.resLE]
+  simp [Hom.appLE, Hom.resLE, -Scheme.Hom.app_eq_appLE]
+
+lemma Scheme.Opens.toSpecΓ_apply {X : Scheme.{u}} (U : X.Opens) (x : U) :
+    U.toSpecΓ x = Spec.map (X.presheaf.germ U x x.prop) ⊥ := by
+  rw [Scheme.Opens.toSpecΓ, Scheme.Hom.comp_apply, Scheme.toSpecΓ_apply,
+    ← Spec.map_bot (U.ι.stalkMap _)]
+  simp only [← Scheme.Hom.comp_apply, ← Spec.map_comp, ← U.ι_apply, Hom.germ_stalkMap]
+  rw [← U.toScheme.presheaf.germ_res (eqToHom U.ι_preimage_self.symm) _ (by simp), ← Category.assoc]
+  simp [← Functor.map_comp, -Scheme.Hom.comp_base]
+  rfl
+
+set_option backward.isDefEq.respectTransparency false in
+lemma isAffineOpen_iff {X : Scheme} {U : X.Opens} :
+    IsAffineOpen U ↔ IsIso U.toSpecΓ := by
+  simp [IsAffineOpen, isAffine_iff, Scheme.Opens.toSpecΓ]
 
 namespace IsAffineOpen
 
@@ -398,25 +420,14 @@ lemma toSpecΓ_isoSpec_inv : U.toSpecΓ ≫ hU.isoSpec.inv = 𝟙 _ := hU.isoSpe
 @[reassoc (attr := simp)]
 lemma isoSpec_inv_toSpecΓ : hU.isoSpec.inv ≫ U.toSpecΓ = 𝟙 _ := hU.isoSpec.inv_hom_id
 
-set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
-open IsLocalRing in
 lemma isoSpec_hom_apply (x : U) :
-    hU.isoSpec.hom x = Spec.map (X.presheaf.germ U x x.property) (closedPoint _) := by
-  dsimp [IsAffineOpen.isoSpec_hom, Scheme.isoSpec_hom, Scheme.toSpecΓ_apply, Scheme.Opens.toSpecΓ,
-    TopCat.Presheaf.Γgerm]
-  rw [← Scheme.Hom.comp_apply, ← Spec.map_comp,
-    (Iso.eq_comp_inv _).mpr (Scheme.Opens.germ_stalkIso_hom U (V := ⊤) x trivial),
-    X.presheaf.germ_res_assoc, Spec.map_comp, Scheme.Hom.comp_apply]
-  congr 1
-  exact IsLocalRing.comap_closedPoint (U.stalkIso x).inv.hom
+    hU.isoSpec.hom x = Spec.map (X.presheaf.germ U x x.property) ⊥ :=
+  U.toSpecΓ_apply _
 
-set_option backward.isDefEq.respectTransparency.types false in
 lemma isoSpec_hom_appTop :
     hU.isoSpec.hom.appTop = (Scheme.ΓSpecIso Γ(X, U)).hom ≫ U.topIso.inv := by
   simp [isoSpec, Scheme.isoSpec]
 
-set_option backward.isDefEq.respectTransparency false in
 lemma isoSpec_inv_appTop :
     hU.isoSpec.inv.appTop = U.topIso.hom ≫ (Scheme.ΓSpecIso Γ(X, U)).inv := by
   rw [← cancel_mono hU.isoSpec.hom.appTop, ← Scheme.Hom.comp_appTop, isoSpec_hom_appTop]
@@ -445,14 +456,13 @@ lemma isoSpec_hom_fromSpec : hU.isoSpec.hom ≫ hU.fromSpec = U.ι := by
 lemma toSpecΓ_fromSpec : U.toSpecΓ ≫ hU.fromSpec = U.ι := toSpecΓ_isoSpec_inv_assoc _ _
 
 set_option backward.defeqAttrib.useBackward true in
-set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem range_fromSpec :
     Set.range hU.fromSpec = U := by
-  delta IsAffineOpen.fromSpec; dsimp [IsAffineOpen.isoSpec_inv]
+  dsimp only [IsAffineOpen.fromSpec, IsAffineOpen.isoSpec_inv, Scheme.Hom.coe_comp]
   rw [Set.range_comp, Set.range_eq_univ.mpr, Set.image_univ]
   · exact Subtype.range_coe
-  rw [← TopCat.coe_comp, ← TopCat.epi_iff_surjective]
+  rw [← Scheme.Hom.coe_comp, ← Scheme.Hom.coe_base, ← TopCat.epi_iff_surjective]
   infer_instance
 
 @[reassoc (attr := simp)]
@@ -506,22 +516,32 @@ lemma fromSpec_app_of_le (V : X.Opens) (h : U ≤ V) :
     Category.assoc, ← X.presheaf.map_comp_assoc]
   rfl
 
+lemma fromSpec_appLE_of_le (V : X.Opens) (h : U ≤ V) (W e) :
+    hU.fromSpec.appLE V W e = X.presheaf.map (homOfLE h).op ≫
+      (Scheme.ΓSpecIso Γ(X, U)).inv ≫ (Spec _).presheaf.map (homOfLE le_top).op := by
+  rw [Scheme.Hom.appLE, fromSpec_app_of_le _ _ h]
+  simp only [Category.assoc, ← Functor.map_comp]
+  rfl
+
+instance (priority := 100) _root_.AlgebraicGeometry.Scheme.compactSpace_of_isAffine
+    (X : Scheme) [IsAffine X] :
+    CompactSpace X :=
+  have : CompactSpace (Spec Γ(X, ⊤)) := PrimeSpectrum.compactSpace
+  X.isoSpec.hom.homeomorph.symm.compactSpace
+
 include hU in
 protected theorem isCompact :
-    IsCompact (U : Set X) := by
-  convert @IsCompact.image _ _ _ _ Set.univ hU.fromSpec PrimeSpectrum.compactSpace.isCompact_univ
-    (by fun_prop)
-  convert hU.range_fromSpec.symm
-  exact Set.image_univ
+    IsCompact (U : Set X) :=
+  hU.range_fromSpec ▸ isCompact_range hU.fromSpec.continuous
 
 theorem _root_.AlgebraicGeometry.Scheme.Hom.isAffineOpen_iff_of_isOpenImmersion
     (f : X ⟶ Y) [H : IsOpenImmersion f] {U : X.Opens} :
     IsAffineOpen (f ''ᵁ U) ↔ IsAffineOpen U :=
   IsAffine.iff_of_isIso (IsOpenImmersion.isoOfRangeEq (U.ι ≫ f) (f ''ᵁ U).ι
-    (by simp [Scheme.Hom.comp_base, Set.range_comp])).inv
+    (by simp [Scheme.Hom.opensRange_comp])).inv
 
 include hU in
-theorem image_of_isOpenImmersion (f : X ⟶ Y) [H : IsOpenImmersion f] :
+theorem image_of_isOpenImmersion (f : X ⟶ Y) [IsOpenImmersion f] :
     IsAffineOpen (f ''ᵁ U) := by
   rwa [f.isAffineOpen_iff_of_isOpenImmersion]
 
@@ -530,39 +550,16 @@ theorem preimage_of_isIso {U : Y.Opens} (hU : IsAffineOpen U) (f : X ⟶ Y) [IsI
   haveI : IsAffine _ := hU
   .of_isIso (f ∣_ U)
 
-theorem preimage_of_isOpenImmersion {U : Y.Opens} (hU : IsAffineOpen U)
-    (f : X ⟶ Y) [IsOpenImmersion f] (hU' : U ≤ f.opensRange) :
-    IsAffineOpen (f ⁻¹ᵁ U) := by
-  rwa [← f.isAffineOpen_iff_of_isOpenImmersion, f.image_preimage_eq_opensRange_inf,
+theorem preimage_iff_of_isOpenImmersion {U : Y.Opens}
+    {f : X ⟶ Y} [IsOpenImmersion f] (hU' : U ≤ f.opensRange) :
+    IsAffineOpen (f ⁻¹ᵁ U) ↔ IsAffineOpen U := by
+  rw [← f.isAffineOpen_iff_of_isOpenImmersion, f.image_preimage_eq_opensRange_inf,
     inf_eq_right.mpr hU']
 
-/-- The affine open sets of an open subscheme corresponds to
-the affine open sets containing in the image. -/
-@[simps]
-def _root_.AlgebraicGeometry.IsOpenImmersion.affineOpensEquiv (f : X ⟶ Y) [H : IsOpenImmersion f] :
-    X.affineOpens ≃o { U : Y.affineOpens // U ≤ f.opensRange } where
-  toFun U := ⟨⟨f ''ᵁ U, U.property.image_of_isOpenImmersion f⟩, Set.image_subset_range _ _⟩
-  invFun U := ⟨f ⁻¹ᵁ U, U.val.property.preimage_of_isOpenImmersion _ U.property⟩
-  left_inv _ := Subtype.ext (f.preimage_image_eq _)
-  right_inv U := Subtype.ext (Subtype.ext (Opens.ext (Set.image_preimage_eq_of_subset U.property)))
-  map_rel_iff' := f.image_le_image_iff _ _
-
-/-- The affine open sets of an open subscheme
-corresponds to the affine open sets containing in the subset. -/
-@[simps! apply_coe_coe]
-def _root_.AlgebraicGeometry.affineOpensRestrict {X : Scheme.{u}} (U : X.Opens) :
-    U.toScheme.affineOpens ≃ { V : X.affineOpens // V ≤ U } :=
-  (IsOpenImmersion.affineOpensEquiv U.ι).toEquiv.trans (Equiv.subtypeEquivProp (by simp))
-
-@[simp]
-lemma _root_.AlgebraicGeometry.affineOpensRestrict_symm_apply_coe
-    {X : Scheme.{u}} (U : X.Opens) (V) :
-    ((affineOpensRestrict U).symm V).val = U.ι ⁻¹ᵁ V := rfl
-
-instance (priority := 100) _root_.AlgebraicGeometry.Scheme.compactSpace_of_isAffine
-    (X : Scheme) [IsAffine X] :
-    CompactSpace X :=
-  ⟨(isAffineOpen_top X).isCompact⟩
+theorem preimage_of_isOpenImmersion {U : Y.Opens} (hU : IsAffineOpen U)
+    (f : X ⟶ Y) [IsOpenImmersion f] (hU' : U ≤ f.opensRange) :
+    IsAffineOpen (f ⁻¹ᵁ U) :=
+  (preimage_iff_of_isOpenImmersion hU').mpr hU
 
 @[simp]
 theorem fromSpec_preimage_self :
@@ -573,7 +570,7 @@ theorem ΓSpecIso_hom_fromSpec_app :
     (Scheme.ΓSpecIso Γ(X, U)).hom ≫ hU.fromSpec.app U =
       (Spec Γ(X, U)).presheaf.map (eqToHom hU.fromSpec_preimage_self).op := by
   change _ = (Spec Γ(X, U)).presheaf.map (homOfLE le_top).op
-  simp [IsAffineOpen.fromSpec_app_of_le]
+  simp [IsAffineOpen.fromSpec_appLE_of_le]
 
 @[elementwise]
 theorem fromSpec_app_self :
@@ -628,7 +625,6 @@ theorem ι_basicOpen_preimage (r : Γ(X, ⊤)) :
     ← Scheme.basicOpen_res _ _ (homOfLE le_top).op]
   exact hU.basicOpen _
 
-set_option backward.isDefEq.respectTransparency false in
 include hU in
 theorem exists_basicOpen_le {V : X.Opens} (x : V) (h : ↑x ∈ U) :
     ∃ f : Γ(X, U), X.basicOpen f ≤ V ∧ ↑x ∈ X.basicOpen f := by
@@ -641,7 +637,6 @@ theorem exists_basicOpen_le {V : X.Opens} (x : V) (h : ↑x ∈ U) :
     simpa [Scheme.image_basicOpen] using! (U.ι.image_mono h₂).trans (U.ι.image_preimage_le _)
   exact ⟨U.topIso.hom.hom r, by simp [Scheme.Opens.toScheme_presheaf_obj, h₁, h₂]⟩
 
-set_option backward.isDefEq.respectTransparency.types false in
 noncomputable
 instance {R : CommRingCat} {U} : Algebra R Γ(Spec R, U) :=
   inferInstanceAs (Algebra R ((Spec.structureSheaf R).presheaf.obj _))
@@ -650,7 +645,6 @@ instance {R : CommRingCat} {U} : Algebra R Γ(Spec R, U) :=
 lemma algebraMap_Spec_obj {R : CommRingCat} {U} : algebraMap R Γ(Spec R, U) =
     ((Scheme.ΓSpecIso R).inv ≫ (Spec R).presheaf.map (homOfLE le_top).op).hom := rfl
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance {R : CommRingCat} {f : R} :
     IsLocalization.Away f Γ(Spec R, PrimeSpectrum.basicOpen f) :=
   inferInstanceAs (IsLocalization.Away f
@@ -664,7 +658,6 @@ def basicOpenSectionsToAffine :
   hU.fromSpec.app (X.basicOpen f) ≫
     (Spec Γ(X, U)).presheaf.map (eqToHom (hU.fromSpec_preimage_basicOpen f).symm).op
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance basicOpenSectionsToAffine_isIso :
     IsIso (basicOpenSectionsToAffine hU f) :=
   (hU.fromSpec.isIso_app _ (hU.opensRange_fromSpec.symm ▸ X.basicOpen_le f)).comp_isIso'
@@ -695,7 +688,8 @@ lemma appLE_eq_away_map {X Y : Scheme.{u}} (f : X ⟶ Y) {U : Y.Opens} (hU : IsA
     {V : X.Opens} (hV : IsAffineOpen V) (e) (r : Γ(Y, U)) :
     letI := hU.isLocalization_basicOpen r
     letI := hV.isLocalization_basicOpen (f.appLE U V e r)
-    f.appLE (Y.basicOpen r) (X.basicOpen (f.appLE U V e r)) (by simp [Scheme.Hom.appLE]) =
+    f.appLE (Y.basicOpen r) (X.basicOpen (f.appLE U V e r))
+      (by simp [Scheme.Hom.appLE, -Scheme.Hom.app_eq_appLE]) =
         CommRingCat.ofHom (IsLocalization.Away.map _ _ (f.appLE U V e).hom r) := by
   let := hU.isLocalization_basicOpen r
   let := hV.isLocalization_basicOpen (f.appLE U V e r)
@@ -718,10 +712,8 @@ lemma app_basicOpen_eq_away_map {X Y : Scheme.{u}} (f : X ⟶ Y) {U : Y.Opens}
   ext : 1
   apply IsLocalization.ringHom_ext (.powers r)
   rw [IsLocalization.Away.map, CommRingCat.hom_comp, RingHom.comp_assoc, CommRingCat.hom_ofHom,
-    IsLocalization.map_comp, RingHom.algebraMap_toAlgebra,
-    RingHom.algebraMap_toAlgebra, ← RingHom.comp_assoc, ← CommRingCat.hom_comp,
-    ← CommRingCat.hom_comp, ← X.presheaf.map_comp]
-  simp
+    IsLocalization.map_comp]
+  simp [RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp]
 
 /-- `f.app (Y.basicOpen r)` is isomorphic to map induced on localizations
 `Γ(Y, Y.basicOpen r) ⟶ Γ(X, X.basicOpen (f.app U r))` -/
@@ -733,7 +725,7 @@ def appBasicOpenIsoAwayMap {X Y : Scheme.{u}} (f : X ⟶ Y) {U : Y.Opens}
       Arrow.mk (CommRingCat.ofHom (IsLocalization.Away.map Γ(Y, Y.basicOpen r)
         Γ(X, X.basicOpen (f.app U r)) (f.app U).hom r)) :=
   Arrow.isoMk (Iso.refl _) (X.presheaf.mapIso (eqToIso (by simp)).op) <| by
-    simp [hU.app_basicOpen_eq_away_map f h]
+    simp [hU.app_basicOpen_eq_away_map f h, - Scheme.Hom.app_eq_appLE]
     rfl
 
 include hU in
@@ -785,7 +777,7 @@ theorem fromSpec_primeIdealOf (x : U) :
 
 open IsLocalRing in
 theorem primeIdealOf_eq_map_closedPoint (x : U) :
-    hU.primeIdealOf x = Spec.map (X.presheaf.germ _ x x.property) (closedPoint _) :=
+    hU.primeIdealOf x = Spec.map (X.presheaf.germ _ x x.property) ⊥ :=
   hU.isoSpec_hom_apply _
 
 set_option backward.isDefEq.respectTransparency.types false in
@@ -828,7 +820,7 @@ theorem isLocalization_stalk' (y : PrimeSpectrum Γ(X, U)) (hy : hU.fromSpec y �
   convert StructureSheaf.IsLocalization.to_stalk Γ(X, U) y
   delta IsLocalization.AtPrime StructureSheaf.stalkAlgebra
   congr!
-  simp [RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp, IsAffineOpen.fromSpec_app_self]
+  simp [RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp, IsAffineOpen.fromSpec_appLE_of_le]
   rfl
 
 theorem isLocalization_stalk (x : U) :
@@ -923,16 +915,6 @@ def arrowStalkMapIso (f : X ⟶ Y) {x : X} (U : Y.Opens)
       CommRingCat.hom_comp, RingHom.coe_comp, Function.comp_apply,
       X.presheaf.germ_res_apply]
 
-/-- The basic open set of a section `f` on an affine open as an `X.affineOpens`. -/
-@[simps]
-def _root_.AlgebraicGeometry.Scheme.affineBasicOpen
-    (X : Scheme) {U : X.affineOpens} (f : Γ(X, U)) : X.affineOpens :=
-  ⟨X.basicOpen f, U.prop.basicOpen f⟩
-
-lemma _root_.AlgebraicGeometry.Scheme.affineBasicOpen_le
-    (X : Scheme) {V : X.affineOpens} (f : Γ(X, V.val)) : X.affineBasicOpen f ≤ V :=
-  X.basicOpen_le f
-
 include hU in
 /--
 In an affine open set `U`, a family of basic open covers `U` iff the sections span `Γ(X, U)`.
@@ -1012,7 +994,6 @@ lemma stalkMap_injective_of_isAffine {X Y : Scheme} (f : X ⟶ Y) [IsAffine Y] (
     Function.Injective (f.stalkMap x) :=
   (isAffineOpen_top Y).stalkMap_injective f x trivial h
 
-set_option backward.isDefEq.respectTransparency.types false in
 /--
 Given a spanning set of `Γ(X, U)`, the corresponding basic open sets cover `U`.
 See `IsAffineOpen.basicOpen_union_eq_self_iff` for the inverse direction for affine open sets.
@@ -1023,8 +1004,7 @@ lemma iSup_basicOpen_of_span_eq_top {X : Scheme} (U) (s : Set Γ(X, U))
   · rw [iSup₂_le_iff]
     exact fun i _ ↦ X.basicOpen_le i
   · intro x hx
-    obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
-      X.isBasis_affineOpens.exists_subset_of_mem_open hx U.is_open'
+    obtain ⟨V, hV, hxV, hVU⟩ := X.exists_isAffineOpen_and_mem_and_le hx
     refine SetLike.mem_of_subset ?_ hxV
     rw [← (hV.iSup_basicOpen_eq_self_iff (s := X.presheaf.map (homOfLE hVU).op '' s)).mpr
       (by rw [← Ideal.map_span, hs, Ideal.map_top])]
@@ -1033,6 +1013,161 @@ lemma iSup_basicOpen_of_span_eq_top {X : Scheme} (U) (s : Set Γ(X, U))
       Opens.coe_inf, Opens.coe_mk, Set.iUnion_subset_iff]
     exact fun i hi ↦ (Set.inter_subset_right.trans
       (Set.subset_iUnion₂ (s := fun x _ ↦ (X.basicOpen x : Set X)) i hi))
+
+/--
+The subtype of affine opens of a scheme.
+
+Note that the order instance on it is not inclusion. Rather,
+`U ≤ V` iff there exists some `f : Γ(X, V)` such that `U = D(f)`.
+One usually should not use this (and should use the unbundled form `IsAffineOpen`) unless one
+cares about the type of all affine opens and/or the order structure on it.
+-/
+structure Scheme.AffineOpens (X : Scheme) extends val' : X.Opens where
+  isAffineOpen_val' : IsAffineOpen val'
+
+@[deprecated (since := "2026-12-14")] alias Scheme.affineOpens := Scheme.AffineOpens
+
+/-- Casting an `AffineOpens` to an `Opens`. -/
+@[coe] abbrev Scheme.AffineOpens.val {X : Scheme} (U : X.AffineOpens) : X.Opens := U.val'
+
+/-- Casting an `AffineOpens` to an `Opens`. -/
+@[coe] def Scheme.AffineOpens.Simps.val {X : Scheme} (U : X.AffineOpens) : X.Opens := U.val
+
+initialize_simps_projections Scheme.AffineOpens (val' → val)
+
+@[ext] lemma Scheme.AffineOpens.ext {X : Scheme} {U V : X.AffineOpens} (e : U.val = V.val) :
+    U = V := by
+  cases U; cases V; aesop
+
+instance (X : Scheme) : CoeHead X.AffineOpens X.Opens where
+  coe := (·.val)
+
+instance (X : Scheme) : SetLike X.AffineOpens X where
+  coe := (·.val)
+  coe_injective _ := by aesop
+
+@[simp] lemma Scheme.AffineOpens.coe_val {X : Scheme} (U : X.AffineOpens) :
+    (U.val : Set X) = U := rfl
+
+@[simp] lemma Scheme.AffineOpens.mem_val {X : Scheme} {U : X.AffineOpens} {x : X} :
+    x ∈ U.val ↔ x ∈ U := .rfl
+
+@[simp] lemma Scheme.AffineOpens.val_mk {X : Scheme} {U : X.Opens} {hU : IsAffineOpen U} :
+    (mk U hU).val = U := rfl
+
+@[simp] lemma Scheme.AffineOpens.mem_mk {X : Scheme} {U : X.Opens} {hU : IsAffineOpen U} {x : X} :
+    x ∈ mk U hU ↔ x ∈ U := .rfl
+
+theorem Scheme.AffineOpens.isAffineOpen {X : Scheme} (U : X.AffineOpens) :
+    IsAffineOpen (U : X.Opens) := U.isAffineOpen_val'
+
+instance {Y : Scheme.{u}} (U : Y.AffineOpens) : IsAffine U :=
+  U.isAffineOpen
+
+/-- The basic open set of a section `f` on an affine open as an `X.affineOpens`. -/
+@[simps val]
+def Scheme.affineBasicOpen
+    (X : Scheme) {U : X.AffineOpens} (f : Γ(X, U)) : X.AffineOpens :=
+  ⟨X.basicOpen f, U.isAffineOpen.basicOpen f⟩
+
+instance (X : Scheme) : Preorder X.AffineOpens where
+  le U V := ∃ f : Γ(X, V), U = X.affineBasicOpen f
+  le_refl U := ⟨1, by ext1; simp⟩
+  le_trans := by
+    rintro _ _ U ⟨f, rfl⟩ ⟨g, rfl⟩
+    simp_rw [Scheme.AffineOpens.ext_iff, eq_comm]
+    exact U.isAffineOpen.basicOpen_basicOpen_is_basicOpen g f
+
+@[gcongr]
+lemma Scheme.AffineOpens.val_monotone {X : Scheme} : Monotone ((↑) : X.AffineOpens → X.Opens) := by
+  rintro _ U ⟨f, rfl⟩
+  exact X.basicOpen_le _
+
+lemma Scheme.AffineOpens.le_def
+    {X : Scheme} {U V : X.AffineOpens} : U ≤ V ↔ ∃ f : Γ(X, V), U = X.affineBasicOpen f :=
+  .rfl
+
+lemma Scheme.affineBasicOpen_le
+    (X : Scheme) {V : X.AffineOpens} (f : Γ(X, V.val)) : X.affineBasicOpen f ≤ V :=
+  ⟨_, rfl⟩
+
+open Scheme.AffineOpens in
+instance (X : Scheme) : PartialOrder X.AffineOpens where
+  le_antisymm _ _ h₁ h₂ := ext (le_antisymm (val_monotone h₁) (val_monotone h₂))
+
+instance (X : Scheme) : OrderBot X.AffineOpens where
+  bot := ⟨⊥, isAffineOpen_bot _⟩
+  bot_le _ := ⟨0, by ext1; simp⟩
+
+@[simp] lemma Scheme.AffineOpens.coe_bot (X : Scheme) : (↑(⊥ : X.AffineOpens) : X.Opens) = ⊥ := rfl
+@[simp] lemma Scheme.AffineOpens.not_mem_bot (X : Scheme) (x : X) :
+    x ∉ (⊥ : X.AffineOpens) := not_false
+
+/-- Note: It is not true in general that the order has a top element (as there might be
+non-principal open sets), but nonetheless it is suggestive to write `⊤` for of the whole scheme
+when the scheme is affine. -/
+instance (X : Scheme) [IsAffine X] : Top X.AffineOpens where
+  top := ⟨⊤, isAffineOpen_top _⟩
+
+@[simp] lemma Scheme.AffineOpens.coe_top (X : Scheme) [IsAffine X] :
+    (↑(⊤ : X.AffineOpens) : X.Opens) = ⊤ := rfl
+
+@[simp] lemma Scheme.AffineOpens.mem_top (X : Scheme) [IsAffine X] (x : X) :
+    x ∈ (⊤ : X.AffineOpens) := trivial
+
+theorem Scheme.AffineOpens.exists_mem_and_le_and_le {X : Scheme}
+    {U V : X.AffineOpens} {x} (hxU : x ∈ U) (hxV : x ∈ V) :
+    ∃ W, x ∈ W ∧ W ≤ U ∧ W ≤ V := by
+  obtain ⟨f, g, e, h⟩ := exists_basicOpen_le_affine_inter U.isAffineOpen V.isAffineOpen x ⟨hxU, hxV⟩
+  exact ⟨_, h, ⟨f, rfl⟩, g, Scheme.AffineOpens.ext e⟩
+
+theorem Scheme.isOpenCover_affineOpens (X : Scheme) :
+    TopologicalSpace.IsOpenCover fun U : X.AffineOpens ↦ U.val :=
+  .of_forall fun x ↦ ⟨⟨_, (X.exists_isAffineOpen_and_mem x).choose_spec.1⟩,
+    (X.exists_isAffineOpen_and_mem x).choose_spec.2⟩
+
+/-- The equivalence between `AffineOpens` and the subtype of affine opens. -/
+@[simps apply_coe symm_apply_val]
+def Scheme.affineOpensEquivSubtype (X : Scheme.{u}) :
+    X.AffineOpens ≃ { U : X.Opens // IsAffineOpen U } where
+  toFun U := ⟨U.val, U.isAffineOpen⟩
+  invFun U := ⟨U, U.prop⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem Scheme.mem_affineOpensEquivSubtype_symm {X : Scheme.{u}} {x : X} {U} :
+    x ∈ X.affineOpensEquivSubtype.symm U ↔ x ∈ U.val := .rfl
+
+set_option backward.isDefEq.respectTransparency false in
+/-- The affine open sets of an open subscheme corresponds to
+the affine open sets containing in the image. -/
+@[simps apply_coe_val symm_apply_val]
+def IsOpenImmersion.affineOpensEquiv {X Y : Scheme}
+    (f : X ⟶ Y) [IsOpenImmersion f] :
+    X.AffineOpens ≃o { U : Y.AffineOpens // U ≤ f.opensRange } where
+  toFun U := ⟨⟨f ''ᵁ U, U.isAffineOpen.image_of_isOpenImmersion f⟩, Set.image_subset_range _ _⟩
+  invFun U := ⟨f ⁻¹ᵁ U.val, U.val.isAffineOpen.preimage_of_isOpenImmersion _ U.property⟩
+  left_inv _ := Scheme.AffineOpens.ext (f.preimage_image_eq _)
+  right_inv U := Subtype.ext (Scheme.AffineOpens.ext
+    (Opens.ext (Set.image_preimage_eq_of_subset U.property)))
+  map_rel_iff' {U V} := by
+    simp [← Subtype.coe_le_coe, Scheme.AffineOpens.le_def, Scheme.AffineOpens.ext_iff,
+      (f.appIso V).commRingCatIsoToRingEquiv.surjective.exists, ← f.image_injective.eq_iff,
+      Scheme.image_basicOpen, Iso.commRingCatIsoToRingEquiv, - CommRingCat.hom_comp, ← comp_apply]
+
+/-- The affine open sets of an open subscheme
+corresponds to the affine open sets containing in the subset. -/
+@[simps! apply_coe_val]
+def affineOpensRestrict {X : Scheme.{u}} (U : X.Opens) :
+    U.toScheme.AffineOpens ≃ { V : X.AffineOpens // V ≤ U } :=
+  (IsOpenImmersion.affineOpensEquiv U.ι).toEquiv.trans (Equiv.subtypeEquivProp (by simp))
+
+@[simp]
+lemma affineOpensRestrict_symm_apply_coe
+    {X : Scheme.{u}} (U : X.Opens) (V) :
+    ((affineOpensRestrict U).symm V).val = U.ι ⁻¹ᵁ V.val := rfl
+
 
 /-- Let `P` be a predicate on the affine open sets of `X` satisfying
 1. If `P` holds on `U`, then `P` holds on the basic open set of every section on `U`.
@@ -1043,32 +1178,24 @@ Then `P` holds for every affine open of `X`.
 
 This is also known as the **Affine communication lemma** in {cite "RisingSea"}[_The rising sea_]. -/
 @[elab_as_elim]
-theorem of_affine_open_cover {X : Scheme} {P : X.affineOpens → Prop}
-    {ι} (U : ι → X.affineOpens) (iSup_U : (⨆ i, U i : X.Opens) = ⊤)
-    (V : X.affineOpens)
-    (basicOpen : ∀ (U : X.affineOpens) (f : Γ(X, U)), P U → P (X.affineBasicOpen f))
-    (openCover :
-      ∀ (U : X.affineOpens) (s : Finset (Γ(X, U)))
-        (_ : Ideal.span (s : Set (Γ(X, U))) = ⊤),
-        (∀ f : s, P (X.affineBasicOpen f.val)) → P U)
-    (hU : ∀ i, P (U i)) : P V := by
-  have : ∀ (x : V.val), ∃ f : Γ(X, V), ↑x ∈ X.basicOpen f ∧ P (X.affineBasicOpen f) := by
-    intro x
+theorem of_affine_open_cover {X : Scheme} {P : {U : X.Opens} → IsAffineOpen U → Prop}
+    {ι : Type*} (U : ι → X.Opens) (iSup_U : IsOpenCover U) (hU : ∀ i, IsAffineOpen (U i))
+    (hPU : ∀ i, P (hU i))
+    (basicOpen : ∀ (U : X.Opens) (hU : IsAffineOpen U) (f : Γ(X, U)), P hU → P (hU.basicOpen f))
+    (openCover : ∀ (U : X.Opens) (hU : IsAffineOpen U) (s : Finset (Γ(X, U))),
+        Ideal.span (s : Set (Γ(X, U))) = ⊤ → (∀ f ∈ s, P (hU.basicOpen f)) → P hU)
+    (V : X.Opens) (hV : IsAffineOpen V) : P hV := by
+  have (x : V) : ∃ f : Γ(X, V), ↑x ∈ X.basicOpen f ∧ P (hV.basicOpen f) := by
     obtain ⟨i, hi⟩ := Opens.mem_iSup.mp (iSup_U.ge (Set.mem_univ x))
-    obtain ⟨f, g, e, hf⟩ := exists_basicOpen_le_affine_inter V.prop (U i).prop x ⟨x.prop, hi⟩
-    refine ⟨f, hf, ?_⟩
-    convert basicOpen _ g (hU i) using 1
-    ext1
-    exact e
+    obtain ⟨f, g, e, hf⟩ := exists_basicOpen_le_affine_inter hV (hU i) x ⟨x.prop, hi⟩
+    exact ⟨f, hf, by convert basicOpen _ (hU i) g (hPU i) using 1⟩
   choose f hf₁ hf₂ using this
   suffices Ideal.span (Set.range f) = ⊤ by
     obtain ⟨t, ht₁, ht₂⟩ := (Ideal.span_eq_top_iff_finite _).mp this
-    apply openCover V t ht₂
-    rintro ⟨i, hi⟩
+    refine openCover V hV t ht₂ fun i hi ↦ ?_
     obtain ⟨x, rfl⟩ := ht₁ hi
     exact hf₂ x
-  rw [← V.prop.self_le_iSup_basicOpen_iff]
-  intro x hx
+  refine hV.self_le_iSup_basicOpen_iff.mp fun x hx ↦ ?_
   rw [iSup_range', Opens.mem_iSup]
   exact ⟨_, hf₁ ⟨x, hx⟩⟩
 
@@ -1081,8 +1208,10 @@ lemma eq_of_SpecMap_comp_eq_of_isAffineOpen {R S : CommRingCat} {X : Scheme}
     {f g : Spec R ⟶ X} (U : X.Opens) (hU : IsAffineOpen U) (hUf : f ⁻¹ᵁ U = ⊤) (hUg : g ⁻¹ᵁ U = ⊤)
     (H : Spec.map φ ≫ f = Spec.map φ ≫ g) : f = g := by
   have : Mono φ := ConcreteCategory.mono_of_injective _ hφ
-  rw [← IsOpenImmersion.lift_fac U.ι f (by simpa [Set.range_subset_iff] using fun x hx ↦ hUf.ge hx),
-    ← IsOpenImmersion.lift_fac U.ι g (by simpa [Set.range_subset_iff] using fun x hx ↦ hUg.ge hx)]
+  rw [← IsOpenImmersion.lift_fac U.ι f (by
+    simpa [Set.range_subset_iff, Scheme.Opens.toScheme_carrier] using fun x hx ↦ hUf.ge hx),
+    ← IsOpenImmersion.lift_fac U.ι g (by
+    simpa [Set.range_subset_iff, Scheme.Opens.toScheme_carrier] using fun x hx ↦ hUg.ge hx)]
   congr 1
   rw [← cancel_mono hU.isoSpec.hom, ← Spec.homEquiv.injective.eq_iff,
     ← cancel_mono φ, ← Spec.map_injective.eq_iff]
@@ -1109,16 +1238,15 @@ lemma isoSpec_image_zeroLocus [IsAffine X]
     (s : Set Γ(X, ⊤)) :
     X.isoSpec.hom '' X.zeroLocus s = PrimeSpectrum.zeroLocus s := by
   rw [← X.toSpecΓ_preimage_zeroLocus]
-  simp [Scheme.isoSpec, Set.image_preimage_eq (h := (bijective_of_isIso _).surjective)]
+  simp [Scheme.isoSpec, Set.image_preimage_eq (h := X.toSpecΓ.isHomeomorph.surjective)]
 
 lemma toSpecΓ_image_zeroLocus [IsAffine X] (s : Set Γ(X, ⊤)) :
     X.toSpecΓ '' X.zeroLocus s = PrimeSpectrum.zeroLocus s :=
   X.isoSpec_image_zeroLocus _
 
-set_option backward.isDefEq.respectTransparency.types false in
 lemma isoSpec_inv_preimage_zeroLocus [IsAffine X] (s : Set Γ(X, ⊤)) :
     X.isoSpec.inv ⁻¹' X.zeroLocus s = PrimeSpectrum.zeroLocus s := by
-  rw [← toSpecΓ_preimage_zeroLocus, ← Set.preimage_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base,
+  rw [← toSpecΓ_preimage_zeroLocus, ← Set.preimage_comp, ← Scheme.Hom.coe_comp,
     X.isoSpec_inv_toSpecΓ]
   rfl
 
@@ -1142,7 +1270,6 @@ lemma eq_zeroLocus_of_isClosed_of_isAffine [IsAffine X] (s : Set X) :
   · rintro ⟨I, rfl⟩
     exact zeroLocus_isClosed X I.carrier
 
-set_option backward.isDefEq.respectTransparency false in
 lemma Opens.toSpecΓ_preimage_basicOpen {X : Scheme.{u}} (U : X.Opens) (r : Γ(X, U)) :
     U.toSpecΓ ⁻¹ᵁ PrimeSpectrum.basicOpen r = U.ι ⁻¹ᵁ X.basicOpen r := by
   dsimp [toSpecΓ]
@@ -1150,19 +1277,18 @@ lemma Opens.toSpecΓ_preimage_basicOpen {X : Scheme.{u}} (U : X.Opens) (r : Γ(X
   rw [← Scheme.basicOpen_res_eq _ _ (eqToHom U.ι_preimage_self.symm).op,
     ← ConcreteCategory.comp_apply]
   congr 3
-  simp [← Functor.map_comp]
+  simp
   rfl
 
 open Set.Notation in
 lemma Opens.toSpecΓ_preimage_zeroLocus {X : Scheme.{u}} (U : X.Opens) (s : Set Γ(X, U)) :
-    U.toSpecΓ ⁻¹' PrimeSpectrum.zeroLocus s = U.carrier ↓∩ X.zeroLocus s := by
+    U.toSpecΓ ⁻¹' PrimeSpectrum.zeroLocus s = (U : Set X) ↓∩ X.zeroLocus s := by
   ext x
   refine .trans (forall₂_congr fun y hy ↦ ?_) Set.mem_iInter₂.symm
   exact iff_not_comm.mp congr(x ∈ $(Opens.toSpecΓ_preimage_basicOpen U y)).to_iff.symm
 
 end Scheme
 
-set_option backward.isDefEq.respectTransparency.types false in
 lemma IsAffineOpen.fromSpec_preimage_zeroLocus {X : Scheme.{u}} {U : X.Opens}
     (hU : IsAffineOpen U) (s : Set Γ(X, U)) :
     hU.fromSpec ⁻¹' X.zeroLocus s = PrimeSpectrum.zeroLocus s := by
@@ -1181,8 +1307,8 @@ set_option backward.isDefEq.respectTransparency false in
 open Set.Notation in
 lemma Scheme.zeroLocus_inf (X : Scheme.{u}) {U : X.Opens} (I J : Ideal Γ(X, U)) :
     X.zeroLocus (U := U) ↑(I ⊓ J) = X.zeroLocus (U := U) I ∪ X.zeroLocus (U := U) J := by
-  suffices U.carrier ↓∩ (X.zeroLocus (U := U) ↑(I ⊓ J)) =
-      U.carrier ↓∩ (X.zeroLocus (U := U) I ∪ X.zeroLocus (U := U) J) by
+  suffices (U : Set X) ↓∩ (X.zeroLocus (U := U) ↑(I ⊓ J)) =
+      (U : Set X) ↓∩ (X.zeroLocus (U := U) I ∪ X.zeroLocus (U := U) J) by
     ext x
     by_cases hxU : x ∈ U
     · simpa [hxU] using congr(⟨x, hxU⟩ ∈ $this)

@@ -129,7 +129,7 @@ lemma isPullback_toSpecΓ_toSpecΓ (f : X ⟶ Y) [IsAffineHom f] [Y.IsQuasiAffin
       (X.basicOpen (f.appTop r)) (Scheme.preimage_basicOpen_top ..).ge).hom ?_ (.powers r)
     change CommRingCat.Hom.hom (Y.presheaf.map _ ≫ f.appLE _ _ _) =
       CommRingCat.Hom.hom (f.appTop ≫ X.presheaf.map _)
-    rw [f.map_appLE, Scheme.Hom.appLE]
+    simp_rw [f.map_appLE, Scheme.Hom.appTop, Scheme.Hom.appLE]
   refine isPullback_of_openCover _ _ _ _ Y.openCoverBasicOpenTop fun r ↦ ?_
   let e : pullback f (Y.basicOpen r.val).ι ≅ Spec Γ(X, X.basicOpen (f.appTop r.val)) :=
     pullbackRestrictIsoRestrict _ _ ≪≫ X.isoOfEq (Scheme.preimage_basicOpen_top f r.val) ≪≫

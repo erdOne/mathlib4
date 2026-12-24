@@ -169,8 +169,7 @@ lemma preimage_toBase_eq_range_ι (i : 𝒰.I₀) :
     simp [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply]
   · rintro ⟨y, rfl⟩
     use d.natTrans.app i y
-    rw [← Scheme.Hom.comp_apply, ι_toBase]
-    simp
+    rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, ι_toBase]
 
 lemma toBase_preimage_eq_opensRange_ι (i : 𝒰.I₀) :
     d.toBase ⁻¹ᵁ (𝒰.f i).opensRange = (colimit.ι d.functor i).opensRange :=
@@ -186,8 +185,7 @@ lemma isPullback_natTrans_ι_toBase (i : 𝒰.I₀) :
     rw [← preimage_toBase_eq_range_ι]
     rintro x ⟨x, rfl⟩
     use s.fst x
-    rw [← Scheme.Hom.comp_apply, ← s.condition]
-    simp
+    rw [← Scheme.Hom.comp_apply, ← Scheme.Hom.comp_apply, ← s.condition]
   · intro s
     rw [← cancel_mono (𝒰.f i), Category.assoc, ← ι_toBase, IsOpenImmersion.lift_fac_assoc,
       s.condition]

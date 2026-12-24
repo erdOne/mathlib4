@@ -5,10 +5,11 @@ Authors: Andrew Yang
 -/
 module
 
-public import Mathlib.AlgebraicGeometry.Morphisms.Affine
-public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
+public import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import Mathlib.RingTheory.LocalRing.ResidueField.Fiber
+
+import Mathlib.AlgebraicGeometry.Properties
 
 set_option doc.verso true
 set_option doc.verso.suggestions false
@@ -143,6 +144,16 @@ instance (f : X ⟶ Y) (y : Y) [LocallyOfFiniteType f] : JacobsonSpace (f.fiber 
   have : LocallyOfFiniteType (f.fiberToSpecResidueField y) :=
     MorphismProperty.pullback_snd _ _ inferInstance
   LocallyOfFiniteType.jacobsonSpace (f.fiberToSpecResidueField y)
+
+instance {X Y : Scheme} (f : X ⟶ Y) [Mono f] (y : Y) :
+    IsOpenImmersion (f.fiberToSpecResidueField y) := by
+  have : Mono (f.fiberToSpecResidueField y) :=
+    (inferInstance : Mono (pullback.snd _ _))
+  exact isOpenImmersion_of_mono_of_discreteTopology _
+
+instance {X Y : Scheme} (f : X ⟶ Y) [Mono f] (y : Y) :
+    IsClosedImmersion (f.fiberToSpecResidueField y) :=
+  .of_isPreimmersion _ (isClosed_discrete _)
 
 /-- The `κ(x)`-point of `f ⁻¹' {f x}` corresponding to `x`. -/
 def Scheme.Hom.asFiberHom (f : X ⟶ Y) (x : X) : Spec (X.residueField x) ⟶ f.fiber (f x) :=

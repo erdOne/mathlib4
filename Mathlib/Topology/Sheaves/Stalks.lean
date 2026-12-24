@@ -393,12 +393,11 @@ theorem stalkSpecializes_stalkPushforward (f : X ⟶ Y) (F : X.Presheaf C) {x y 
   ext
   simp
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The stalks are isomorphic on inseparable points -/
 @[simps]
 def stalkCongr (F : X.Presheaf C) {x y : X}
     (e : Inseparable x y) : F.stalk x ≅ F.stalk y :=
-  ⟨F.stalkSpecializes e.ge, F.stalkSpecializes e.le, by simp, by simp⟩
+  ⟨F.stalkSpecializes e.symm.specializes, F.stalkSpecializes e.specializes, by simp, by simp⟩
 
 end stalkSpecializes
 

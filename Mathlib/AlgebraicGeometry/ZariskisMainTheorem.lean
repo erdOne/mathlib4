@@ -52,10 +52,8 @@ theorem exists_etale_isCompl_of_quasiFiniteAt [IsSeparated f]
     ∃ (U : Scheme) (g : U ⟶ S), Etale g ∧ s ∈ Set.range g ∧
     ∃ (V W : (pullback f g).Opens) (v : V), IsCompl V W ∧ IsFinite (V.ι ≫ pullback.snd f g) ∧
       pullback.fst f g v.val = x := by
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ := S.isBasis_affineOpens.exists_subset_of_mem_open
-    (Set.mem_univ (f x)) isOpen_univ
-  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hUV : V ≤ f ⁻¹ᵁ U⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (f ⁻¹ᵁ U).is_open'
+  obtain ⟨U, hU, hxU⟩ := S.exists_isAffineOpen_and_mem (f x)
+  obtain ⟨V, hV, hxV, hUV⟩ := X.exists_isAffineOpen_and_mem_and_le (show x ∈ f ⁻¹ᵁ U from hxU)
   have : (f.appLE U V hUV).hom.FiniteType := f.finiteType_appLE hU hV hUV
   algebraize [(f.appLE U V hUV).hom]
   have : (hV.primeIdealOf ⟨x, hxV⟩).asIdeal.LiesOver (hU.primeIdealOf ⟨f x, hxU⟩).asIdeal := by
@@ -112,7 +110,7 @@ theorem exists_etale_isCompl_of_quasiFiniteAt [IsSeparated f]
   · rw [isCompl_iff, disjoint_iff, codisjoint_iff]
     constructor <;> ext <;> simp [W₂]
   · trans hV.fromSpec ⟨P'.comap Algebra.TensorProduct.includeRight.toRingHom, inferInstance⟩
-    · simp [← Scheme.Hom.comp_apply, -Scheme.Hom.comp_base, g, reassoc_of% he₁]; rfl
+    · simp [← Scheme.Hom.comp_apply, -Scheme.Hom.coe_comp, g, reassoc_of% he₁]; rfl
     convert hV.fromSpec_primeIdealOf ⟨x, hxV⟩
 
 variable {X Y S : Scheme.{u}} (f : X ⟶ Y)
@@ -157,7 +155,7 @@ lemma Scheme.Hom.exists_mem_and_isIso_morphismRestrict_toNormalization
             ⟨_, rfl⟩ ⟨_, rfl⟩ hab
       · rw [← Scheme.Hom.inv_image, ← SetLike.coe_subset_coe]
         simpa [← Scheme.Hom.opensRange_comp, ι, e, Scheme.Hom.normalizationCoprodIso,
-          Set.range_comp] using Set.subset_preimage_image _ _
+          Set.range_comp, Scheme.Hom.coe_comp] using Set.subset_preimage_image _ _
     convert (inferInstance : IsIso (Scheme.isoOfEq _ Heq).hom)
     rw [Iso.comp_inv_eq, ← Iso.inv_comp_eq, ← cancel_mono (Scheme.Opens.ι _)]
     have : V.ι ≫ (H.coconePointUniqueUpToIso (colimit.isColimit _)).hom = coprod.inl :=
@@ -173,7 +171,7 @@ lemma Scheme.Hom.exists_mem_and_isIso_morphismRestrict_toNormalization
       pullback.fst f fT ⁻¹ᵁ f.toNormalization ⁻¹ᵁ U' := by
     refine fun x hx ↦ ⟨_, hx, ?_⟩
     simp only [← Scheme.Hom.comp_apply]
-    congr 5
+    congr 1
     simp [fTn]
   have : IsPullback ((pullback.snd f fT).toNormalization ∣_ U)
       ((pullback.fst f fT).resLE _ _ H) fTnU (f.toNormalization ∣_ U') := by
@@ -231,8 +229,8 @@ lemma Scheme.Hom.exists_isIso_morphismRestrict_toNormalization
       ∃ (U : Y.Opens) (r : Γ(f.normalization, f.fromNormalization ⁻¹ᵁ U)),
       IsAffineOpen U ∧ IsAffineOpen (f.toNormalization ⁻¹ᵁ f.normalization.basicOpen r) ∧
       x ∈ f.toNormalization ⁻¹ᵁ f.normalization.basicOpen r ∧ Scheme.basicOpen _ r ≤ V y := by
-    obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWV : W ≤ _⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open
-      hxVy (f.toNormalization ⁻¹ᵁ V y).isOpen
+    obtain ⟨W, hW, hxW, hWV⟩ := X.exists_isAffineOpen_and_mem_and_le
+      (U := f.toNormalization ⁻¹ᵁ V y) hxVy
     have : IsAffine W := hW
     let V' := (X.homOfLE hWV ≫ f.toNormalization ∣_ V y ≫ (V y).ι).opensRange
     have hV' : IsAffineOpen V' := isAffineOpen_opensRange _
@@ -246,8 +244,7 @@ lemma Scheme.Hom.exists_isIso_morphismRestrict_toNormalization
         simp only [V', opensRange_comp, Scheme.Hom.preimage_image_eq, opensRange_homOfLE]
       simpa only [image_preimage_eq_opensRange_inf, Opens.opensRange_ι, ← preimage_inf,
         inf_eq_right.mpr, hV'V, hWV] using congr((f.toNormalization ⁻¹ᵁ V y).ι ''ᵁ $this)
-    obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ := Y.isBasis_affineOpens.exists_subset_of_mem_open
-      (Set.mem_univ (f x)) isOpen_univ
+    obtain ⟨U, hU, hxU⟩ := Y.exists_isAffineOpen_and_mem (f x)
     obtain ⟨f₁, f₂, e, hxf⟩ := exists_basicOpen_le_affine_inter (hU.preimage f.fromNormalization)
       hV' (f.toNormalization x) ⟨by simpa [← Scheme.Hom.comp_apply], hV'W.ge hxW⟩
     refine ⟨U, f₁, hU, ?_, hxf, (e.trans_le (f.normalization.basicOpen_le _)).trans hV'V⟩
@@ -281,7 +278,7 @@ lemma Scheme.Hom.exists_isIso_morphismRestrict_toNormalization
     exact .of_isIntegral_of_finiteType (IsIntegralHom.isIntegral_app f.fromNormalization _ hU)
       ⟨r, (hU.preimage f.fromNormalization).isLocalization_basicOpen _⟩ this
   have hxU : f x ∈ U := by
-    convert show _ ∈ U from (normalization f).basicOpen_le _ hxV
+    convert show _ ∈ U from (normalization f).basicOpen_le _ hxV using 1
     rw [← Scheme.Hom.comp_apply, f.toNormalization_fromNormalization]
   refine .of_comp (g := (Y.presheaf.germ U _ hxU).hom) ?_
   rw [← CommRingCat.hom_comp, f.germ_stalkMap, ← X.presheaf.germ_res (homOfLE H) _ hxV,
@@ -298,10 +295,8 @@ lemma Scheme.Hom.isOpen_quasiFiniteAt [LocallyOfFiniteType f] :
   wlog H : IsAffineHom f
   · rw [isOpen_iff_forall_mem_open]
     intro x hx
-    obtain ⟨_, ⟨U : Y.Opens, hU, rfl⟩, hxU, -⟩ := Y.isBasis_affineOpens.exists_subset_of_mem_open
-      (Set.mem_univ (f x)) isOpen_univ
-    obtain ⟨_, ⟨V : X.Opens, hV, rfl⟩, hxV, hVU⟩ := X.isBasis_affineOpens.exists_subset_of_mem_open
-      hxU (f ⁻¹ᵁ U).is_open'
+    obtain ⟨U, hU, hxU⟩ := Y.exists_isAffineOpen_and_mem (f x)
+    obtain ⟨V, hV, hxV, hVU⟩ := X.exists_isAffineOpen_and_mem_and_le (show x ∈ f ⁻¹ᵁ U from hxU)
     have inst : IsAffineHom (f.resLE U V hVU) :=
       have : IsAffine _ := hU
       have : IsAffine _ := hV
@@ -442,6 +437,6 @@ lemma exists_finite_imageι_comp_morphismRestrict_of_finite_image_preimage
   rintro _ ⟨x, hx, rfl⟩
   obtain ⟨x, rfl⟩ := f.toImage.surjective x
   refine ⟨x, ?_, by simp [← Scheme.Hom.comp_apply]⟩
-  simpa [← Scheme.Hom.comp_apply, -Scheme.Hom.comp_base] using hx
+  simpa [← Scheme.Hom.comp_apply, -Scheme.Hom.coe_comp] using hx
 
 end AlgebraicGeometry

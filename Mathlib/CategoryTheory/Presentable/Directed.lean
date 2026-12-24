@@ -330,19 +330,15 @@ def D₂ : Diagram J κ where
     fun (x : (Σ (i : ι), (Subtype (D i).P))) ↦ (D x.1).isTerminal.lift x.2.property ≫ u x.1
   P := (D₁ D hι m).P
   src := by
-    simp only [D₁_W, D₁_P]
-    rintro _ _ _ ((hf | ⟨⟨⟩⟩) | ⟨i, j, hj⟩)
-    · simp only [MorphismProperty.iSup_iff] at hf
-      obtain ⟨i, hf⟩ := hf
-      exact Or.inl ⟨i, (D i).src hf⟩
+    simp only [MorphismProperty.sup_iff, D₁_W, D₁_P]
+    rintro _ _ _ ((⟨i, hf⟩ | ⟨⟨⟩⟩) | ⟨i, j, hj⟩)
+    · exact Or.inl ⟨i, (D i).src hf⟩
     · exact Or.inr rfl
     · exact Or.inl ⟨i, hj⟩
   tgt := by
-    simp only [D₁_W, D₁_P]
-    rintro _ _ _ ((hf | ⟨⟨⟩⟩) | ⟨i, j, hj⟩)
-    · simp only [MorphismProperty.iSup_iff] at hf
-      obtain ⟨i, hf⟩ := hf
-      exact Or.inl ⟨i, (D i).tgt hf⟩
+    simp only [MorphismProperty.sup_iff, D₁_W, D₁_P]
+    rintro _ _ _ ((⟨i, hf⟩ | ⟨⟨⟩⟩) | ⟨i, j, hj⟩)
+    · exact Or.inl ⟨i, (D i).tgt hf⟩
     · exact Or.inr rfl
     · exact Or.inr rfl
   hW := .sup (D₁ _ _ _).hW (MorphismProperty.hasCardinalLT_ofHoms _
@@ -353,10 +349,8 @@ omit [IsCardinalFiltered J κ] in
 lemma eq_id_of_D₂_W (hD : ∀ {i : ι}, ¬ (D i).P m) {f : m ⟶ m} (hf : (D₂ D hι u).W f) :
     f = 𝟙 _ := by
   simp only [D₂_W] at hf
-  obtain ((hf | ⟨⟨⟩⟩) | hf) := hf
-  · simp only [MorphismProperty.iSup_iff] at hf
-    obtain ⟨i, hi⟩ := hf
-    exact (hD ((D i).src hi)).elim
+  obtain ((⟨i, hi⟩ | ⟨⟨⟩⟩) | hf) := hf
+  · exact (hD ((D i).src hi)).elim
   · rfl
   · rw [MorphismProperty.ofHoms_iff] at hf
     obtain ⟨⟨i, j, hj⟩, hi⟩ := hf
@@ -378,10 +372,8 @@ lemma isCardinalFiltered : IsCardinalFiltered (DiagramWithUniqueTerminal J κ) �
       have H {i : ι} {j : J} (hj : (D i).P j) {f : j ⟶ m} (hf : (D₂ D hι u).W f) :
           f = φ ⟨i, ⟨_, hj⟩⟩ := by
         simp only [D₂_W] at hf
-        obtain ((hf | ⟨⟨⟩⟩) | ⟨⟨i', j, hj'⟩⟩) := hf
-        · simp only [MorphismProperty.iSup_iff] at hf
-          obtain ⟨i, hf⟩ := hf
-          exact (hD ((D i).tgt hf)).elim
+        obtain ((⟨i, hf⟩ | ⟨⟨⟩⟩) | ⟨⟨i', j, hj'⟩⟩) := hf
+        · exact (hD ((D i).tgt hf)).elim
         · exact (hD hj).elim
         · apply hm
       refine .ofExistsUnique ?_ ?_ ?_ ?_

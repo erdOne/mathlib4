@@ -20,8 +20,6 @@ giving definitions, equivalent conditions, and basic properties.
 
 * `AlgebraicGeometry.IsLocallyNoetherian`: A scheme is locally Noetherian
   if the components of the structure sheaf at each affine open are Noetherian rings.
-* `AlgebraicGeometry.IsNoetherian`: A scheme is Noetherian if it is locally Noetherian
-  and quasi-compact as a topological space.
 
 ## Main results
 
@@ -29,11 +27,6 @@ giving definitions, equivalent conditions, and basic properties.
   if and only if it is covered by affine opens whose sections are Noetherian rings.
 * `AlgebraicGeometry.IsLocallyNoetherian.quasiSeparatedSpace`: A locally Noetherian scheme is
   quasi-separated.
-
-* `AlgebraicGeometry.isNoetherian_iff_of_finite_affine_openCover`: A scheme is Noetherian
-  if and only if it is covered by finitely many affine opens whose sections are Noetherian rings.
-* `AlgebraicGeometry.IsNoetherian.noetherianSpace`: A Noetherian scheme is
-  topologically a Noetherian space.
 
 ## References
 
@@ -51,9 +44,10 @@ namespace AlgebraicGeometry
 
 /-- A scheme `X` is locally Noetherian if `𝒪ₓ(U)` is Noetherian for all affine `U`. -/
 class IsLocallyNoetherian (X : Scheme) : Prop where
-  component_noetherian : ∀ (U : X.affineOpens),
+  isNoetherianRing_obj : ∀ (U : X.Opens), IsAffineOpen U →
     IsNoetherianRing Γ(X, U) := by infer_instance
 
+alias IsAffineOpen.isNoetherianRing := IsLocallyNoetherian.isNoetherianRing_obj
 section localizationProps
 
 variable {R : Type u} [CommRing R] (S : Finset R) (hS : Ideal.span (α := R) S = ⊤)
@@ -96,59 +90,53 @@ variable {X : Scheme}
 
 /-- If a scheme `X` has a cover by affine opens whose sections are Noetherian rings,
 then `X` is locally Noetherian. -/
-theorem isLocallyNoetherian_of_affine_cover {ι} {S : ι → X.affineOpens}
-    (hS : (⨆ i, S i : X.Opens) = ⊤)
+theorem isLocallyNoetherian_of_affine_cover {ι} {S : ι → X.Opens} (hS : ∀ i, IsAffineOpen (S i))
+    (hS_cover : IsOpenCover S)
     (hS' : ∀ i, IsNoetherianRing Γ(X, S i)) : IsLocallyNoetherian X := by
-  refine ⟨fun U => ?_⟩
-  induction U using of_affine_open_cover S hS with
-  | basicOpen U f hN =>
-    have := U.prop.isLocalization_basicOpen f
+  refine ⟨fun U hU => ?_⟩
+  induction U, hU using of_affine_open_cover S hS_cover hS with
+  | basicOpen U hU f hN =>
+    have := hU.isLocalization_basicOpen f
     exact IsLocalization.isNoetherianRing (.powers f) Γ(X, X.basicOpen f) hN
-  | openCover U s _ hN =>
+  | openCover U hU s _ hN =>
     apply isNoetherianRing_of_away s ‹_›
     intro ⟨f, hf⟩
-    have : IsNoetherianRing Γ(X, X.basicOpen f) := hN ⟨f, hf⟩
-    have := U.prop.isLocalization_basicOpen f
+    have : IsNoetherianRing Γ(X, X.basicOpen f) := hN f hf
+    have := hU.isLocalization_basicOpen f
     have hEq := IsLocalization.algEquiv (.powers f) (Localization.Away f) Γ(X, X.basicOpen f)
     exact isNoetherianRing_of_ringEquiv Γ(X, X.basicOpen f) hEq.symm.toRingEquiv
-  | hU => exact hS' _
+  | hPU => exact hS' _
 
 /-- A scheme is locally Noetherian if and only if it is covered by affine opens whose sections
 are Noetherian rings.
 
 See {cite "har77"}[Hartshorne 1977], Proposition II.3.2. -/
-theorem isLocallyNoetherian_iff_of_iSup_eq_top {ι} {S : ι → X.affineOpens}
-    (hS : (⨆ i, S i : X.Opens) = ⊤) :
+theorem isLocallyNoetherian_iff_of_iSup_eq_top {ι} {S : ι → X.Opens} (hS : ∀ i, IsAffineOpen (S i))
+    (hS_cover : IsOpenCover S) :
     IsLocallyNoetherian X ↔ ∀ i, IsNoetherianRing Γ(X, S i) :=
-  ⟨fun _ i => IsLocallyNoetherian.component_noetherian (S i),
-   isLocallyNoetherian_of_affine_cover hS⟩
+  ⟨fun _ i ↦ IsLocallyNoetherian.isNoetherianRing_obj (S i) (hS i),
+   isLocallyNoetherian_of_affine_cover hS hS_cover⟩
 
 /-- A version of `isLocallyNoetherian_iff_of_iSup_eq_top` using `Scheme.OpenCover`. -/
-theorem isLocallyNoetherian_iff_of_affine_openCover (𝒰 : Scheme.OpenCover.{v, u} X)
+theorem isLocallyNoetherian_iff_of_affine_openCover (𝒰 : X.OpenCover)
     [∀ i, IsAffine (𝒰.X i)] :
     IsLocallyNoetherian X ↔ ∀ (i : 𝒰.I₀), IsNoetherianRing Γ(𝒰.X i, ⊤) := by
   constructor
   · intro h i
-    let U := Scheme.Hom.opensRange (𝒰.f i)
-    have := h.component_noetherian ⟨U, isAffineOpen_opensRange _⟩
-    apply isNoetherianRing_of_ringEquiv (R := Γ(X, U))
-    apply CategoryTheory.Iso.commRingCatIsoToRingEquiv
-    exact (IsOpenImmersion.ΓIsoTop (𝒰.f i)).symm
+    have := (isAffineOpen_opensRange (𝒰.f i)).isNoetherianRing
+    refine isNoetherianRing_of_ringEquiv (R := Γ(X, (𝒰.f i).opensRange)) ?_
+    exact (IsOpenImmersion.ΓIsoTop (𝒰.f i)).symm.commRingCatIsoToRingEquiv
   · intro hCNoeth
-    let fS i : X.affineOpens := ⟨Scheme.Hom.opensRange (𝒰.f i), isAffineOpen_opensRange _⟩
-    apply isLocallyNoetherian_of_affine_cover (S := fS)
-    · rw [← Scheme.OpenCover.iSup_opensRange 𝒰]
-    intro i
-    apply isNoetherianRing_of_ringEquiv (R := Γ(𝒰.X i, ⊤))
-    apply CategoryTheory.Iso.commRingCatIsoToRingEquiv
-    exact IsOpenImmersion.ΓIsoTop (𝒰.f i)
+    exact isLocallyNoetherian_of_affine_cover (fun _ ↦ isAffineOpen_opensRange _)
+      𝒰.isOpenCover_opensRange fun i ↦ isNoetherianRing_of_ringEquiv _
+      (IsOpenImmersion.ΓIsoTop (𝒰.f i)).commRingCatIsoToRingEquiv
 
 -- Also see `LocallyOfFiniteType.isLocallyNoetherian`.
 lemma isLocallyNoetherian_of_isOpenImmersion {Y : Scheme} (f : X ⟶ Y) [IsOpenImmersion f]
     [IsLocallyNoetherian Y] : IsLocallyNoetherian X where
-  component_noetherian U :=
-    have : IsNoetherianRing ↑Γ(Y, f ''ᵁ ↑U) :=
-      IsLocallyNoetherian.component_noetherian ⟨_, U.property.image_of_isOpenImmersion f⟩
+  isNoetherianRing_obj U hU :=
+    have : IsNoetherianRing ↑Γ(Y, f ''ᵁ U) :=
+      (hU.image_of_isOpenImmersion f).isNoetherianRing
     isNoetherianRing_of_surjective _ _ _ (f.appIso U).commRingCatIsoToRingEquiv.surjective
 
 instance {U : X.Opens} [IsLocallyNoetherian X] : IsLocallyNoetherian U :=
@@ -160,14 +148,14 @@ instance {U : X.OpenCover} (i) [IsLocallyNoetherian X] : IsLocallyNoetherian (U.
 set_option backward.isDefEq.respectTransparency.types false in
 /-- If `𝒰` is an open cover of a scheme `X`, then `X` is locally Noetherian if and only if
 `𝒰.X i` are all locally Noetherian. -/
-theorem isLocallyNoetherian_iff_openCover (𝒰 : Scheme.OpenCover X) :
-    IsLocallyNoetherian X ↔ ∀ (i : 𝒰.I₀), IsLocallyNoetherian (𝒰.X i) := by
+theorem isLocallyNoetherian_iff_openCover (𝒰 : X.OpenCover) :
+    IsLocallyNoetherian X ↔ ∀ i, IsLocallyNoetherian (𝒰.X i) := by
   refine ⟨fun _ ↦ inferInstance, ?_⟩
   rw [isLocallyNoetherian_iff_of_affine_openCover (𝒰 := 𝒰.affineRefinement.openCover)]
   intro h i
   exact @isNoetherianRing_of_ringEquiv _ _ _ _
     (IsOpenImmersion.ΓIsoTop (PreZeroHypercover.f _ i.2)).symm.commRingCatIsoToRingEquiv
-    (IsLocallyNoetherian.component_noetherian ⟨_, isAffineOpen_opensRange _⟩)
+    (isAffineOpen_opensRange _).isNoetherianRing
 
 /-- If `R` is a Noetherian ring, `Spec R` is a Noetherian topological space. -/
 instance {R : CommRingCat} [IsNoetherianRing R] :
@@ -185,31 +173,38 @@ lemma noetherianSpace_of_isAffineOpen (U : X.Opens) (hU : IsAffineOpen U)
     (Scheme.restrictFunctorΓ.app (op U)).symm.commRingCatIsoToRingEquiv
   exact @noetherianSpace_of_isAffine _ hU _
 
+/-- Also see `noetherianSpace_of_isAffineOpen` which only requires the sections of `U` to be
+noetherian. -/
+lemma IsAffineOpen.noetherianSpace [IsLocallyNoetherian X] {U : X.Opens} (hU : IsAffineOpen U) :
+    NoetherianSpace U := by
+  have := hU.isNoetherianRing
+  exact noetherianSpace_of_isAffineOpen U hU
+
 instance {R : CommRingCat} [IsNoetherianRing R] : IsLocallyNoetherian (Spec R) :=
-  isLocallyNoetherian_of_affine_cover (S := fun _ : Unit ↦ ⟨⊤, isAffineOpen_top (Spec R)⟩) (by simp)
+  (isLocallyNoetherian_iff_of_affine_openCover (Scheme.coverOfIsIso.{0} (𝟙 _))).mpr
     fun _ ↦ isNoetherianRing_of_ringEquiv R (Scheme.ΓSpecIso R).symm.commRingCatIsoToRingEquiv
 
 @[simp]
 theorem isLocallyNoetherian_Spec {R : CommRingCat} :
     IsLocallyNoetherian (Spec R) ↔ IsNoetherianRing R where
   mp _ :=
-    have := IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top (Spec R)⟩
+    have := IsLocallyNoetherian.isNoetherianRing_obj _ (isAffineOpen_top (Spec R))
     isNoetherianRing_of_ringEquiv _ (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv
   mpr _ := inferInstance
+
+lemma QuasiCompact.of_isInducing {Z : Scheme} [IsLocallyNoetherian X]
+    {f : Z ⟶ X} (hf : Topology.IsInducing f) : QuasiCompact f := by
+  apply quasiCompact_iff_forall_isAffineOpen.mpr
+  intro U hU
+  rw [Scheme.Hom.coe_preimage, ← Set.preimage_inter_range]
+  apply hf.isCompact_preimage'
+  · exact (noetherianSpace_set_iff _).mp hU.noetherianSpace _ (by simp)
+  · exact Set.inter_subset_right
 
 /-- Any open immersion `Z ⟶ X` with `X` locally Noetherian is quasi-compact. -/
 @[stacks 01OX]
 instance (priority := 100) {Z : Scheme} [IsLocallyNoetherian X]
-    {f : Z ⟶ X} [IsOpenImmersion f] : QuasiCompact f := by
-  apply quasiCompact_iff_forall_isAffineOpen.mpr
-  intro U hU
-  rw [Opens.map_coe, ← Set.preimage_inter_range]
-  apply f.isOpenEmbedding.isInducing.isCompact_preimage'
-  · apply (noetherianSpace_set_iff _).mp
-    · convert! noetherianSpace_of_isAffineOpen U hU
-      apply IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
-    · exact Set.inter_subset_left
-  · exact Set.inter_subset_right
+    {f : Z ⟶ X} [IsOpenImmersion f] : QuasiCompact f := .of_isInducing f.isOpenEmbedding.isInducing
 
 set_option backward.isDefEq.respectTransparency.types false in
 /-- A locally Noetherian scheme is quasi-separated. -/
@@ -217,15 +212,12 @@ set_option backward.isDefEq.respectTransparency.types false in
 instance (priority := 100) IsLocallyNoetherian.quasiSeparatedSpace [IsLocallyNoetherian X] :
     QuasiSeparatedSpace X := by
   apply quasiSeparatedSpace_iff_forall_affineOpens.mpr
-  intro U V
-  have hInd := U.property.fromSpec.isOpenEmbedding.isInducing
+  intro U hU V hV
+  have hInd := hU.fromSpec.isOpenEmbedding.isInducing
   apply (hInd.isCompact_preimage_iff ?_).mp
   · rw [← Set.preimage_inter_range, IsAffineOpen.range_fromSpec, Set.inter_comm]
     apply hInd.isCompact_preimage'
-    · apply (noetherianSpace_set_iff _).mp
-      · convert! noetherianSpace_of_isAffineOpen U.val U.property
-        apply IsLocallyNoetherian.component_noetherian
-      · exact Set.inter_subset_left
+    · exact (noetherianSpace_set_iff _).mp hU.noetherianSpace _ (by simp)
     · rw [IsAffineOpen.range_fromSpec]
       exact Set.inter_subset_left
   · rw [IsAffineOpen.range_fromSpec]
@@ -264,69 +256,23 @@ instance (priority := low) {X Y : Scheme} (f : X ⟶ Y)
     LocallyOfFinitePresentation f := by
   refine ⟨fun {U hU V hV} hUV ↦ ?_⟩
   let := (f.appLE U V hUV).hom.toAlgebra
-  have : IsNoetherianRing Γ(Y, U) := IsLocallyNoetherian.component_noetherian ⟨U, hU⟩
+  have : IsNoetherianRing Γ(Y, U) := hU.isNoetherianRing
   exact Algebra.FinitePresentation.of_finiteType.mp (f.finiteType_appLE hU hV hUV)
 
 lemma LocallyOfFinitePresentation.iff_locallyOfFiniteType {X Y : Scheme} {f : X ⟶ Y}
     [IsLocallyNoetherian Y] : LocallyOfFinitePresentation f ↔ LocallyOfFiniteType f :=
   ⟨fun _ ↦ inferInstance, fun _ ↦ inferInstance⟩
 
-/-- A scheme `X` is Noetherian if it is locally Noetherian and compact. -/
-@[mk_iff]
-class IsNoetherian (X : Scheme) : Prop extends IsLocallyNoetherian X, CompactSpace X
-
-/-- A scheme is Noetherian if and only if it is covered by finitely many affine opens whose
-sections are Noetherian rings. -/
-theorem isNoetherian_iff_of_finite_iSup_eq_top {ι} [Finite ι] {S : ι → X.affineOpens}
-    (hS : (⨆ i, S i : X.Opens) = ⊤) :
-    IsNoetherian X ↔ ∀ i, IsNoetherianRing Γ(X, S i) := by
-  constructor
-  · intro h i
-    apply (isLocallyNoetherian_iff_of_iSup_eq_top hS).mp
-    exact h.toIsLocallyNoetherian
-  · intro h
-    convert IsNoetherian.mk
-    · exact isLocallyNoetherian_of_affine_cover hS h
-    · constructor
-      rw [← Opens.coe_top, ← hS, Opens.iSup_mk]
-      apply isCompact_iUnion
-      intro i
-      apply isCompact_iff_isCompact_univ.mpr
-      convert CompactSpace.isCompact_univ
-      have : NoetherianSpace (S i) := by
-        apply noetherianSpace_of_isAffineOpen (S i).val (S i).property
-      apply NoetherianSpace.compactSpace (S i)
-
-/-- A version of `isNoetherian_iff_of_finite_iSup_eq_top` using `Scheme.OpenCover`. -/
-theorem isNoetherian_iff_of_finite_affine_openCover {𝒰 : Scheme.OpenCover.{v, u} X}
-    [Finite 𝒰.I₀] [∀ i, IsAffine (𝒰.X i)] :
-    IsNoetherian X ↔ ∀ (i : 𝒰.I₀), IsNoetherianRing Γ(𝒰.X i, ⊤) := by
-  constructor
-  · intro h i
-    apply (isLocallyNoetherian_iff_of_affine_openCover _).mp
-    exact h.toIsLocallyNoetherian
-  · intro hNoeth
-    convert IsNoetherian.mk
-    · exact (isLocallyNoetherian_iff_of_affine_openCover _).mpr hNoeth
-    · exact Scheme.OpenCover.compactSpace 𝒰
-
 set_option backward.isDefEq.respectTransparency.types false in
 /-- A Noetherian scheme has a Noetherian underlying topological space. -/
 @[stacks 01OZ]
-instance (priority := 100) IsNoetherian.noetherianSpace [IsNoetherian X] :
+instance (priority := 100) IsNoetherian.noetherianSpace [IsLocallyNoetherian X] [CompactSpace X] :
     NoetherianSpace X := by
   apply TopologicalSpace.noetherian_univ_iff.mp
-  let 𝒰 := X.affineCover.finiteSubcover
-  rw [← 𝒰.iUnion_range]
-  suffices ∀ i : 𝒰.I₀, NoetherianSpace (Set.range (𝒰.f i)) by
-    apply NoetherianSpace.iUnion
-  intro i
-  have : IsAffine (𝒰.X i) := by
-    rw [X.affineCover.finiteSubcover_X]
-    apply Scheme.isAffine_affineCover
-  let U : X.affineOpens := ⟨Scheme.Hom.opensRange (𝒰.f i), isAffineOpen_opensRange _⟩
-  convert! noetherianSpace_of_isAffineOpen U.val U.property
-  apply IsLocallyNoetherian.component_noetherian
+  rw [← X.affineCover.finiteSubcover.iUnion_range]
+  have (i : _) :  NoetherianSpace (Set.range (X.affineCover.finiteSubcover.f i)) :=
+    (isAffineOpen_opensRange _).noetherianSpace
+  exact NoetherianSpace.iUnion _
 
 /-- Any morphism of schemes `f : X ⟶ Y` with `X` Noetherian is quasi-compact. -/
 @[stacks 01P0]
@@ -334,30 +280,14 @@ instance (priority := 100) quasiCompact_of_noetherianSpace_source {X Y : Scheme}
     [NoetherianSpace X] (f : X ⟶ Y) : QuasiCompact f :=
   ⟨fun _ _ _ => NoetherianSpace.isCompact _⟩
 
-/-- If `R` is a Noetherian ring, `Spec R` is a Noetherian scheme. -/
-instance {R : CommRingCat} [IsNoetherianRing R] : IsNoetherian (Spec R) where
-
-instance {R} [CommRing R] [IsNoetherianRing R] :
-    IsNoetherian <| Spec <| .of R := by
-  suffices IsNoetherianRing (CommRingCat.of R) by infer_instance
-  assumption
-
 instance [IsLocallyNoetherian X] {x : X} : IsNoetherianRing (X.presheaf.stalk x) := by
-  obtain ⟨U, hU, hU2, hU3⟩ := exists_isAffineOpen_mem_and_subset (U := ⊤) (x := x) (by simp)
-  have := AlgebraicGeometry.IsAffineOpen.isLocalization_stalk hU ⟨x, hU2⟩
-  exact @IsLocalization.isNoetherianRing _ _ (hU.primeIdealOf ⟨x, hU2⟩).asIdeal.primeCompl
-        (X.presheaf.stalk x) _ (X.presheaf.algebra_section_stalk ⟨x, hU2⟩)
-        this (IsLocallyNoetherian.component_noetherian ⟨U, hU⟩)
+  obtain ⟨U, hU, hU'⟩ := X.exists_isAffineOpen_and_mem x
+  lift x to U using hU'
+  have := hU.isLocalization_stalk x
+  exact IsLocalization.isNoetherianRing (hU.primeIdealOf x).asIdeal.primeCompl
+    (X.presheaf.stalk x) hU.isNoetherianRing
 
-/-- `R` is a Noetherian ring if and only if `Spec R` is a Noetherian scheme. -/
-@[simp]
-theorem isNoetherian_Spec {R : CommRingCat} :
-    IsNoetherian (Spec R) ↔ IsNoetherianRing R := by
-  simp [AlgebraicGeometry.isNoetherian_iff, (inferInstance : CompactSpace (Spec R))]
-
-/-- A Noetherian scheme has a finite number of irreducible components. -/
-@[stacks 0BA8]
-theorem finite_irreducibleComponents_of_isNoetherian [IsNoetherian X] :
-    (irreducibleComponents X).Finite := NoetherianSpace.finite_irreducibleComponents
+@[deprecated (since := "2026-12-15")] alias finite_irreducibleComponents_of_isNoetherian :=
+NoetherianSpace.finite_irreducibleComponents
 
 end AlgebraicGeometry

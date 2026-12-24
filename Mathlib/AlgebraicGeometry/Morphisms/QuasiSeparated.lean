@@ -55,10 +55,11 @@ class QuasiSeparated (f : X ⟶ Y) : Prop where
 attribute [instance] QuasiSeparated.quasiCompact_diagonal
 
 theorem quasiSeparatedSpace_iff_forall_affineOpens {X : Scheme} :
-    QuasiSeparatedSpace X ↔ ∀ U V : X.affineOpens, IsCompact (U ∩ V : Set X) := by
+    QuasiSeparatedSpace X ↔ ∀ U : X.Opens, IsAffineOpen U → ∀ V : X.Opens, IsAffineOpen V →
+      IsCompact (U ∩ V : Set X) := by
   rw [quasiSeparatedSpace_iff]
   constructor
-  · intro H U V; exact H U V U.val.is_open' U.property.isCompact V.val.is_open' V.property.isCompact
+  · intro H U hU V hV; exact H U V U.isOpen hU.isCompact V.isOpen hV.isCompact
   · intro H
     suffices
       ∀ (U : X.Opens) (_ : IsCompact U.carrier) (V : X.Opens) (_ : IsCompact V.carrier),
@@ -67,27 +68,26 @@ theorem quasiSeparatedSpace_iff_forall_affineOpens {X : Scheme} :
     intro U hU V hV
     refine compact_open_induction_on V hV ?_ ?_
     · simp
-    · intro S _ V hV
-      change IsCompact (U.carrier ∩ (S.carrier ∪ V.val))
+    · intro S _ V hV' hV
+      change IsCompact (U ∩ (S ∪ V) : Set X)
       rw [Set.inter_union_distrib_left]
       apply hV.union
       clear hV
       refine compact_open_induction_on U hU ?_ ?_
       · simp
-      · intro S _ W hW
-        change IsCompact ((S.carrier ∪ W.val) ∩ V.val)
+      · intro S _ W hW' hW
+        change IsCompact ((S ∪ W) ∩ V : Set X)
         rw [Set.union_inter_distrib_right]
-        apply hW.union
-        apply H
+        exact hW.union (H _ hW' _ hV')
 
 theorem quasiCompact_affineProperty_iff_quasiSeparatedSpace [IsAffine Y] (f : X ⟶ Y) :
-    AffineTargetMorphismProperty.diagonal (fun X _ _ _ ↦ CompactSpace X) f ↔
+    AffineTargetMorphismProperty.diagonal (fun X _ _ _ ↦ CompactSpace X) f ‹_› ↔
       QuasiSeparatedSpace X := by
   delta AffineTargetMorphismProperty.diagonal
   rw [quasiSeparatedSpace_iff_forall_affineOpens]
   constructor
-  · intro H U V
-    let g : pullback U.val.ι V.val.ι ⟶ X := pullback.fst _ _ ≫ U.val.ι
+  · intro H U (hU : IsAffine _) V (hV : IsAffine _)
+    let g : pullback U.ι V.ι ⟶ X := pullback.fst _ _ ≫ U.ι
     have e := g.isOpenEmbedding.isEmbedding.toHomeomorph
     rw [IsOpenImmersion.range_pullback_to_base_of_left, Scheme.Opens.range_ι, Scheme.Opens.range_ι]
       at e
@@ -99,7 +99,7 @@ theorem quasiCompact_affineProperty_iff_quasiSeparatedSpace [IsAffine Y] (f : X 
     rw [IsOpenImmersion.range_pullback_to_base_of_left] at e
     simp_rw [isCompact_iff_compactSpace] at H
     exact @Homeomorph.compactSpace _ _ _ _
-        (H ⟨_, isAffineOpen_opensRange f₁⟩ ⟨_, isAffineOpen_opensRange f₂⟩) e.symm
+        (H _ (isAffineOpen_opensRange f₁) _ (isAffineOpen_opensRange f₂)) e.symm
 
 theorem quasiSeparated_eq_diagonal_is_quasiCompact :
     @QuasiSeparated = MorphismProperty.diagonal @QuasiCompact := by ext; exact quasiSeparated_iff _
@@ -113,7 +113,6 @@ instance : HasAffineProperty @QuasiSeparated (fun X _ _ _ ↦ QuasiSeparatedSpac
 instance (priority := 900) (f : X ⟶ Y) [Mono f] :
     QuasiSeparated f where
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance quasiSeparated_isStableUnderComposition :
     MorphismProperty.IsStableUnderComposition @QuasiSeparated :=
   quasiSeparated_eq_diagonal_is_quasiCompact.symm ▸ inferInstance
@@ -121,7 +120,6 @@ instance quasiSeparated_isStableUnderComposition :
 instance : MorphismProperty.IsMultiplicative @QuasiSeparated where
   id_mem _ := inferInstance
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance quasiSeparated_isStableUnderBaseChange :
     MorphismProperty.IsStableUnderBaseChange @QuasiSeparated :=
   quasiSeparated_eq_diagonal_is_quasiCompact.symm ▸ inferInstance
@@ -175,7 +173,7 @@ theorem IsAffineOpen.isQuasiSeparated {U : X.Opens} (hU : IsAffineOpen U) :
 
 set_option backward.isDefEq.respectTransparency.types false in
 instance [QuasiSeparatedSpace X] : QuasiSeparated X.toSpecΓ :=
-  HasAffineProperty.iff_of_isAffine.mpr ‹_›
+  (HasAffineProperty.iff_of_isAffine _).mpr ‹_›
 
 set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
@@ -255,7 +253,7 @@ lemma QuasiCompact.of_comp (f : X ⟶ Y) (g : Y ⟶ Z) [QuasiCompact (f ≫ g)] 
 set_option backward.isDefEq.respectTransparency.types false in
 instance (priority := low) quasiCompact_of_compactSpace {X Y : Scheme} (f : X ⟶ Y)
     [CompactSpace X] [QuasiSeparatedSpace Y] : QuasiCompact f :=
-  have : QuasiCompact (f ≫ Y.toSpecΓ) := HasAffineProperty.iff_of_isAffine.mpr ‹_›
+  have : QuasiCompact (f ≫ Y.toSpecΓ) := (HasAffineProperty.iff_of_isAffine _).mpr ‹_›
   .of_comp f Y.toSpecΓ
 
 theorem quasiCompact_iff_compactSpace (f : X ⟶ Y) [QuasiSeparatedSpace Y] [CompactSpace Y] :
@@ -286,20 +284,20 @@ theorem exists_eq_pow_mul_of_is_compact_of_quasi_separated_space_aux_aux {X : To
   rw [e₁, e₂, mul_left_comm]
 
 theorem exists_eq_pow_mul_of_is_compact_of_quasi_separated_space_aux (X : Scheme)
-    (S : X.affineOpens) (U₁ U₂ : X.Opens) {n₁ n₂ : ℕ} {y₁ : Γ(X, U₁)}
+    (S : X.Opens) (hS : IsAffineOpen S) (U₁ U₂ : X.Opens) {n₁ n₂ : ℕ} {y₁ : Γ(X, U₁)}
     {y₂ : Γ(X, U₂)} {f : Γ(X, U₁ ⊔ U₂)}
-    {x : Γ(X, X.basicOpen f)} (h₁ : S.val ≤ U₁) (h₂ : S.val ≤ U₂)
+    {x : Γ(X, X.basicOpen f)} (h₁ : S ≤ U₁) (h₂ : S ≤ U₂)
     (e₁ : y₁ |_ X.basicOpen (f |_ U₁) =
       ((f |_ U₁ |_ X.basicOpen _) ^ n₁) * x |_ X.basicOpen _)
     (e₂ : y₂ |_ X.basicOpen (f |_ U₂) =
       ((f |_ U₂ |_ X.basicOpen _) ^ n₂) * x |_ X.basicOpen _) :
     ∃ n : ℕ, ∀ m, n ≤ m →
-      ((f |_ U₁) ^ (m + n₂) * y₁) |_ S.val = ((f |_ U₂) ^ (m + n₁) * y₂) |_ S.val := by
+      ((f |_ U₁) ^ (m + n₂) * y₁) |_ S = ((f |_ U₂) ^ (m + n₁) * y₂) |_ S := by
   obtain ⟨⟨_, n, rfl⟩, e⟩ :=
     (@IsLocalization.eq_iff_exists _ _ _ _ _ _
-      (S.property.isLocalization_basicOpen (f |_ S.val))
-        (((f |_ U₁) ^ n₂ * y₁) |_ S.val)
-        (((f |_ U₂) ^ n₁ * y₂) |_ S.val)).mp <| by
+      (hS.isLocalization_basicOpen (f |_ S))
+        (((f |_ U₁) ^ n₂ * y₁) |_ S)
+        (((f |_ U₂) ^ n₁ * y₂) |_ S)).mp <| by
     apply exists_eq_pow_mul_of_is_compact_of_quasi_separated_space_aux_aux (e₁ := e₁) (e₂ := e₂)
     · change X.basicOpen _ ≤ _
       simp only [TopCat.Presheaf.restrictOpenCommRingCat_apply, Scheme.basicOpen_res]
@@ -330,7 +328,7 @@ theorem exists_eq_pow_mul_of_isCompact_of_isQuasiSeparated (X : Scheme.{u}) (U :
     exact X.basicOpen_le f
   · -- Given `f : 𝒪(S ∪ U), x : 𝒪(X_f)`, we need to show that `f ^ n * x` is the restriction of
     -- some `y : 𝒪(S ∪ U)` for some `n : ℕ`.
-    intro S hS U hU hSU f x
+    intro S hS U hU' hU hSU f x
     -- We know that such `y₁, n₁` exists on `S` by the induction hypothesis.
     obtain ⟨n₁, y₁, hy₁⟩ :=
       hU (hSU.of_subset Set.subset_union_left) (X.presheaf.map (homOfLE le_sup_left).op f)
@@ -338,32 +336,31 @@ theorem exists_eq_pow_mul_of_isCompact_of_isQuasiSeparated (X : Scheme.{u}) (U :
     -- · rw [X.basicOpen_res]; exact inf_le_right
     -- We know that such `y₂, n₂` exists on `U` since `U` is affine.
     obtain ⟨n₂, y₂, hy₂⟩ :=
-      exists_eq_pow_mul_of_isAffineOpen X _ U.property (X.presheaf.map (homOfLE le_sup_right).op f)
+      exists_eq_pow_mul_of_isAffineOpen X _ hU' (X.presheaf.map (homOfLE le_sup_right).op f)
         (X.presheaf.map (homOfLE _).op x)
     dsimp only [TopCat.Presheaf.restrictOpenCommRingCat_apply] at hy₂
     -- swap; · rw [X.basicOpen_res]; exact inf_le_right
     -- Since `S ∪ U` is quasi-separated, `S ∩ U` can be covered by finite affine opens.
-    obtain ⟨s, hs', hs⟩ :=
+    obtain ⟨s, hs', hs'', hs⟩ :=
       isCompact_and_isOpen_iff_finite_and_eq_biUnion_affineOpens.mp
-        ⟨hSU _ _ Set.subset_union_left S.is_open' hS Set.subset_union_right U.val.is_open'
-            U.property.isCompact,
-          (S ⊓ U.val).is_open'⟩
+        ⟨hSU _ _ Set.subset_union_left S.is_open' hS Set.subset_union_right U.isOpen
+            hU'.isCompact,
+          (S ⊓ U).is_open'⟩
     have := hs'.to_subtype
     cases nonempty_fintype s
-    replace hs : S ⊓ U.val = iSup fun i : s => (i : X.Opens) := by ext1; simpa using hs
-    have hs₁ (i : s) : i.val.val ≤ S := by
-      refine le_trans ?_ (inf_le_left (b := U.val))
+    replace hs : S ⊓ U = iSup fun i : s ↦ (i : X.Opens) := by ext1; simpa using hs
+    have hs₁ (i : s) : i.val ≤ S := by
+      refine le_trans ?_ (inf_le_left (b := U))
       rw [hs]
       exact le_iSup (fun (i : s) => (i : X.Opens)) i
-    have hs₂ (i : s) : i.val.val ≤ U.val := by
+    have hs₂ (i : s) : i.val ≤ U := by
       refine le_trans ?_ (inf_le_right (a := S))
       rw [hs]
       exact le_iSup (fun (i : s) => (i : X.Opens)) i
     -- On each affine open in the intersection, we have `f ^ (n + n₂) * y₁ = f ^ (n + n₁) * y₂`
     -- for some `n` since `f ^ n₂ * y₁ = f ^ (n₁ + n₂) * x = f ^ n₁ * y₂` on `X_f`.
-    have := fun i ↦ exists_eq_pow_mul_of_is_compact_of_quasi_separated_space_aux
-      X i.val S U (hs₁ i) (hs₂ i) hy₁ hy₂
-    choose n hn using this
+    choose n hn using fun i ↦ exists_eq_pow_mul_of_is_compact_of_quasi_separated_space_aux
+      X i.val (hs'' _ i.prop) S U (hs₁ i) (hs₂ i) hy₁ hy₂
     -- We can thus choose a big enough `n` such that `f ^ (n + n₂) * y₁ = f ^ (n + n₁) * y₂`
     -- on `S ∩ U`.
     have :
@@ -371,9 +368,9 @@ theorem exists_eq_pow_mul_of_isCompact_of_isQuasiSeparated (X : Scheme.{u}) (U :
           (X.presheaf.map (homOfLE le_sup_left).op f ^ (Finset.univ.sup n + n₂) * y₁) =
         X.presheaf.map (homOfLE inf_le_right).op
           (X.presheaf.map (homOfLE le_sup_right).op f ^ (Finset.univ.sup n + n₁) * y₂) := by
-      fapply X.sheaf.eq_of_locally_eq' fun i : s => i.val.val
-      · refine fun i => homOfLE ?_; rw [hs]
-        exact le_iSup (fun (i : s) => (i : X.Opens)) i
+      fapply X.sheaf.eq_of_locally_eq' fun i : s ↦ i.val
+      · refine fun i ↦ homOfLE ?_; rw [hs]
+        exact le_iSup (fun (i : s) ↦ (i : X.Opens)) i
       · exact le_of_eq hs
       · intro i
         -- This unfolds `X.sheaf`
@@ -384,7 +381,7 @@ theorem exists_eq_pow_mul_of_isCompact_of_isQuasiSeparated (X : Scheme.{u}) (U :
     use Finset.univ.sup n + n₁ + n₂
     -- By the sheaf condition, since `f ^ (n + n₂) * y₁ = f ^ (n + n₁) * y₂`, it can be glued into
     -- the desired section on `S ∪ U`.
-    use (X.sheaf.objSupIsoProdEqLocus S U.val).inv ⟨⟨_ * _, _ * _⟩, this⟩
+    use (X.sheaf.objSupIsoProdEqLocus S U).inv ⟨⟨_ * _, _ * _⟩, this⟩
     refine (X.sheaf.objSupIsoProdEqLocus_inv_eq_iff _ _ _ (X.basicOpen_res _
       (homOfLE le_sup_left).op) (X.basicOpen_res _ (homOfLE le_sup_right).op)).mpr ⟨?_, ?_⟩
     · -- This unfolds `X.sheaf`
@@ -460,6 +457,6 @@ instance isIso_ΓSpec_adjunction_unit_app_basicOpen
     · exact isCompact_univ
     · exact isQuasiSeparated_univ
   · simp [RingHom.algebraMap_toAlgebra, ← CommRingCat.hom_comp, RingHom.algebraMap_toAlgebra,
-      ← Functor.map_comp]
+      Scheme.Hom.app_eq_appLE]
 
 end AlgebraicGeometry

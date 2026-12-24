@@ -36,7 +36,7 @@ namespace AlgebraicGeometry
 
 namespace Scheme
 
-instance : MorphismProperty.HasPullbacks IsOpenImmersion where
+instance : MorphismProperty.HasPullbacks @IsOpenImmersion where
   hasPullback _ _ := inferInstance
 
 /-- An open cover of a scheme `X` is a cover where all component maps are open immersions. -/
@@ -62,7 +62,7 @@ def affineCover (X : Scheme.{u}) : OpenCover X := by
     f x := ⟨(e x).inv ≫ X.toLocallyRingedSpace.ofRestrict _⟩
     mem₀ := by
       rw [presieve₀_mem_precoverage_iff]
-      refine ⟨fun x ↦ ⟨x, ⟨(e x).hom.base ⟨x, (U x).property⟩, ?_⟩⟩, inferInstance⟩
+      refine ⟨fun x ↦ ⟨x, ⟨(e x).hom.base ⟨x, (U x).property⟩, ?_⟩⟩, fun _ ↦ .mk⟩
       change ((((e x).hom ≫ (e x).inv).base ≫ (X.ofRestrict _).base)) ⟨x, _⟩ = x
       cat_disch }
 
@@ -95,8 +95,8 @@ def OpenCover.finiteSubcover {X : Scheme.{u}} (𝒰 : OpenCover.{v} X) [H : Comp
     exact ⟨⟨y, hy⟩, hy'⟩
   exact
     { I₀ := t
-      X := fun x => 𝒰.X (𝒰.idx x.val)
-      f := fun x => 𝒰.f (𝒰.idx x.val)
+      X x := 𝒰.X (𝒰.idx x.val)
+      f x := 𝒰.f (𝒰.idx x.val)
       mem₀ := by
         rw [presieve₀_mem_precoverage_iff]
         exact ⟨h, inferInstance⟩ }
@@ -108,16 +108,8 @@ theorem OpenCover.compactSpace {X : Scheme.{u}} (𝒰 : X.OpenCover) [Finite �
     [H : ∀ i, CompactSpace (𝒰.X i)] : CompactSpace X := by
   cases nonempty_fintype 𝒰.I₀
   rw [← isCompact_univ_iff, ← 𝒰.iUnion_range]
-  apply isCompact_iUnion
-  intro i
-  rw [isCompact_iff_compactSpace]
-  exact
-    @Homeomorph.compactSpace _ _ _ _ (H i)
-      (TopCat.homeoOfIso
-        (asIso
-          (IsOpenImmersion.isoOfRangeEq (𝒰.f i)
-            (X.ofRestrict (Opens.isOpenEmbedding ⟨_, (𝒰.map_prop i).base_open.isOpen_range⟩))
-            Subtype.range_coe.symm).hom.base))
+  exact isCompact_iUnion fun i ↦ isCompact_range (𝒰.f i).continuous
+
 /--
 An affine open cover of `X` consists of a family of open immersions into `X` from
 spectra of rings.
@@ -276,7 +268,8 @@ def affineBasisCoverOfAffine (R : CommRingCat.{u}) : OpenCover (Spec R) where
   mem₀ := by
     rw [presieve₀_mem_precoverage_iff]
     refine ⟨fun x ↦ ⟨1, ?_⟩, AlgebraicGeometry.Scheme.isOpenImmersion_SpecMap_localizationAway⟩
-    rw [Set.range_eq_univ.mpr ((TopCat.epi_iff_surjective _).mp _)]
+    dsimp
+    rw [← Scheme.Hom.coe_base, Set.range_eq_univ.mpr ((TopCat.epi_iff_surjective _).mp _)]
     · exact trivial
     · infer_instance
 
@@ -300,7 +293,7 @@ theorem affineBasisCover_map_range (X : Scheme.{u}) (x : X)
     Set.range (X.affineBasisCover.f ⟨x, r⟩) =
       (X.affineCover.f x) '' (PrimeSpectrum.basicOpen r).carrier := by
   simp only [affineBasisCover, Precoverage.ZeroHypercover.bind_toPreZeroHypercover, Set.range_comp,
-    PreZeroHypercover.bind_f, Hom.comp_base, TopCat.hom_comp, ContinuousMap.coe_comp]
+    PreZeroHypercover.bind_f, Scheme.Hom.coe_comp]
   congr
   exact (PrimeSpectrum.localization_away_comap_range (Localization.Away r) r :)
 

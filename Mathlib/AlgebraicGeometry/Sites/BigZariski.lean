@@ -52,7 +52,7 @@ def zariskiPretopology : Pretopology Scheme.{u} :=
 
 /-- The Zariski topology on the category of schemes. -/
 abbrev zariskiTopology : GrothendieckTopology Scheme.{u} :=
-  grothendieckTopology IsOpenImmersion
+  grothendieckTopology @IsOpenImmersion
 
 lemma zariskiTopology_eq : zariskiTopology.{u} = zariskiPretopology.toGrothendieck :=
   Precoverage.toGrothendieck_toPretopology_eq_toGrothendieck.symm
@@ -79,7 +79,7 @@ instance subcanonical_zariskiTopology : zariskiTopology.Subcanonical := by
 
 instance : Scheme.forgetToTop.{u}.IsContinuous zariskiTopology TopCat.grothendieckTopology := by
   rw [zariskiTopology, grothendieckTopology]
-  have : (precoverage IsOpenImmersion).PullbacksPreservedBy forgetToTop := by
+  have : (precoverage @IsOpenImmersion).PullbacksPreservedBy forgetToTop := by
     refine ⟨fun _ _ hR ↦ ⟨fun _ _ f _ hf _ ↦ ?_⟩⟩
     have : IsOpenImmersion f := hR.2 hf
     infer_instance

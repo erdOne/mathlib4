@@ -157,9 +157,9 @@ lemma stalkMap [FormallyUnramified f] (x : X) : (f.stalkMap x).hom.FormallyUnram
         RingHom.FormallyUnramified.isStableUnderBaseChange.localizationPreserves _ hf) ‹_› x
 
 instance [FormallyUnramified f] [LocallyOfFiniteType f] (x : X) :
-    letI : Algebra (Y.residueField (f.base x)) (X.residueField x) :=
+    letI : Algebra (Y.residueField (f x)) (X.residueField x) :=
       (f.residueFieldMap x).hom.toAlgebra
-    Algebra.IsSeparable (Y.residueField (f.base x)) (X.residueField x) := by
+    Algebra.IsSeparable (Y.residueField (f x)) (X.residueField x) := by
   algebraize [(f.stalkMap x).hom]
   have : IsLocalHom (algebraMap (Y.presheaf.stalk (f x)) (X.presheaf.stalk x)) :=
     inferInstanceAs <| IsLocalHom (f.stalkMap x).hom
@@ -202,33 +202,26 @@ protected lemma hom_ext {Z' Z : Scheme} (i : Z' ⟶ Z) (hi : IsNilpotent i.ker) 
       ← i.ker.support_pow (n + 1) (by simp), pow_succ, hn]
     simp
   refine Scheme.hom_ext_of_forall _ _ fun x ↦ ?_
-  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-    Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f (g₁ x))) isOpen_univ
-  obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU : V ≤ f ⁻¹ᵁ U⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hxU (f ⁻¹ᵁ U).isOpen
-  have : g₁.base = g₂.base := by ext x; obtain ⟨x, rfl⟩ := i.surjective x; congrm $hig x
-  obtain ⟨_, ⟨W, hW, rfl⟩, hxW, hWV : W ≤ _⟩ := Z.isBasis_affineOpens.exists_subset_of_mem_open
-    (And.intro hxV (by simpa [← this])) (g₁ ⁻¹ᵁ V ⊓ g₂ ⁻¹ᵁ V).isOpen
+  obtain ⟨U, hU, hxU⟩ := Y.exists_isAffineOpen_and_mem (f (g₁ x))
+  obtain ⟨V, hV, hxV, hVU⟩ := X.exists_isAffineOpen_and_mem_and_le (show g₁ x ∈ f ⁻¹ᵁ U from hxU)
+  have : ⇑g₁ = g₂ := by ext x; obtain ⟨x, rfl⟩ := i.surjective x; congrm $hig x
+  obtain ⟨W, hW, hxW, hWV⟩ := Z.exists_isAffineOpen_and_mem_and_le
+    (show x ∈ g₁ ⁻¹ᵁ V ⊓ g₂ ⁻¹ᵁ V from ⟨hxV, by simpa [this] using hxV⟩)
   refine ⟨W, hxW, ?_⟩
   have := f.formallyUnramified_appLE hU hV hVU
   algebraize [(f.appLE U V hVU).hom,
     ((g₁ ≫ f).appLE U W (by grw [hWV, inf_le_left, hVU]; rfl)).hom]
   let ψ₁ : Γ(X, V) →ₐ[Γ(Y, U)] Γ(Z, W) := { (g₁.appLE _ _ (hWV.trans inf_le_left)).hom with
-    commutes' r := by
-      simp [RingHom.algebraMap_toAlgebra, ← CategoryTheory.comp_apply, -CommRingCat.hom_comp,
-        Scheme.Hom.appLE_comp_appLE] }
+    commutes' r := by simp [RingHom.algebraMap_toAlgebra, ←comp_apply, -CommRingCat.hom_comp] }
   let ψ₂ : Γ(X, V) →ₐ[Γ(Y, U)] Γ(Z, W) := { (g₂.appLE _ _ (hWV.trans inf_le_right)).hom with
-    commutes' r := by
-      simp [RingHom.algebraMap_toAlgebra, ← CategoryTheory.comp_apply, -CommRingCat.hom_comp,
-        Scheme.Hom.appLE_comp_appLE, hgf, -Scheme.Hom.comp_appLE] }
+    commutes' r := by simp [RingHom.algebraMap_toAlgebra, ←comp_apply, -CommRingCat.hom_comp, hgf] }
   suffices ψ₁ = ψ₂ by
     simpa [ψ₁, ψ₂, -Iso.cancel_iso_hom_left, IsAffineOpen.isoSpec_hom] using
       congr(hW.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom ($this).toRingHom) ≫ hV.fromSpec)
   refine Algebra.FormallyUnramified.ext' (i.app W).hom ?_ ψ₁ ψ₂ ?_
   · obtain ⟨n, hn⟩ := hi
     exact ⟨n, by simpa using congr(($hn).ideal ⟨W, hW⟩)⟩
-  · simp [ψ₁, ψ₂, ← CategoryTheory.comp_apply, -CommRingCat.hom_comp, hig,
-      Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_comp_appLE, -Scheme.Hom.comp_appLE]
+  · simp [ψ₁, ψ₂, ← CategoryTheory.comp_apply, -CommRingCat.hom_comp, hig]
 
 /--
 To show that `f : X ⟶ Y` is formally unramified,

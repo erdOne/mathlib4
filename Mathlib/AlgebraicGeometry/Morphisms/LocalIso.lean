@@ -37,7 +37,7 @@ namespace IsLocalIso
 variable (f : X ⟶ Y)
 
 lemma eq_sourceLocalClosure_isOpenImmersion :
-    @IsLocalIso = sourceLocalClosure IsOpenImmersion IsOpenImmersion := by
+    @IsLocalIso = sourceLocalClosure @IsOpenImmersion @IsOpenImmersion := by
   ext
   rw [isLocalIso_iff, sourceLocalClosure.iff_forall_exists]
 

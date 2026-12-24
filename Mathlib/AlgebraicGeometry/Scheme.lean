@@ -85,18 +85,60 @@ def Hom.Simps.toLRSHom {X Y : Scheme.{u}} (f : X.Hom Y) :
 
 initialize_simps_projections Hom (toLRSHom' → toLRSHom)
 
+/-- Schemes are a full subcategory of locally ringed spaces. -/
+instance : Quiver Scheme where
+  Hom := Hom
+
+/--
+Given a morphism of schemes `f : X ⟶ Y`, this is the underlying map `X → Y` of types.
+
+This should not be used directly. Instead one should write `⇑f` if one needs the function,
+and write `f x` when one wants to apply it.
+`⇑f` is referred to as `coe` in lemma names, and `f x` is referred to as `apply`.
+-/
+@[implicit_reducible]
+def Hom.toFun {X Y : Scheme.{u}} (f : X ⟶ Y) : X → Y := f.base
+
+instance {X Y : Scheme.{u}} : CoeFun (X ⟶ Y) (fun _ ↦ X → Y) where
+  coe f := f.toFun
+
+open Lean PrettyPrinter.Delaborator SubExpr in
+/-- Pretty printer for coercing morphisms between schemes to functions. -/
+@[app_delab Scheme.Hom.toFun]
+meta def delabCoeFunNotation : Delab := whenPPOption getPPNotation do
+  guard <| (← getExpr).isAppOfArity ``Scheme.Hom.toFun 3
+  withNaryArg 2 do
+  `(⇑$(← delab))
+
+open Lean PrettyPrinter.Delaborator SubExpr in
+/-- Pretty printer for applying morphisms of schemes to set-theoretic points. -/
+@[app_delab Scheme.Hom.toFun]
+meta def delabCoeFunAppNotation : Delab := whenPPOption getPPNotation do
+  guard <| (← getExpr).isAppOfArity ``Scheme.Hom.toFun 4
+  let func ← do
+    withNaryArg 2 do
+    delab
+  `($func $(← withNaryArg 3 do delab))
+
 /-- Schemes are a full subcategory of locally ringed spaces.
 -/
 instance : Category Scheme where
-  Hom := Hom
-  id X := Hom.mk (𝟙 X.toLocallyRingedSpace)
-  comp f g := Hom.mk (f.toLRSHom ≫ g.toLRSHom)
+  id X := { toLRSHom'.base.hom'.toFun := id, __ := (𝟙 X.toLocallyRingedSpace:) }
+  comp f g := { toLRSHom'.base.hom'.toFun := ⇑g ∘ ⇑f, __ := f.toLRSHom ≫ g.toLRSHom }
 
-/-- `f ⁻¹ᵁ U` is notation for `(Opens.map f.base).obj U`, the preimage of an open set `U` under `f`.
-The preferred name in lemmas is `preimage` and it should be treated as an infix. -/
-scoped[AlgebraicGeometry] notation3:90 f:91 " ⁻¹ᵁ " U:90 =>
-  @Functor.obj (Scheme.Opens _) _ (Scheme.Opens _) _
-    (Opens.map (f : Scheme.Hom _ _).base) U
+@[continuity, fun_prop]
+lemma Hom.continuous {X Y : Scheme} (f : X ⟶ Y) : Continuous ⇑f := f.base.hom.continuous
+
+/-- The preimage of a `Scheme.Opens` under a morphism of schemes.
+This should be treated as an infix in lemma names. -/
+def Hom.preimage {X Y : Scheme} (f : X ⟶ Y) (U : Y.Opens) : X.Opens :=
+  ⟨f ⁻¹' U, U.isOpen.preimage f.continuous⟩
+
+@[inherit_doc Scheme.Hom.preimage]
+scoped[AlgebraicGeometry] notation3:90 f:91 " ⁻¹ᵁ " U:90 => Scheme.Hom.preimage f U
+
+theorem Hom.preimage_def {X Y : Scheme} (f : X ⟶ Y) (U : Y.Opens) :
+    f ⁻¹ᵁ U = (Opens.map f.base).obj U := rfl
 
 /-- `Γ(X, U)` is notation for `X.presheaf.obj (op U)`. -/
 scoped[AlgebraicGeometry] notation3 "Γ(" X ", " U ")" =>
@@ -104,48 +146,8 @@ scoped[AlgebraicGeometry] notation3 "Γ(" X ", " U ")" =>
     (LocallyRingedSpace.toSheafedSpace (Scheme.toLocallyRingedSpace X)))).obj
     (op (α := Scheme.Opens _) U)
 
-instance {X Y : Scheme.{u}} : CoeFun (X ⟶ Y) (fun _ ↦ X → Y) where
-  coe f := f.base
-
-open Lean PrettyPrinter.Delaborator SubExpr in
-/-- Pretty printer for coercing morphisms between schemes to functions. -/
-@[app_delab DFunLike.coe]
-meta def delabCoeFunNotation : Delab := whenPPOption getPPNotation do
-  guard <| (← getExpr).isAppOfArity ``DFunLike.coe 5
-  withNaryArg 4 do
-  guard <| (← getExpr).isAppOfArity ``CategoryTheory.ConcreteCategory.hom 9
-  withNaryArg 8 do
-  guard <| (← getExpr).isAppOfArity ``PresheafedSpace.Hom.base 5
-  withNaryArg 4 do
-  guard <| (← getExpr).isAppOfArity ``LocallyRingedSpace.Hom.toHom 3
-  withNaryArg 2 do
-  guard <| (← getExpr).isAppOfArity ``Scheme.Hom.toLRSHom' 3
-  withNaryArg 2 do
-  `(⇑$(← delab))
-
-open Lean PrettyPrinter.Delaborator SubExpr in
-/-- Pretty printer for applying morphisms of schemes to set-theoretic points. -/
-@[app_delab DFunLike.coe]
-meta def delabCoeFunAppNotation : Delab := whenPPOption getPPNotation do
-  guard <| (← getExpr).isAppOfArity ``DFunLike.coe 6
-  let func ← do
-    withNaryArg 4 do
-    guard <| (← getExpr).isAppOfArity ``CategoryTheory.ConcreteCategory.hom 9
-    withNaryArg 8 do
-    guard <| (← getExpr).isAppOfArity ``PresheafedSpace.Hom.base 5
-    withNaryArg 4 do
-    guard <| (← getExpr).isAppOfArity ``LocallyRingedSpace.Hom.toHom 3
-    withNaryArg 2 do
-    guard <| (← getExpr).isAppOfArity ``Scheme.Hom.toLRSHom' 3
-    withNaryArg 2 do
-    delab
-  `($func $(← withNaryArg 5 do delab))
-
 instance {X : Scheme.{u}} : Subsingleton Γ(X, ⊥) :=
   CommRingCat.subsingleton_of_isTerminal X.sheaf.isTerminalOfEmpty
-
-@[continuity, fun_prop]
-lemma Hom.continuous {X Y : Scheme} (f : X ⟶ Y) : Continuous f := by fun_prop
 
 /-- The structure sheaf of a scheme. -/
 protected abbrev sheaf (X : Scheme) :=
@@ -171,23 +173,69 @@ namespace Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y) {U U' : Y.Opens} {V V' : X.Opens}
 
+@[simp] lemma coe_base : ⇑f.base = ⇑f := rfl
+
+@[simp] lemma mem_preimage {x : X} {U : Opens Y} : x ∈ f ⁻¹ᵁ U ↔ f x ∈ U := .rfl
+
+@[simp] lemma coe_preimage {U : Opens Y} : f ⁻¹ᵁ U = f ⁻¹' U := rfl
+
+lemma preimage_sup {U V : Opens Y} : f ⁻¹ᵁ (U ⊔ V) = f ⁻¹ᵁ U ⊔ f ⁻¹ᵁ V := rfl
+lemma preimage_inf {U V : Opens Y} : f ⁻¹ᵁ (U ⊓ V) = f ⁻¹ᵁ U ⊓ f ⁻¹ᵁ V := rfl
+@[simp] lemma preimage_top : f ⁻¹ᵁ ⊤ = ⊤ := rfl
+@[simp] lemma preimage_bot : f ⁻¹ᵁ ⊥ = ⊥ := rfl
+
+lemma preimage_iSup {ι} (U : ι → Opens Y) : f ⁻¹ᵁ iSup U = ⨆ i, f ⁻¹ᵁ U i :=
+  Opens.ext (by simp)
+
+lemma iSup_preimage_eq_top {ι} {U : ι → Opens Y} (hU : iSup U = ⊤) :
+    ⨆ i, f ⁻¹ᵁ U i = ⊤ := f.preimage_iSup U ▸ hU ▸ rfl
+
+@[gcongr]
+lemma preimage_mono {U U' : Y.Opens} (hUU' : U ≤ U') :
+    f ⁻¹ᵁ U ≤ f ⁻¹ᵁ U' :=
+  fun _ ha ↦ hUU' ha
+
+@[simp] lemma id_preimage (U : X.Opens) : (𝟙 X) ⁻¹ᵁ U = U := rfl
+
+@[simp] lemma comp_preimage {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) (U) :
+    (f ≫ g) ⁻¹ᵁ U = f ⁻¹ᵁ g ⁻¹ᵁ U := rfl
+
+-- This should have higher priority than the one below.
+@[reassoc (attr := simp high)]
+theorem presheaf_map_eqToHom_comp
+    {X : Scheme} {U V W : X.Opensᵒᵖ} (e : U = V) (e' : V = W) :
+    X.presheaf.map (eqToHom e) ≫ X.presheaf.map (eqToHom e') =
+      X.presheaf.map (eqToHom (e.trans e')) := by
+  simp only [eqToHom_map_comp]
+
+-- This is inverse to the usual `Functor.map_comp` direction but is the more useful direction
+-- in this context. Consider backporting this to `TopCat.Presheaf` if proven to be useful.
+@[reassoc (attr := simp)]
+theorem presheaf_map_comp
+    {X : Scheme} {U V W : X.Opensᵒᵖ} (f : U ⟶ V) (g : V ⟶ W) :
+    X.presheaf.map f ≫ X.presheaf.map g =
+      X.presheaf.map (homOfLE (g.unop.le.trans f.unop.le)).op := by
+  simp only [← Functor.map_comp]
+  rfl
+
 /--
 Given a morphism of schemes `f : X ⟶ Y`, and open `U ⊆ Y`,
 this is the induced map `Γ(Y, U) ⟶ Γ(X, f ⁻¹ᵁ U)`.
 
 This is treated as a suffix in lemma names.
 -/
-abbrev app (U : Y.Opens) : Γ(Y, U) ⟶ Γ(X, f ⁻¹ᵁ U) :=
+def app (U : Y.Opens) : Γ(Y, U) ⟶ Γ(X, f ⁻¹ᵁ U) :=
   f.c.app (op U)
 
 /-- Given a morphism of schemes `f : X ⟶ Y`, this is the induced map `Γ(Y, ⊤) ⟶ Γ(X, ⊤)`.
 This is treated as a suffix in lemma names. -/
-abbrev appTop : Γ(Y, ⊤) ⟶ Γ(X, ⊤) :=
+def appTop : Γ(Y, ⊤) ⟶ Γ(X, ⊤) :=
   f.app ⊤
 
 @[reassoc]
 lemma naturality (i : op U' ⟶ op U) :
-    Y.presheaf.map i ≫ f.app U = f.app U' ≫ X.presheaf.map ((Opens.map f.base).map i.unop).op :=
+    Y.presheaf.map i ≫ f.app U = f.app U' ≫
+      X.presheaf.map (homOfLE (by exact Set.preimage_mono i.unop.le)).op :=
   f.c.naturality i
 
 /--
@@ -202,8 +250,7 @@ def appLE (U : Y.Opens) (V : X.Opens) (e : V ≤ f ⁻¹ᵁ U) : Γ(Y, U) ⟶ Γ
 @[reassoc (attr := simp)]
 lemma appLE_map (e : V ≤ f ⁻¹ᵁ U) (i : op V ⟶ op V') :
     f.appLE U V e ≫ X.presheaf.map i = f.appLE U V' (i.unop.le.trans e) := by
-  rw [Hom.appLE, Category.assoc, ← Functor.map_comp]
-  rfl
+  simp [Hom.appLE]
 
 @[reassoc]
 lemma appLE_map' (e : V ≤ f ⁻¹ᵁ U) (i : V = V') :
@@ -214,17 +261,20 @@ lemma appLE_map' (e : V ≤ f ⁻¹ᵁ U) (i : V = V') :
 lemma map_appLE (e : V ≤ f ⁻¹ᵁ U) (i : op U' ⟶ op U) :
     Y.presheaf.map i ≫ f.appLE U V e =
       f.appLE U' V (e.trans ((Opens.map f.base).map i.unop).le) := by
-  rw [Hom.appLE, f.naturality_assoc, ← Functor.map_comp]
-  rfl
+  simp [Hom.appLE, f.naturality_assoc]
 
 @[reassoc]
 lemma map_appLE' (e : V ≤ f ⁻¹ᵁ U) (i : U' = U) :
     Y.presheaf.map (eqToHom i).op ≫ f.appLE U' V (i ▸ e) = f.appLE U V e :=
   map_appLE _ _ _
 
+@[simp]
 lemma app_eq_appLE {U : Y.Opens} :
     f.app U = f.appLE U _ le_rfl := by
   simp [Hom.appLE]
+
+lemma appTop_eq_appLE : f.appTop = f.appLE ⊤ ⊤ (by simp) :=
+  f.app_eq_appLE ..
 
 lemma appLE_eq_app {U : Y.Opens} :
     f.appLE U (f ⁻¹ᵁ U) le_rfl = f.app U :=
@@ -247,36 +297,12 @@ protected lemma ext {f g : X ⟶ Y} (h_base : f.base = g.base)
   apply LocallyRingedSpace.Hom.ext'
   ext : 1
   · exact h_base
-  · aesop
+  · ext U : 2
+    simpa [-app_eq_appLE] using! h_app U.unop
 
 /-- An alternative ext lemma for scheme morphisms. -/
 protected lemma ext' {f g : X ⟶ Y} (h : f.toLRSHom = g.toLRSHom) : f = g := by
   cases f; cases g; congr 1
-
-lemma mem_preimage {x : X} {U : Opens Y} : x ∈ f ⁻¹ᵁ U ↔ f x ∈ U := .rfl
-
-lemma coe_preimage {U : Opens Y} : f ⁻¹ᵁ U = f ⁻¹' U := rfl
-
-lemma preimage_sup {U V : Opens Y} : f ⁻¹ᵁ (U ⊔ V) = f ⁻¹ᵁ U ⊔ f ⁻¹ᵁ V := rfl
-lemma preimage_inf {U V : Opens Y} : f ⁻¹ᵁ (U ⊓ V) = f ⁻¹ᵁ U ⊓ f ⁻¹ᵁ V := rfl
-lemma preimage_top : f ⁻¹ᵁ ⊤ = ⊤ := rfl
-@[simp] lemma preimage_bot : f ⁻¹ᵁ ⊥ = ⊥ := rfl
-
-lemma preimage_iSup {ι} (U : ι → Opens Y) : f ⁻¹ᵁ iSup U = ⨆ i, f ⁻¹ᵁ U i :=
-  Opens.ext (by simp)
-
-lemma iSup_preimage_eq_top {ι} {U : ι → Opens Y} (hU : iSup U = ⊤) :
-    ⨆ i, f ⁻¹ᵁ U i = ⊤ := f.preimage_iSup U ▸ hU ▸ rfl
-
-@[gcongr]
-lemma preimage_mono {U U' : Y.Opens} (hUU' : U ≤ U') :
-    f ⁻¹ᵁ U ≤ f ⁻¹ᵁ U' :=
-  fun _ ha ↦ hUU' ha
-
-lemma id_preimage (U : X.Opens) : (𝟙 X) ⁻¹ᵁ U = U := rfl
-
-lemma comp_preimage {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) (U) :
-    (f ≫ g) ⁻¹ᵁ U = f ⁻¹ᵁ g ⁻¹ᵁ U := rfl
 
 end Hom
 
@@ -332,6 +358,9 @@ noncomputable def Hom.homeomorph {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIso (C := S
 lemma Hom.homeomorph_apply {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIso (C := Scheme) f] (x) :
     f.homeomorph x = f x := rfl
 
+theorem Hom.isHomeomorph {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIso f] :
+    IsHomeomorph f := f.homeomorph.isHomeomorph
+
 instance hasCoeToTopCat : CoeOut Scheme TopCat where
   coe X := X.carrier
 
@@ -359,9 +388,19 @@ namespace Hom
 theorem id_base (X : Scheme) : (𝟙 X :).base = 𝟙 _ :=
   rfl
 
+@[simp] theorem coe_id (X : Scheme) : ⇑(𝟙 X) = id := rfl
+
+theorem id_apply (X : Scheme) (x : X) : 𝟙 X x = x := rfl
+
+example (X : Scheme) (x : X) : 𝟙 X x = x := by with_implicit rfl
+
 @[simp]
 theorem id_app {X : Scheme} (U : X.Opens) :
     (𝟙 X :).app U = 𝟙 _ := rfl
+
+@[simp]
+theorem id_appLE {X : Scheme} (U V : X.Opens) (e : V ≤ 𝟙 X ⁻¹ᵁ U) :
+    (𝟙 X :).appLE U V e = X.presheaf.map (homOfLE (id_preimage U ▸ e)).op := rfl
 
 theorem id_appTop {X : Scheme} :
     (𝟙 X :).appTop = 𝟙 _ :=
@@ -377,32 +416,37 @@ theorem comp_base {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).base = f.base ≫ g.base :=
   rfl
 
+@[simp]
+theorem coe_comp {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) :
+    ⇑(f ≫ g) = g ∘ f := rfl
+
 theorem comp_apply {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) (x : X) :
-    (f ≫ g) x = g (f x) := by
-  simp
+    (f ≫ g) x = g (f x) := rfl
+
+example {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) (x : X) :
+    (f ≫ g) x = g (f x) := by with_implicit rfl
 
 @[simp, reassoc] -- reassoc lemma does not need `simp`
 theorem comp_app {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) (U) :
     (f ≫ g).app U = g.app U ≫ f.app _ :=
   rfl
 
-@[reassoc]
+@[simp, reassoc]
 theorem comp_appTop {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) :
     (f ≫ g).appTop = g.appTop ≫ f.appTop :=
   rfl
 
-@[reassoc]
+-- This is in the inverse direction to "pusing field projection inwards" but
+-- is often a useful direction.
+@[reassoc (attr := simp)]
 theorem appLE_comp_appLE {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) (U V W e₁ e₂) :
     g.appLE U V e₁ ≫ f.appLE V W e₂ =
       (f ≫ g).appLE U W (e₂.trans ((Opens.map f.base).map (homOfLE e₁)).le) := by
-  dsimp [Hom.appLE]
-  rw [Category.assoc, f.naturality_assoc, ← Functor.map_comp]
-  rfl
+  simp [Hom.appLE, -Hom.app_eq_appLE, f.naturality_assoc]
 
-set_option backward.isDefEq.respectTransparency.types false in
-@[simp, reassoc] -- reassoc lemma does not need `simp`
+@[reassoc]
 theorem comp_appLE {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) (U V e) :
-    (f ≫ g).appLE U V e = g.app U ≫ f.appLE _ V e := by
+    (f ≫ g).appLE U V e = g.app U ≫ f.appLE _ V (comp_preimage f g U ▸ e) := by
   rw [g.app_eq_appLE, appLE_comp_appLE]
 
 theorem congr_app {X Y : Scheme} {f g : X ⟶ Y} (e : f = g) (U) :
@@ -431,18 +475,22 @@ instance {X Y : Scheme} (f : X ⟶ Y) [IsIso f] (U) : IsIso (f.app U) :=
   haveI := PresheafedSpace.c_isIso_of_iso f.toPshHom
   NatIso.isIso_app_of_isIso f.c _
 
-set_option backward.isDefEq.respectTransparency false in
+instance {X Y : Scheme} (f : X ⟶ Y) [IsIso f] : IsIso f.appTop := inferInstanceAs (IsIso (f.app ⊤))
+
 @[simp]
 theorem inv_app {X Y : Scheme} (f : X ⟶ Y) [IsIso f] (U : X.Opens) :
     (inv f).app U =
-      X.presheaf.map (eqToHom (show (f ≫ inv f) ⁻¹ᵁ U = U by rw [IsIso.hom_inv_id]; rfl)).op ≫
+      X.presheaf.map (eqToHom (by simp [← comp_preimage])).op ≫
         inv (f.app ((inv f) ⁻¹ᵁ U)) := by
-  rw [IsIso.eq_comp_inv, ← comp_app, congr_app (IsIso.hom_inv_id f), id_app, Category.id_comp]
+  simp [IsIso.eq_comp_inv, app_eq_appLE, appLE_comp_appLE]
+  rfl
 
 set_option backward.isDefEq.respectTransparency false in
+@[simp]
 theorem inv_appTop {X Y : Scheme} (f : X ⟶ Y) [IsIso f] :
-    (inv f).appTop = inv f.appTop := by simp
+    (inv f).appTop = inv f.appTop := by simp [Scheme.Hom.appTop, -app_eq_appLE]
 
+attribute [-simp] coe_base in
 /-- Copies a morphism with a different underlying map -/
 def copyBase {X Y : Scheme} (f : X.Hom Y) (g : X → Y) (h : f.base = g) : X ⟶ Y where
   base := TopCat.ofHom ⟨g, by rw [← h]; fun_prop⟩
@@ -465,9 +513,11 @@ end Hom
 end Scheme
 
 /-- The spectrum of a commutative ring, as a scheme. -/
+@[implicit_reducible]
 def Spec (R : CommRingCat) : Scheme where
+  toLocallyRingedSpace.carrier := TopCat.of (PrimeSpectrum R)
+  __ := Spec.locallyRingedSpaceObj R
   local_affine _ := ⟨⟨⊤, trivial⟩, R, ⟨(Spec.toLocallyRingedSpace.obj (op R)).restrictTopIso⟩⟩
-  toLocallyRingedSpace := Spec.locallyRingedSpaceObj R
 
 theorem Spec_toLocallyRingedSpace (R : CommRingCat) :
     (Spec R).toLocallyRingedSpace = Spec.locallyRingedSpaceObj R :=
@@ -512,6 +562,15 @@ lemma Spec.map_inv {R S : CommRingCat} (f : R ⟶ S) [IsIso f] :
   change Scheme.Spec.map (inv f).op = inv (Scheme.Spec.map f.op)
   rw [op_inv, ← Scheme.Spec.map_inv]
 
+/-- Isomorphic rings have isomorpic spectra (as schemes). -/
+@[simps! hom inv]
+def Spec.mapIso {R S : CommRingCat} (e : R ≅ S) : Spec S ≅ Spec R :=
+  Scheme.Spec.mapIso e.op
+
+instance {R S : Type _} [CommRing R] [CommRing S] (e : R ≃+* S) :
+    IsIso (Spec.map (CommRingCat.ofHom (e : R →+* S))) :=
+  inferInstanceAs (IsIso (Spec.mapIso e.toCommRingCatIso).hom)
+
 /-- `Spec R` with the specialization order is order isomorphic to the dual of the prime
 spectrum of `R`. -/
 @[simps]
@@ -545,12 +604,53 @@ lemma Spec.map_app (U) :
 lemma Spec.map_appLE {U V} (e : U ≤ Spec.map f ⁻¹ᵁ V) :
     (Spec.map f).appLE V U e = CommRingCat.ofHom (StructureSheaf.comap f.hom V U e) := rfl
 
+example (R : CommRingCat.{u}) : (Spec R).carrier = PrimeSpectrum R := by with_implicit rfl
+
 instance {A : CommRingCat} [Nontrivial A] : Nonempty (Spec A) :=
   inferInstanceAs <| Nonempty (PrimeSpectrum A)
+
+instance (R : CommRingCat) [IsLocalRing R] : OrderBot (Spec R) where
+  bot := IsLocalRing.closedPoint R
+  bot_le x := (PrimeSpectrum.le_iff_specializes ..).mp
+    (IsLocalRing.le_maximalIdeal x.isPrime.ne_top)
+
+lemma specializes_bot {R : CommRingCat} [IsLocalRing R] (x : Spec R) : x ⤳ ⊥ := bot_le (a := x)
+
+@[simp]
+lemma Spec.map_bot {R S : CommRingCat} (f : R ⟶ S) [IsLocalHom f.hom] [IsLocalRing R]
+    [IsLocalRing S] : Spec.map f ⊥ = ⊥ :=
+  PrimeSpectrum.ext <| ((IsLocalRing.local_hom_tfae f.hom).out 1 5 rfl rfl).mp ‹_›
+
+@[deprecated (since := "2026-12-15")] alias Spec_closedPoint := Spec.map_bot
+
+instance {R : CommRingCat} [Subsingleton R] : IsEmpty (Spec R) :=
+  inferInstanceAs <| IsEmpty (PrimeSpectrum R)
+
+instance {R : Type*} [CommRing R] [Subsingleton R] : IsEmpty (Spec ↧R) :=
+  inferInstanceAs <| IsEmpty (PrimeSpectrum R)
+
+noncomputable
+instance (R : CommRingCat) (U : (Spec R).Opens) : Algebra R Γ(Spec R, U) :=
+  inferInstanceAs (Algebra R ((Spec.structureSheaf R).presheaf.obj _))
+
+instance (R : CommRingCat) (f : R) : IsLocalization.Away f Γ(Spec R, PrimeSpectrum.basicOpen f) :=
+  inferInstanceAs (IsLocalization.Away f
+    ((Spec.structureSheaf R).presheaf.obj (.op <| PrimeSpectrum.basicOpen f)))
+
+noncomputable
+instance (R : CommRingCat) (x : Spec R) : Algebra R ((Spec R).presheaf.stalk x) :=
+  inferInstanceAs (Algebra R ((Spec.structureSheaf R).presheaf.stalk _))
+
+noncomputable
+instance (R : CommRingCat) (x : Spec R) :
+    IsLocalization.AtPrime ((Spec R).presheaf.stalk x) x.asIdeal :=
+  inferInstanceAs (IsLocalization.AtPrime ((Spec.structureSheaf R).presheaf.stalk _) _)
 
 end
 
 namespace Scheme
+
+section empty
 
 theorem isEmpty_of_commSq {W X Y S : Scheme.{u}} {f : X ⟶ S} {g : Y ⟶ S}
     {i : W ⟶ X} {j : W ⟶ Y} (h : CommSq i j f g)
@@ -570,8 +670,26 @@ def empty : Scheme where
 instance : EmptyCollection Scheme :=
   ⟨empty⟩
 
+/-- The map from the empty scheme. -/
+@[simps]
+def emptyTo (X : Scheme.{u}) : ∅ ⟶ X :=
+  ⟨{  base := TopCat.ofHom ⟨fun x => PEmpty.elim x, by fun_prop⟩
+      c := { app := fun _ => CommRingCat.punitIsTerminal.from _ } }, fun x => PEmpty.elim x⟩
+
+@[ext]
+theorem empty_ext {X : Scheme.{u}} (f g : ∅ ⟶ X) : f = g :=
+  Scheme.Hom.ext' (Subsingleton.elim (α := ∅ ⟶ _) _ _)
+
+theorem eq_emptyTo {X : Scheme.{u}} (f : ∅ ⟶ X) : f = Scheme.emptyTo X :=
+  Scheme.empty_ext f (Scheme.emptyTo X)
+
+instance : IsEmpty (∅ : Scheme.{u}) :=
+  show IsEmpty PEmpty by infer_instance
+
+end empty
+
 /-- The global sections as a functor. For the global section themselves, use `Γ(X, ⊤)` instead. -/
-def Γ : Schemeᵒᵖ ⥤ CommRingCat :=
+@[implicit_reducible] def Γ : Schemeᵒᵖ ⥤ CommRingCat :=
   Scheme.forgetToLocallyRingedSpace.op ⋙ LocallyRingedSpace.Γ
 
 theorem Γ_def : Γ = Scheme.forgetToLocallyRingedSpace.op ⋙ LocallyRingedSpace.Γ :=
@@ -807,7 +925,7 @@ lemma zeroLocus_mono {U : X.Opens} {s t : Set Γ(X, U)} (h : s ⊆ t) :
 lemma preimage_zeroLocus {X Y : Scheme.{u}} (f : X ⟶ Y) {U : Y.Opens} (s : Set Γ(Y, U)) :
     f ⁻¹' Y.zeroLocus s = X.zeroLocus ((f.app U).hom '' s) := by
   ext
-  simp [← Scheme.preimage_basicOpen]
+  simp [← Scheme.preimage_basicOpen, -Hom.app_eq_appLE]
 
 @[simp]
 lemma zeroLocus_univ {U : X.Opens} :
@@ -860,14 +978,11 @@ theorem Scheme.SpecMap_presheaf_map_eqToHom {X : Scheme} {U V : X.Opens} (h : U 
   refine (Scheme.Hom.congr_app this _).trans ?_
   simp [eqToHom_map]
 
-lemma germ_eq_zero_of_pow_mul_eq_zero {X : Scheme.{u}} {U : Opens X} (x : U) {f s : Γ(X, U)}
-    (hx : x.val ∈ X.basicOpen s) {n : ℕ} (hf : s ^ n * f = 0) :
-    X.presheaf.germ U x x.property f = 0 := by
-  rw [Scheme.mem_basicOpen X s x x.property] at hx
-  have hu : IsUnit (X.presheaf.germ _ x x.property (s ^ n)) := by
-    rw [map_pow]
-    exact IsUnit.pow n hx
-  rw [← hu.mul_right_eq_zero, ← map_mul, hf, map_zero]
+lemma germ_eq_zero_of_pow_mul_eq_zero {X : Scheme.{u}} {U : Opens X}
+    {x : X} {f s : Γ(X, U)} (hx : x ∈ X.basicOpen s) {n : ℕ} (hf : s ^ n * f = 0) :
+    X.presheaf.germ U x (X.basicOpen_le s hx) f = 0 := by
+  rw [Scheme.mem_basicOpen X s x (X.basicOpen_le s hx)] at hx
+  rw [← (hx.pow n).mul_right_eq_zero, ← map_pow, ← map_mul, hf, map_zero]
 
 @[reassoc (attr := simp)]
 lemma Scheme.hom_base_inv_base {X Y : Scheme.{u}} (e : X ≅ Y) :
@@ -906,6 +1021,10 @@ theorem Spec_zeroLocus {R : CommRingCat} (s : Set Γ(Spec R, ⊤)) :
   exact (ConcreteCategory.bijective_of_isIso (C := CommRingCat) _).2
 section Stalks
 
+/-- Equal points have isomorphic stalks. -/
+abbrev Scheme.stalkCongr (X : Scheme) {x y : X} (e : x = y) :
+    X.presheaf.stalk x ≅ X.presheaf.stalk y := X.presheaf.stalkCongr (.of_eq e)
+
 namespace Scheme.Hom
 
 variable {X Y : Scheme.{u}} (f : X ⟶ Y)
@@ -918,99 +1037,103 @@ lemma stalkMap_id (X : Scheme.{u}) (x : X) :
     (𝟙 X : X ⟶ X).stalkMap x = 𝟙 (X.presheaf.stalk x) :=
   PresheafedSpace.stalkMap.id _ x
 
+@[reassoc]
 lemma stalkMap_comp {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z) (x : X) :
     (f ≫ g : X ⟶ Z).stalkMap x = g.stalkMap (f x) ≫ f.stalkMap x :=
   PresheafedSpace.stalkMap.comp f.toPshHom g.toPshHom x
 
-@[reassoc]
-lemma stalkSpecializes_stalkMap (x x' : X)
-    (h : x ⤳ x') : Y.presheaf.stalkSpecializes (f.base.hom.map_specializes h) ≫ f.stalkMap x =
-      f.stalkMap x' ≫ X.presheaf.stalkSpecializes h :=
-  PresheafedSpace.stalkMap.stalkSpecializes_stalkMap f.toPshHom h
+-- This is in the inverse direction to "pusing field projection inwards" but
+-- is often a useful direction.
+attribute [simp←] stalkMap_comp stalkMap_comp_assoc
 
-lemma stalkSpecializes_stalkMap_apply (x x' : X) (h : x ⤳ x') (y) :
-    f.stalkMap x (Y.presheaf.stalkSpecializes (f.base.hom.map_specializes h) y) =
-      (X.presheaf.stalkSpecializes h (f.stalkMap x' y)) :=
-  congr($(CommRingCat.hom_ext_iff.mp (stalkSpecializes_stalkMap f x x' h)) y)
+@[reassoc (attr := simp), elementwise (attr := simp)]
+lemma stalkMap_stalkSpecializes (x x' : X)
+    (h : x ⤳ x') : f.stalkMap x' ≫ X.presheaf.stalkSpecializes h =
+      Y.presheaf.stalkSpecializes (h.map f.continuous) ≫ f.stalkMap x :=
+  (PresheafedSpace.stalkMap.stalkSpecializes_stalkMap f.toPshHom h).symm
+
+@[deprecated (since := "2026-12-21")] alias stalkSpecializes_stalkMap := stalkMap_stalkSpecializes
+
+@[deprecated (since := "2026-12-21")]
+alias stalkSpecializes_stalkMap_assoc := stalkMap_stalkSpecializes_assoc
+
+@[deprecated (since := "2026-12-21")]
+alias stalkSpecializes_stalkMap_apply := stalkMap_stalkSpecializes_apply
 
 @[reassoc]
 lemma stalkMap_congr (f g : X ⟶ Y) (hfg : f = g) (x x' : X)
-    (hxx' : x = x') : f.stalkMap x ≫ (X.presheaf.stalkCongr (.of_eq hxx')).hom =
-      (Y.presheaf.stalkCongr (.of_eq <| hfg ▸ hxx' ▸ rfl)).hom ≫ g.stalkMap x' :=
+    (hxx' : x = x') : f.stalkMap x ≫ (X.stalkCongr hxx').hom =
+      (Y.stalkCongr (hfg ▸ hxx' ▸ rfl)).hom ≫ g.stalkMap x' :=
   LocallyRingedSpace.stalkMap_congr f.toLRSHom g.toLRSHom congr(($hfg).toLRSHom) x x' hxx'
 
 @[reassoc]
 lemma stalkMap_congr_hom (f g : X ⟶ Y) (hfg : f = g) (x : X) :
-    f.stalkMap x = (Y.presheaf.stalkCongr (.of_eq <| hfg ▸ rfl)).hom ≫ g.stalkMap x :=
+    f.stalkMap x = (Y.stalkCongr (hfg ▸ rfl)).hom ≫ g.stalkMap x :=
   LocallyRingedSpace.stalkMap_congr_hom f.toLRSHom g.toLRSHom congr(($hfg).toLRSHom) x
+
+open Lean Meta Simp in
+/-- A simproc simplifying `f.stalkMap x` to `_ ≫ g.stalkMap x` when `f` simps to `g`. -/
+simproc ↓simplifyStalkMap (stalkMap _ _) := fun e ↦ do
+  trace[debug] m!"hello {e}"
+  let_expr stalkMap _ _ f x := e | return .continue
+  trace[debug] m!"hello2 {e}"
+  let r ← simp f
+  if r.expr == f then return .continue
+  let h ← r.getProof
+  let proof ← mkAppM ``stalkMap_congr_hom #[f, r.expr, h, x]
+  return .done
+    { expr := (← inferType proof).appArg!
+      proof? := some proof }
 
 @[reassoc]
 lemma stalkMap_congr_point (x x' : X) (hxx' : x = x') :
-    f.stalkMap x ≫ (X.presheaf.stalkCongr (.of_eq hxx')).hom =
-      (Y.presheaf.stalkCongr (.of_eq <| hxx' ▸ rfl)).hom ≫ f.stalkMap x' :=
-  LocallyRingedSpace.stalkMap_congr_point f.toLRSHom x x' hxx'
+    f.stalkMap x = (Y.presheaf.stalkCongr (.of_eq <| hxx' ▸ rfl)).hom ≫
+      f.stalkMap x' ≫ (X.stalkCongr hxx'.symm).hom := by
+  rw [← Category.assoc, ← Iso.comp_inv_eq]
+  exact LocallyRingedSpace.stalkMap_congr_point f.toLRSHom x x' hxx'
 
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 lemma stalkMap_hom_inv (e : X ≅ Y) (y : Y) :
     e.hom.stalkMap (e.inv y) ≫ e.inv.stalkMap y =
       (Y.presheaf.stalkCongr (.of_eq (by simp))).hom :=
   LocallyRingedSpace.stalkMap_hom_inv (forgetToLocallyRingedSpace.mapIso e) y
 
-@[simp]
-lemma stalkMap_hom_inv_apply (e : X ≅ Y) (y : Y) (z) :
-    e.inv.stalkMap y (e.hom.stalkMap (e.inv y) z) =
-      (Y.presheaf.stalkCongr (.of_eq (by simp))).hom z :=
-  congr($(CommRingCat.hom_ext_iff.mp (stalkMap_hom_inv e y)) z)
-
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise (attr := simp)]
 lemma stalkMap_inv_hom (e : X ≅ Y) (x : X) :
     e.inv.stalkMap (e.hom x) ≫ e.hom.stalkMap x =
       (X.presheaf.stalkCongr (.of_eq (by simp))).hom :=
   LocallyRingedSpace.stalkMap_inv_hom (forgetToLocallyRingedSpace.mapIso e) x
 
-@[simp]
-lemma stalkMap_inv_hom_apply (e : X ≅ Y) (x : X) (y) :
-    e.hom.stalkMap x (e.inv.stalkMap (e.hom x) y) =
-      (X.presheaf.stalkCongr (.of_eq (by simp))).hom y :=
-  congr($(CommRingCat.hom_ext_iff.mp (stalkMap_inv_hom e x)) y)
+instance {f : X ⟶ Y} [IsIso f] (x : X) : IsIso (f.stalkMap x) :=
+  ⟨(X.stalkCongr (by simp [← comp_apply])).hom ≫ (inv f).stalkMap (f x), by simp, by simp⟩
 
-@[reassoc (attr := simp)]
+@[elementwise (attr := simp)]
+lemma stalkMap_inv {f : X ⟶ Y} [IsIso f] (x : Y) :
+    (inv f).stalkMap x = inv (f.stalkMap (inv f x)) ≫
+      (Y.stalkCongr (by simp [← Scheme.Hom.comp_apply])).hom := by
+  simp
+
+@[elementwise (attr := simp)]
+lemma stalkMap_isoInv (e : X ≅ Y) (x : Y) :
+    e.inv.stalkMap x = inv (e.hom.stalkMap _) ≫
+      (Y.stalkCongr (by simp [← Scheme.Hom.comp_apply])).hom := by
+  simp
+
+@[reassoc (attr := simp), elementwise nosimp (attr := simp)]
 lemma germ_stalkMap (U : Y.Opens) (x : X) (hx : f x ∈ U) :
     Y.presheaf.germ U (f x) hx ≫ f.stalkMap x =
-      f.app U ≫ X.presheaf.germ (f ⁻¹ᵁ U) x hx :=
+      f.app U ≫ X.presheaf.germ (f ⁻¹ᵁ U) x (by simpa using hx) :=
   PresheafedSpace.stalkMap_germ f.toPshHom U x hx
 
-@[simp]
-lemma germ_stalkMap_apply (U : Y.Opens) (x : X) (hx : f x ∈ U) (y) :
-    f.stalkMap x (Y.presheaf.germ _ (f x) hx y) =
-      X.presheaf.germ (f ⁻¹ᵁ U) x hx (f.app U y) :=
-  PresheafedSpace.stalkMap_germ_apply f.toPshHom U x hx y
-
-set_option backward.isDefEq.respectTransparency.types false in
 /-- If `x = y`, the stalk maps are isomorphic. -/
-noncomputable def arrowStalkMapIsoOfEq {x y : X}
-    (h : x = y) : Arrow.mk (f.stalkMap x) ≅ Arrow.mk (f.stalkMap y) :=
-  Arrow.isoMk (Y.presheaf.stalkCongr <| (Inseparable.of_eq h).map f.continuous)
-      (X.presheaf.stalkCongr <| Inseparable.of_eq h) <| by
-    simp only [Arrow.mk_left, Arrow.mk_right, TopCat.Presheaf.stalkCongr_hom,
-      Arrow.mk_hom]
-    rw [stalkSpecializes_stalkMap]
+def arrowStalkMapIsoOfEq {x y : X} (h : x = y) :
+    Arrow.mk (f.stalkMap x) ≅ Arrow.mk (f.stalkMap y) :=
+  Arrow.isoMk (Y.stalkCongr (by simp [h])) (X.stalkCongr h) (by simp)
 
 end Hom
 
 end Scheme
 
 end Stalks
-
-section IsLocalRing
-
-open IsLocalRing
-
-@[simp]
-lemma Spec_closedPoint {R S : CommRingCat} [IsLocalRing R] [IsLocalRing S]
-    {f : R ⟶ S} [IsLocalHom f.hom] : Spec.map f (closedPoint S) = closedPoint R :=
-  IsLocalRing.comap_closedPoint f.hom
-
-end IsLocalRing
 
 end AlgebraicGeometry

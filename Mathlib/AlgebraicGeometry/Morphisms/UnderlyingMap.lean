@@ -105,10 +105,12 @@ instance surjective_isZariskiLocalAtTarget : IsZariskiLocalAtTarget @Surjective 
 lemma range_eq_univ [Surjective f] : Set.range f = Set.univ := by
   simpa [Set.range_eq_univ] using f.surjective
 
+alias Scheme.Hom.range_eq_univ := range_eq_univ
+
 lemma range_eq_range_of_surjective {S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) (e : X ⟶ Y)
     [Surjective e] (hge : e ≫ g = f) : Set.range f = Set.range g := by
   rw [← hge]
-  simp [Set.range_comp]
+  simp [Set.range_comp, Scheme.Hom.coe_comp]
 
 lemma mem_range_iff_of_surjective {S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) (e : X ⟶ Y)
     [Surjective e] (hge : e ≫ g = f) (s : S) : s ∈ Set.range f ↔ s ∈ Set.range g := by
@@ -259,7 +261,7 @@ lemma IsDominant.of_comp_of_isOpenImmersion
     (f : X ⟶ Y) (g : Y ⟶ Z) [H : IsDominant (f ≫ g)] [IsOpenImmersion g] :
     IsDominant f := by
   rw [isDominant_iff, DenseRange] at H ⊢
-  simp only [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp] at H
+  simp only [Scheme.Hom.coe_comp, Set.range_comp] at H
   convert H.preimage g.isOpenEmbedding.isOpenMap
   rw [Set.preimage_image_eq _ g.isOpenEmbedding.injective]
 

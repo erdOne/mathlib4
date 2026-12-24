@@ -35,6 +35,7 @@ noncomputable section
 namespace CategoryTheory
 
 /-- A `MorphismProperty C` is a class of morphisms between objects in `C`. -/
+@[instance_reducible]
 def MorphismProperty (C : Type u) [CategoryStruct.{v} C] :=
   ∀ ⦃X Y : C⦄ (_ : X ⟶ Y), Prop
 

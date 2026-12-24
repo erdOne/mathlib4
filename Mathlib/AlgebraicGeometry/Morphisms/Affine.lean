@@ -63,7 +63,7 @@ instance (priority := 900) [IsAffineHom f] : QuasiCompact f :=
 instance [IsAffineHom f] [IsAffineHom g] : IsAffineHom (f ≫ g) := by
   constructor
   intro U hU
-  rw [Scheme.Hom.comp_base, Opens.map_comp_obj]
+  simp only [Scheme.Hom.comp_preimage]
   apply IsAffineHom.isAffine_preimage
   apply IsAffineHom.isAffine_preimage
   exact hU
@@ -91,7 +91,7 @@ private lemma isAffine_of_isAffineOpen_basicOpen_aux (s : Set Γ(X, ⊤))
     (hs : Ideal.span s = ⊤) (hs₂ : ∀ i ∈ s, IsAffineOpen (X.basicOpen i)) :
     QuasiSeparatedSpace X := by
   rw [quasiSeparatedSpace_iff_forall_affineOpens]
-  intro U V
+  intro U hU V hV
   obtain ⟨s', hs', e⟩ := (Ideal.span_eq_top_iff_finite _).mp hs
   rw [← Set.inter_univ (_ ∩ _), ← Opens.coe_top, ← iSup_basicOpen_of_span_eq_top _ _ e,
     ← iSup_subtype'', Opens.coe_iSup, Set.inter_iUnion]
@@ -99,12 +99,12 @@ private lemma isAffine_of_isAffineOpen_basicOpen_aux (s : Set Γ(X, ⊤))
   intro i
   rw [Set.inter_inter_distrib_right]
   refine (hs₂ i (hs' i.property)).isQuasiSeparated _ _ Set.inter_subset_right
-    (U.val.is_open'.inter (X.basicOpen _).is_open') ?_ Set.inter_subset_right
-    (V.val.is_open'.inter (X.basicOpen _).is_open') ?_
+    (U.isOpen.inter (X.basicOpen _).isOpen) ?_ Set.inter_subset_right
+    (V.isOpen.inter (X.basicOpen _).isOpen) ?_
   · rw [← Opens.coe_inf, ← X.basicOpen_res _ (homOfLE le_top).op]
-    exact (U.property.basicOpen _).isCompact
+    exact (hU.basicOpen _).isCompact
   · rw [← Opens.coe_inf, ← X.basicOpen_res _ (homOfLE le_top).op]
-    exact (V.property.basicOpen _).isCompact
+    exact (hV.basicOpen _).isCompact
 
 set_option backward.isDefEq.respectTransparency false in
 @[stacks 01QF]
@@ -120,14 +120,13 @@ lemma isAffine_of_isAffineOpen_basicOpen (s : Set Γ(X, ⊤))
     exact fun i hi ↦ (hs₂ _ (hs' hi)).isCompact
   constructor
   refine HasAffineProperty.of_iSup_eq_top (P := MorphismProperty.isomorphisms Scheme)
-    (fun i : s ↦ ⟨PrimeSpectrum.basicOpen i.val, ?_⟩) ?_ (fun i ↦ ⟨?_, ?_⟩)
-  · change IsAffineOpen _
-    simp only [← basicOpen_eq_of_affine]
+    (fun i : s ↦ PrimeSpectrum.basicOpen i.val) (fun i ↦ ?_) ?_ (fun i ↦ ⟨?_, ?_⟩)
+  · simp only [← basicOpen_eq_of_affine]
     exact (isAffineOpen_top (Scheme.Spec.obj (op _))).basicOpen _
-  · rw [PrimeSpectrum.iSup_basicOpen_eq_top_iff, Subtype.range_coe_subtype, Set.ofPred_mem_eq, hs]
+  · rw [PrimeSpectrum.isOpenCover_basicOpen_iff, Subtype.range_coe_subtype, Set.ofPred_mem_eq, hs]
   · rw [Scheme.toSpecΓ_preimage_basicOpen]
     exact hs₂ _ i.property
-  · simp only [Opens.map_top, morphismRestrict_app]
+  · simp only [morphismRestrict_appTop]
     refine IsIso.comp_isIso' ?_ inferInstance
     convert isIso_ΓSpec_adjunction_unit_app_basicOpen i.val using 0
     congrm IsIso ((ΓSpec.adjunction.unit.app X).app $(by simp))
@@ -163,12 +162,10 @@ instance : HasAffineProperty @IsAffineHom fun X _ _ _ ↦ IsAffine X where
       apply_fun Ideal.map (f.appTop).hom at hS
       rw [Ideal.map_span, Ideal.map_top] at hS
       apply isAffine_of_isAffineOpen_basicOpen _ hS
-      have : ∀ i : S, IsAffineOpen (f ⁻¹ᵁ Y.basicOpen i.val) := hS'
-      simpa [Scheme.preimage_basicOpen] using! this
+      simpa [Scheme.preimage_basicOpen, Scheme.Hom.appTop_eq_appLE] using! hS'
   eq_targetAffineLocally' := by
     ext X Y f
-    simp only [targetAffineLocally, Scheme.affineOpens, Set.coe_ofPred, Set.mem_ofPred_eq,
-      Subtype.forall, isAffineHom_iff]
+    simp only [targetAffineLocally, isAffineHom_iff]
     rfl
 
 set_option backward.isDefEq.respectTransparency.types false in
@@ -193,7 +190,7 @@ lemma isAffineHom_of_forall_exists_isAffineOpen
     (H : ∀ x : Y, ∃ U : Y.Opens, x ∈ U ∧ IsAffineOpen U ∧ IsAffineOpen (f ⁻¹ᵁ U)) :
     IsAffineHom f := by
   choose U hxU hU hfU using H
-  rw [HasAffineProperty.iff_of_iSup_eq_top (P := @IsAffineHom) fun i ↦ ⟨U i, hU i⟩]
+  rw [HasAffineProperty.iff_of_iSup_eq_top @IsAffineHom hU]
   · exact hfU
   · exact top_le_iff.mp (fun x _ ↦ by simpa using ⟨x, hxU x⟩)
 
@@ -240,8 +237,8 @@ instance {U V X : Scheme.{u}} (f : U ⟶ X) (g : V ⟶ X) [IsAffineHom f] [IsAff
       exact ⟨coprodMk _ _ (.inr ⟨x, hx⟩), by simp [i, ← Scheme.Hom.comp_apply]⟩
   · rintro _ ⟨x, rfl⟩
     obtain ⟨(⟨x, hx⟩ | ⟨x, hx⟩), rfl⟩ := (coprodMk _ _).surjective x
-    · simpa [← Scheme.Hom.comp_apply, i] using hx
-    · simpa [← Scheme.Hom.comp_apply, i] using hx
+    · simp [← Scheme.Hom.comp_apply, i]; simpa using hx
+    · simp [← Scheme.Hom.comp_apply, i]; simpa using hx
 
 /-- If the underlying map of a morphism is inducing and has closed range, then it is affine. -/
 @[stacks 04DE]
@@ -253,20 +250,20 @@ lemma isAffineHom_of_isInducing
   intro y
   by_cases hy : y ∈ Set.range f
   · obtain ⟨x, rfl⟩ := hy
-    obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
-      Y.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ (f x)) isOpen_univ
-    obtain ⟨_, ⟨V, hV, rfl⟩, hxV, hVU⟩ :=
-      X.isBasis_affineOpens.exists_subset_of_mem_open hxU (f ⁻¹ᵁ U).isOpen
+    obtain ⟨U, hU, hxU⟩ := Y.exists_isAffineOpen_and_mem (f x)
+    obtain ⟨V, hV, hxV, hVU⟩ := X.exists_isAffineOpen_and_mem_and_le (show x ∈ f ⁻¹ᵁ U from hxU)
     obtain ⟨U', hU'U, rfl⟩ : ∃ U' : Y.Opens, U' ≤ U ∧ f ⁻¹ᵁ U' = V := by
       obtain ⟨U', hU', e⟩ := hf₁.isOpen_iff.mp V.is_open'
-      exact ⟨⟨U', hU'⟩ ⊓ U, inf_le_right, Opens.ext (by simpa [e] using hVU)⟩
+      exact ⟨⟨U', hU'⟩ ⊓ U, inf_le_right, Opens.ext (by simpa [e] using! hVU)⟩
     obtain ⟨r, hrU', hxr⟩ := hU.exists_basicOpen_le ⟨f x, hxV⟩ hxU
     refine ⟨_, hxr, hU.basicOpen r, ?_⟩
     convert hV.basicOpen (f.app _ (Y.presheaf.map (homOfLE hU'U).op r))
     simp only [Scheme.preimage_basicOpen, ← CommRingCat.comp_apply, f.naturality]
-    simpa using ((Opens.map f.base).map (homOfLE hrU')).le
-  · obtain ⟨_, ⟨U, hU, rfl⟩, hyU, hU'⟩ :=
-      Y.isBasis_affineOpens.exists_subset_of_mem_open hy hf₂.isOpen_compl
+    simpa [Scheme.preimage_basicOpen,
+      -Scheme.Hom.app_eq_appLE] using Scheme.Hom.preimage_mono f hrU'
+  · obtain ⟨U, hU, hyU, hU'⟩ :=
+      Y.exists_isAffineOpen_and_mem_and_le (U := ⟨_, hf₂.isOpen_compl⟩) hy
+    simp only [← SetLike.coe_subset_coe, Opens.coe_mk] at hU'
     rw [Set.subset_compl_iff_disjoint_right, ← Set.preimage_eq_empty_iff] at hU'
     refine ⟨U, hyU, hU, ?_⟩
     convert isAffineOpen_bot _
@@ -280,8 +277,8 @@ lemma IsAffineOpen.isCompact_pullback_inf {X Y Z : Scheme.{u}} {f : X ⟶ Z} {g 
   have : IsAffine W.toScheme := hW
   have : CompactSpace V := isCompact_iff_compactSpace.mp hV
   let f' : U.toScheme ⟶ W := f.resLE _ _ hUW
-  let q : Scheme.Opens.toScheme V ⟶ W :=
-    IsOpenImmersion.lift W.ι (Scheme.Opens.ι _ ≫ g) <| by simpa [Set.range_comp]
+  let q : V.toScheme ⟶ W :=
+    IsOpenImmersion.lift W.ι (V.ι ≫ g) <| by simpa [Set.range_comp, Scheme.Hom.coe_comp]
   let p : pullback f' q ⟶ pullback f g :=
     pullback.map _ _ _ _ U.ι (Scheme.Opens.ι _) W.ι (by simp [f']) (by simp [q])
   convert isCompact_range p.continuous
@@ -294,12 +291,12 @@ lemma isIso_morphismRestrict_iff_isIso_app [IsAffineHom f] {U : Y.Opens} (hU : I
   refine (HasAffineProperty.iff_of_isAffine (P := .isomorphisms _)).trans <|
     (and_iff_right (hU.preimage f)).trans ?_
   rw [Scheme.Hom.app_eq_appLE]
-  simp only [morphismRestrict_app', TopologicalSpace.Opens.map_top]
-  congr! <;> simp [Scheme.Opens.toScheme_presheaf_obj]
+  simp only [morphismRestrict_appTop, Scheme.Hom.app_eq_appLE, Scheme.Hom.appLE_map]
+  exact Scheme.Hom.appLE_congr _ _ (by simp) (by simp) _
 
 set_option backward.isDefEq.respectTransparency.types false in
 theorem diagonal_isAffine_iff_forall_isAffineOpen_inf [IsAffine Y] (f : X ⟶ Y) :
-    AffineTargetMorphismProperty.diagonal (fun X _ _ _ ↦ IsAffine X) f ↔
+    AffineTargetMorphismProperty.diagonal (fun X _ _ _ ↦ IsAffine X) f ‹_› ↔
       ∀ (U V : X.Opens), IsAffineOpen U → IsAffineOpen V → IsAffineOpen (U ⊓ V) := by
   delta AffineTargetMorphismProperty.diagonal
   constructor
@@ -326,8 +323,8 @@ theorem isAffineHom_diagonal_iff {f : X ⟶ Y} :
   refine congr($(HasAffineProperty.eq_targetAffineLocally
     (.diagonal @IsAffineHom)) f).to_iff.trans ?_
   simp only [targetAffineLocally, diagonal_isAffine_iff_forall_isAffineOpen_inf,
-    (IsOpenImmersion.opensEquiv (f ⁻¹ᵁ _).ι).forall_congr_left, Scheme.affineOpens,
-    Subtype.forall, Set.mem_ofPred_eq, Scheme.Opens.opensRange_ι, ← Scheme.Hom.preimage_inf,
+    (IsOpenImmersion.opensEquiv (f ⁻¹ᵁ _).ι).forall_congr_left,
+    Subtype.forall, Scheme.Opens.opensRange_ι, ← Scheme.Hom.preimage_inf,
     IsOpenImmersion.opensEquiv_symm_apply, Scheme.Hom.image_preimage_eq_opensRange_inf,
     ← Scheme.Hom.isAffineOpen_iff_of_isOpenImmersion (Scheme.Opens.ι _)]
   congr! with U hU V₁ hV₁ V₂ hV₂

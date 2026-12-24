@@ -192,8 +192,7 @@ lemma fromSpecStalkOfMem_restrict (f : X.PartialMap Y)
     (f.restrict U hU hU').fromSpecStalkOfMem hx = f.fromSpecStalkOfMem (hU' hx) := by
   dsimp only [fromSpecStalkOfMem, restrict, Scheme.Opens.fromSpecStalkOfMem]
   have e : ⟨x, hU' hx⟩ = X.homOfLE hU' ⟨x, hx⟩ := by
-    rw [Scheme.homOfLE_base]
-    rfl
+    rw [Scheme.homOfLE_apply']
   rw [Category.assoc, ← SpecMap_stalkMap_fromSpecStalk_assoc,
     ← SpecMap_stalkSpecializes_fromSpecStalk (Inseparable.of_eq e).specializes,
     ← TopCat.Presheaf.stalkCongr_inv _ (Inseparable.of_eq e)]
@@ -202,7 +201,7 @@ lemma fromSpecStalkOfMem_restrict (f : X.PartialMap Y)
   rw [Iso.eq_inv_comp, ← Category.assoc, IsIso.comp_inv_eq, IsIso.eq_inv_comp,
     Hom.stalkMap_congr_hom _ _ (X.homOfLE_ι hU').symm]
   simp only [TopCat.Presheaf.stalkCongr_hom]
-  rw [← Hom.stalkSpecializes_stalkMap_assoc, Hom.stalkMap_comp]
+  rw [Hom.stalkMap_stalkSpecializes_assoc, Hom.stalkMap_comp]
 
 lemma fromFunctionField_restrict (f : X.PartialMap Y) [IrreducibleSpace X]
     {U : X.Opens} (hU : Dense (U : Set X)) (hU' : U ≤ f.domain) :

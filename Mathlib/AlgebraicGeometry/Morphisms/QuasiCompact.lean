@@ -48,6 +48,9 @@ variable {f} in
 theorem quasiCompact_iff_isSpectralMap : QuasiCompact f ↔ IsSpectralMap f :=
   ⟨fun ⟨h⟩ => ⟨by fun_prop, h⟩, fun h => ⟨h.isCompact_preimage_of_isOpen⟩⟩
 
+lemma quasiCompact_eq_topologically : @QuasiCompact = topologically @IsSpectralMap := by
+  ext; apply quasiCompact_iff_isSpectralMap
+
 theorem Scheme.Hom.isSpectralMap [QuasiCompact f] : IsSpectralMap f := by
   rwa [← quasiCompact_iff_isSpectralMap]
 
@@ -69,20 +72,31 @@ instance quasiCompact_comp {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) [QuasiCo
     [QuasiCompact g] : QuasiCompact (f ≫ g) := by
   constructor
   intro U hU hU'
-  rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.preimage_comp]
+  simp only [Scheme.Hom.coe_comp, Set.preimage_comp]
   apply QuasiCompact.isCompact_preimage
   · exact Continuous.isOpen_preimage (by fun_prop) _ hU
   apply QuasiCompact.isCompact_preimage <;> assumption
 
 theorem isCompact_and_isOpen_iff_finite_and_eq_biUnion_affineOpens {U : Set X} :
-    IsCompact U ∧ IsOpen U ↔ ∃ s : Set X.affineOpens, s.Finite ∧ U = ⋃ i ∈ s, i := by
-  apply Opens.IsBasis.isCompact_open_iff_eq_finite_iUnion
-    (fun (U : X.affineOpens) => (U : X.Opens))
-  · rw [Subtype.range_coe]; exact X.isBasis_affineOpens
-  · exact fun i => i.property.isCompact
+    IsCompact U ∧ IsOpen U ↔ ∃ s : Set X.Opens,
+      s.Finite ∧ (∀ U ∈ s, IsAffineOpen U) ∧ U = ⋃ i ∈ s, i := by
+  refine (Opens.IsBasis.isCompact_open_iff_eq_finite_iUnion
+    ((↑) : { U : X.Opens // IsAffineOpen U } → X.Opens) ?_ ?_ _).trans ?_
+  · rw [Subtype.range_coe_subtype]; exact X.isBasis_isAffineOpen
+  · exact fun i ↦ i.prop.isCompact
+  · simp only [(Equiv.setSubtypeComm _).exists_congr_left, Equiv.setSubtypeComm_symm_apply,
+      Set.mem_ofPred_eq, Subtype.exists, exists_and_left, exists_prop]
+    simp_rw [← Set.finite_image_iff Subtype.val_injective.injOn, and_left_comm (a := Set.Finite _)]
+    refine exists_congr fun s ↦ and_congr_right fun h ↦ ?_
+    congr!
+    · grind
+    · simp only [Set.iUnion_subtype, Set.iUnion_comm (ι := IsAffineOpen _)]
+      congr! with x hx
+      simp [h _ hx]
 
 theorem isCompact_iff_finite_and_eq_biUnion_affineOpens {U : X.Opens} :
-    IsCompact (X := X) U ↔ ∃ s : Set X.affineOpens, s.Finite ∧ U = ⨆ i ∈ s, (i : X.Opens) := by
+    IsCompact (X := X) U ↔ ∃ s : Set X.Opens,
+      s.Finite ∧ (∀ U ∈ s, IsAffineOpen U) ∧ U = ⨆ i ∈ s, i := by
   convert isCompact_and_isOpen_iff_finite_and_eq_biUnion_affineOpens (U := U.carrier) with s
   · simp [U.isOpen]
   · convert SetLike.coe_injective.eq_iff.symm; simp
@@ -98,26 +112,28 @@ theorem quasiCompact_iff_forall_isAffineOpen :
   rw [quasiCompact_iff]
   refine ⟨fun H U hU => H U U.isOpen hU.isCompact, ?_⟩
   intro H U hU hU'
-  obtain ⟨S, hS, rfl⟩ := isCompact_and_isOpen_iff_finite_and_eq_biUnion_affineOpens.mp ⟨hU', hU⟩
+  obtain ⟨S, hS, hS', rfl⟩ :=
+    isCompact_and_isOpen_iff_finite_and_eq_biUnion_affineOpens.mp ⟨hU', hU⟩
   simp only [Set.preimage_iUnion]
-  exact Set.Finite.isCompact_biUnion hS (fun i _ => H i i.prop)
+  exact Set.Finite.isCompact_biUnion hS (fun i hi ↦ H i (hS' _ hi))
 
 theorem isCompact_basicOpen (X : Scheme) {U : X.Opens} (hU : IsCompact (U : Set X))
     (f : Γ(X, U)) : IsCompact (X.basicOpen f : Set X) := by
   refine isCompact_iff_finite_and_eq_biUnion_affineOpens.mpr ?_
-  obtain ⟨s, hs, e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hU
-  let g : s → X.affineOpens := fun V ↦ ⟨V.val ⊓ X.basicOpen f, by
-    rw [← X.basicOpen_res _ (homOfLE ((le_iSup₂ V.val V.property).trans_eq e.symm)).op]
-    exact V.val.property.basicOpen _⟩
+  obtain ⟨s, hs, hs', e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hU
   have : Finite s := hs.to_subtype
-  refine ⟨Set.range g, Set.finite_range g, ?_⟩
-  rw [iSup_range, ← iSup_inf_eq, iSup_subtype, ← e, inf_eq_right.mpr (X.basicOpen_le f)]
+  refine ⟨Set.range fun V : s ↦ V.val ⊓ X.basicOpen f, Set.finite_range _, ?_, ?_⟩
+  · rintro _ ⟨⟨V, hV⟩, rfl⟩
+    dsimp
+    rw [← X.basicOpen_res _ (homOfLE ((le_iSup₂ V hV).trans_eq e.symm)).op]
+    exact (hs' _ hV).basicOpen _
+  · rw [iSup_range, ← iSup_inf_eq, iSup_subtype, ← e, inf_eq_right.mpr (X.basicOpen_le f)]
 
 instance : HasAffineProperty @QuasiCompact (fun X _ _ _ ↦ CompactSpace X) where
   eq_targetAffineLocally' := by
     ext X Y f
     simp only [quasiCompact_iff_forall_isAffineOpen, isCompact_iff_compactSpace,
-      targetAffineLocally, Subtype.forall]
+      targetAffineLocally]
     rfl
   isLocal_affineProperty := by
     constructor
@@ -130,7 +146,7 @@ instance : HasAffineProperty @QuasiCompact (fun X _ _ _ ↦ CompactSpace X) wher
       rw [← (isAffineOpen_top _).iSup_basicOpen_eq_self_iff] at hS
       rw [← isCompact_univ_iff, ← Opens.coe_top, ← f.preimage_top, ← hS, Scheme.Hom.preimage_iSup,
         Opens.iSup_mk, Opens.coe_mk]
-      exact isCompact_iUnion fun i => isCompact_iff_compactSpace.mpr (hS' i)
+      exact isCompact_iUnion fun i ↦ isCompact_iff_compactSpace.mpr (hS' i i.prop)
 
 set_option backward.isDefEq.respectTransparency.types false in
 theorem compactSpace_iff_quasiCompact (X : Scheme) :
@@ -139,7 +155,7 @@ theorem compactSpace_iff_quasiCompact (X : Scheme) :
 
 set_option backward.isDefEq.respectTransparency.types false in
 instance {X : Scheme} [CompactSpace X] : QuasiCompact X.toSpecΓ :=
-  HasAffineProperty.iff_of_isAffine.mpr ‹_›
+  (HasAffineProperty.iff_of_isAffine _).mpr ‹_›
 
 /-
 A quasi-compact scheme over a quasi-compact base is also quasi-compact as a topological space.
@@ -201,12 +217,12 @@ lemma compactSpace_iff_exists :
 lemma isCompact_iff_exists {U : X.Opens} :
     IsCompact (U : Set X) ↔ ∃ R, ∃ f : Spec R ⟶ X, Set.range f = U := by
   refine isCompact_iff_compactSpace.trans ((compactSpace_iff_exists (X := U)).trans ?_)
-  refine ⟨fun ⟨R, f, hf⟩ ↦ ⟨R, f ≫ U.ι, by simp [hf.range_comp]⟩, fun ⟨R, f, hf⟩ ↦ ?_⟩
-  refine ⟨R, IsOpenImmersion.lift U.ι f (by simp [hf]), ?_⟩
+  refine ⟨fun ⟨R, f, hf⟩ ↦ ⟨R, f ≫ U.ι, by simp [hf.range_comp, Scheme.Hom.coe_comp]⟩,
+    fun ⟨R, f, hf⟩ ↦ ⟨R, IsOpenImmersion.lift U.ι f (by simp [hf]), ?_⟩⟩
   rw [← Set.range_eq_univ]
   apply show Function.Injective (U.ι '' ·) from Set.image_val_injective
   simp only [Set.image_univ, Scheme.Opens.range_ι]
-  rwa [← Set.range_comp, ← TopCat.coe_comp, ← Scheme.Hom.comp_base, IsOpenImmersion.lift_fac]
+  rwa [← Set.range_comp, ← Scheme.Hom.coe_comp, IsOpenImmersion.lift_fac]
 
 set_option backward.isDefEq.respectTransparency.types false in
 @[stacks 01K9]
@@ -226,10 +242,9 @@ nonrec lemma isClosedMap_iff_specializingMap (f : X ⟶ Y) [QuasiCompact f] :
   replace H := hZ.stableUnderSpecialization.image H
   wlog hX : ∃ R, X = Spec R
   · obtain ⟨R, g, hg⟩ := compactSpace_iff_exists.mp (QuasiCompact.compactSpace_of_compactSpace f)
-    have inst : QuasiCompact (g ≫ f) := HasAffineProperty.iff_of_isAffine.mpr (by infer_instance)
+    have _ : QuasiCompact (g ≫ f) := (HasAffineProperty.iff_of_isAffine _).mpr (by infer_instance)
     have := this _ (g ≫ f) (g ⁻¹' Z) (hZ.preimage g.continuous)
-    simp_rw [Scheme.Hom.comp_base, TopCat.comp_app, ← Set.image_image,
-      Set.image_preimage_eq _ hg] at this
+    simp_rw [Scheme.Hom.coe_comp, Set.image_comp, Set.image_preimage_eq _ hg] at this
     exact this H ⟨_, rfl⟩
   obtain ⟨R, rfl⟩ := hX
   obtain ⟨φ, rfl⟩ := Spec.homEquiv.symm.surjective f
@@ -238,12 +253,17 @@ nonrec lemma isClosedMap_iff_specializingMap (f : X ⟶ Y) [QuasiCompact f] :
 @[elab_as_elim]
 theorem compact_open_induction_on {P : X.Opens → Prop} (S : X.Opens)
     (hS : IsCompact (S : Set X)) (h₁ : P ⊥)
-    (h₂ : ∀ (S : X.Opens) (_ : IsCompact S.carrier) (U : X.affineOpens), P S → P (S ⊔ U)) :
+    (h₂ : ∀ (S : X.Opens) (_ : IsCompact (S : Set X)) (U : X.Opens),
+      IsAffineOpen U → P S → P (S ⊔ U)) :
     P S := by
-  obtain ⟨s, hs, rfl⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hS
-  refine hs.induction_on _ (by simpa using h₁) fun {x s} _ hs h₄ ↦ ?_
+  obtain ⟨s, hs, hs', rfl⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hS
+  clear hS
+  induction s, hs using Set.Finite.induction_on with
+  | empty => simpa using h₁
+  | @insert x s hxs hs IH =>
   rw [iSup_insert, sup_comm]
-  exact h₂ _ (isCompact_iff_finite_and_eq_biUnion_affineOpens.mpr ⟨s, hs, by simp⟩) x h₄
+  refine h₂ _ (isCompact_iff_finite_and_eq_biUnion_affineOpens.mpr ⟨s, hs, by grind, by simp⟩) x
+    (by grind) (IH (by grind))
 
 theorem exists_pow_mul_eq_zero_of_res_basicOpen_eq_zero_of_isAffineOpen (X : Scheme)
     {U : X.Opens} (hU : IsAffineOpen U) (x f : Γ(X, U))
@@ -259,15 +279,15 @@ theorem exists_pow_mul_eq_zero_of_res_basicOpen_eq_zero_of_isCompact (X : Scheme
     {U : X.Opens} (hU : IsCompact U.carrier) (x f : Γ(X, U))
     (H : x |_ (X.basicOpen f) = 0) :
     ∃ n : ℕ, f ^ n * x = 0 := by
-  obtain ⟨s, hs, e⟩ :=
+  obtain ⟨s, hs, hs', e⟩ :=
     isCompact_and_isOpen_iff_finite_and_eq_biUnion_affineOpens.mp ⟨hU, U.is_open'⟩
-  replace e : U = iSup fun i : s => (i : X.Opens) := by
+  replace e : U = iSup fun i : s ↦ (i : X.Opens) := by
     ext1; simpa using e
-  have h₁ (i : s) : i.val.val ≤ U := by
+  have h₁ (i : s) : i.val ≤ U := by
     rw [e]
     exact le_iSup (fun (i : s) => (i : Opens (X.toPresheafedSpace))) _
   have H' := fun i : s =>
-    exists_pow_mul_eq_zero_of_res_basicOpen_eq_zero_of_isAffineOpen X i.val.property
+    exists_pow_mul_eq_zero_of_res_basicOpen_eq_zero_of_isAffineOpen X (hs' _ i.prop)
       (X.presheaf.map (homOfLE (h₁ i)).op x) (X.presheaf.map (homOfLE (h₁ i)).op f) ?_
   swap
   · change (X.presheaf.map (homOfLE _).op) ((X.presheaf.map (homOfLE _).op).hom x) = 0

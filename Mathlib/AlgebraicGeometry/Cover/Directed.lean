@@ -87,8 +87,7 @@ lemma exists_of_trans_eq_trans {i j k : 𝒰.I₀} (fi : i ⟶ k) (fj : j ⟶ k)
     (xj : 𝒰.X j) (h : 𝒰.trans fi xi = 𝒰.trans fj xj) :
     ∃ (l : 𝒰.I₀) (fli : l ⟶ i) (flj : l ⟶ j) (x : 𝒰.X l),
       𝒰.trans fli x = xi ∧ 𝒰.trans flj x = xj := exists_of_f_eq_f _ _ _ <| by
-  rw [← 𝒰.trans_map fi, ← 𝒰.trans_map fj, Hom.comp_base, Hom.comp_base,
-    ConcreteCategory.comp_apply, h, ConcreteCategory.comp_apply]
+  rw [← 𝒰.trans_map fi, ← 𝒰.trans_map fj, Hom.comp_apply, h, Hom.comp_apply]
 
 lemma property_trans {i j : 𝒰.I₀} (hij : i ⟶ j) : P (𝒰.trans hij) :=
   LocallyDirected.property_trans hij
@@ -125,8 +124,7 @@ instance : (𝒰.functorOfLocallyDirected ⋙ Scheme.forget).IsLocallyDirected w
       functorOfLocallyDirected_map, forget_map, ConcreteCategory.hom_ofHom,
       TypeCat.Fun.coe_mk] at hxij
     have : 𝒰.f i xi = 𝒰.f j xj := by
-      rw [← 𝒰.trans_map fi, ← 𝒰.trans_map fj, Hom.comp_base, Hom.comp_base,
-        ConcreteCategory.comp_apply, hxij, ConcreteCategory.comp_apply]
+      rw [← 𝒰.trans_map fi, ← 𝒰.trans_map fj, Hom.comp_apply, Hom.comp_apply, hxij]
     obtain ⟨z, rfl, rfl⟩ := Scheme.Pullback.exists_preimage_pullback xi xj this
     obtain ⟨l, gi, gj, y, rfl⟩ := 𝒰.exists_lift_trans_eq z
     refine ⟨l, gi, gj, y, ?_, ?_⟩ <;> simp [← Scheme.Hom.comp_apply]
@@ -177,11 +175,9 @@ instance locallyDirectedPullbackCover : Cover.LocallyDirected (𝒰.pullback₁ 
       apply pullback.hom_ext <;> apply pullback.hom_ext <;> simp [iso]
     obtain ⟨k, hki, hkj, yk, hyk⟩ := 𝒰.exists_lift_trans_eq ((iso.hom ≫ pullback.snd _ _) x)
     refine ⟨k, hki, hkj, show x ∈ Set.range _ from ?_⟩
-    rw [this, Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, Pullback.range_map]
+    rw [this, Scheme.Hom.coe_comp, Set.range_comp, Pullback.range_map]
     use iso.hom x
-    simp only [Hom.id_base, TopCat.hom_id, ContinuousMap.coe_id, Set.range_id, Set.preimage_univ,
-      Set.univ_inter, Set.mem_preimage, Set.mem_range, hom_inv_apply, and_true]
-    exact ⟨yk, hyk⟩
+    simpa using ⟨yk, hyk⟩
   property_trans {i j} hij := by
     let iso : pullback f (𝒰.f i) ≅ pullback (pullback.snd f (𝒰.f j)) (𝒰.trans hij) :=
       pullback.congrHom rfl (by simp) ≪≫ (pullbackLeftPullbackSndIso _ _ _).symm
@@ -305,30 +301,39 @@ end
 variable (X) in
 open TopologicalSpace.Opens in
 /-- The directed affine open cover of `X` given by all affine opens. -/
-@[simps I₀ X f]
+@[instance_reducible, simps I₀ X f]
 def directedAffineCover : X.OpenCover where
-  I₀ := X.affineOpens
+  I₀ := X.AffineOpens
   X U := U
   f U := U.val.ι
   mem₀ := by
     rw [presieve₀_mem_precoverage_iff]
     refine ⟨fun x ↦ ?_, inferInstance⟩
-    use ⟨(isBasis_iff_nbhd.mp X.isBasis_affineOpens (mem_top x)).choose,
-      (isBasis_iff_nbhd.mp X.isBasis_affineOpens (mem_top x)).choose_spec.1⟩
-    simpa using (isBasis_iff_nbhd.mp X.isBasis_affineOpens (mem_top x)).choose_spec.2.1
+    obtain ⟨U, hU, hxU⟩ := X.exists_isAffineOpen_and_mem x
+    exact ⟨⟨U, hU⟩, ⟨x, hxU⟩, rfl⟩
 
-instance : Preorder X.directedAffineCover.I₀ := inferInstanceAs <| Preorder X.affineOpens
+instance : PartialOrder X.directedAffineCover.I₀ := inferInstanceAs <| PartialOrder X.AffineOpens
 
-set_option backward.isDefEq.respectTransparency.types false in
-set_option backward.defeqAttrib.useBackward true in
-instance : Scheme.Cover.LocallyDirected X.directedAffineCover :=
-  .ofIsBasisOpensRange (by intros; simp; rfl) <| by
-    convert X.isBasis_affineOpens
+instance : Scheme.Cover.LocallyDirected X.directedAffineCover where
+  trans h := X.homOfLE (Scheme.AffineOpens.val_monotone h.le)
+  trans_id i := by simp
+  trans_comp h₁ h₂ := by simp
+  w h := by simp
+  directed {U V} x := by
+    dsimp at U V x
+    obtain ⟨W, hxW, hWU, hWV⟩ := Scheme.AffineOpens.exists_mem_and_le_and_le
+      (x := (pullback.fst U.val.ι V.val.ι ≫ U.val.ι) x)
+      (U := U) (V := V) (by simp) (by rw [pullback.condition]; simp)
+    refine ⟨W, homOfLE hWU, homOfLE hWV, ⟨_, hxW⟩, ?_⟩
+    refine (pullback.fst U.val.ι V.val.ι).isOpenEmbedding.injective (Subtype.ext ?_)
+    simp [← Scheme.Hom.comp_apply, -Scheme.Hom.coe_comp]
     simp
+  property_trans _ := by dsimp; infer_instance
 
 @[simp]
-lemma directedAffineCover_trans {U V : X.affineOpens} (hUV : U ≤ V) :
-    Cover.trans X.directedAffineCover (homOfLE hUV) = X.homOfLE hUV := rfl
+lemma directedAffineCover_trans {U V : X.AffineOpens} (hUV : U ≤ V) :
+    Cover.trans X.directedAffineCover (homOfLE hUV) =
+      X.homOfLE (Scheme.AffineOpens.val_monotone hUV) := rfl
 
 end Constructions
 

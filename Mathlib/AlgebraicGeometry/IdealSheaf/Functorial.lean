@@ -171,7 +171,7 @@ lemma map_vanishingIdeal {X Y : Scheme} (f : X ⟶ Y) (Z : TopologicalSpace.Clos
   apply le_antisymm
   · rw [map, ← le_support_iff_le_vanishingIdeal, TopologicalSpace.Closeds.closure_le]
     refine .trans ?_ (Hom.range_subset_ker_support _)
-    rw [Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
+    rw [Scheme.Hom.coe_comp, Set.range_comp,
       range_subschemeι, coe_support_vanishingIdeal]
   · simp [le_map_iff_comap_le, ← le_support_iff_le_vanishingIdeal, ← Set.image_subset_iff,
       subset_closure, ← SetLike.coe_subset_coe]
@@ -180,26 +180,26 @@ lemma map_vanishingIdeal {X Y : Scheme} (f : X ⟶ Y) (Z : TopologicalSpace.Clos
 lemma support_map (I : X.IdealSheafData) (f : X ⟶ Y) [QuasiCompact f] :
     (I.map f).support = .closure (f '' I.support) := by
   ext1
-  rw [map, Scheme.Hom.support_ker, Scheme.Hom.comp_base, TopCat.coe_comp,
+  rw [map, Scheme.Hom.support_ker, Scheme.Hom.coe_comp,
     Set.range_comp, range_subschemeι, TopologicalSpace.Closeds.coe_closure]
 
 set_option backward.isDefEq.respectTransparency false in
-lemma ideal_map (I : X.IdealSheafData) (f : X ⟶ Y) [QuasiCompact f] (U : Y.affineOpens)
+lemma ideal_map (I : X.IdealSheafData) (f : X ⟶ Y) [QuasiCompact f] (U : Y.AffineOpens)
     (H : IsAffineOpen (f ⁻¹ᵁ U)) :
     (I.map f).ideal U = (I.ideal ⟨_, H⟩).comap (f.app U).hom := by
   have : RingHom.ker (I.subschemeObjIso ⟨_, H⟩).inv.hom = ⊥ :=
     RingHom.ker_coe_equiv (I.subschemeObjIso ⟨_, H⟩).symm.commRingCatIsoToRingEquiv
-  simp [map, ← RingHom.comap_ker, subschemeι_app _ ⟨_, H⟩,
-    this, ← RingHom.ker_eq_comap_bot]
+  simp [map, ← RingHom.comap_ker, subschemeι_appLE, H,
+    this, ← RingHom.ker_eq_comap_bot, Scheme.Hom.comp_appLE, -Scheme.Hom.appLE_comp_appLE]
 
 lemma ideal_map_of_isAffineHom
-    (I : X.IdealSheafData) (f : X ⟶ Y) [IsAffineHom f] (U : Y.affineOpens) :
-    (I.map f).ideal U = (I.ideal ⟨_, U.property.preimage f⟩).comap (f.app U).hom :=
-  ideal_map I f U (U.property.preimage f)
+    (I : X.IdealSheafData) (f : X ⟶ Y) [IsAffineHom f] (U : Y.AffineOpens) :
+    (I.map f).ideal U = (I.ideal ⟨_, U.isAffineOpen.preimage f⟩).comap (f.app U).hom :=
+  ideal_map I f U (U.isAffineOpen.preimage f)
 
 lemma ideal_comap_of_isOpenImmersion
-    (I : Y.IdealSheafData) (f : X ⟶ Y) [IsOpenImmersion f] (U : X.affineOpens) :
-    (I.comap f).ideal U = (I.ideal ⟨f ''ᵁ U, U.property.image_of_isOpenImmersion f⟩).comap
+    (I : Y.IdealSheafData) (f : X ⟶ Y) [IsOpenImmersion f] (U : X.AffineOpens) :
+    (I.comap f).ideal U = (I.ideal ⟨f ''ᵁ U, U.isAffineOpen.image_of_isOpenImmersion f⟩).comap
       (f.appIso U).inv.hom := by
   refine (ker_ideal_of_isPullback_of_isOpenImmersion _ _ _ _
     (IsPullback.of_hasPullback f I.subschemeι) U).trans ?_

@@ -55,6 +55,10 @@ noncomputable instance [IsIntegral X] : Field X.functionField :=
   (isField_stalk_of_closure_mem_irreducibleComponents X _
     (by simp [irreducibleComponents_eq_singleton])).toField
 
+instance {X : Scheme} [IsIntegral X] :
+    Subsingleton (Spec X.functionField) :=
+  inferInstanceAs (Subsingleton (Spec ↧X.functionField))
+
 theorem germ_injective_of_isIntegral [IsIntegral X] {U : X.Opens} (x : X) (hx : x ∈ U) :
     Function.Injective (X.presheaf.germ U x hx) := by
   rw [injective_iff_map_eq_zero]
@@ -192,16 +196,14 @@ For `f` an element of the function field of `X`, there exists some open set `U �
 `f` is a unit in `Γ(X, U)`.
 -/
 lemma exists_isUnit_germ_eq [IsIntegral X] (f : X.functionField) (hf : f ≠ 0) :
-    ∃ U ∈ X.affineOpens, ∃ f' : Γ(X, U), ∃ _ : Nonempty U,
+    ∃ U, IsAffineOpen U ∧ ∃ f' : Γ(X, U), ∃ _ : Nonempty U,
       X.germToFunctionField U f' = f ∧ IsUnit f' := by
   obtain ⟨U, hU, g, hg⟩ := X.presheaf.exists_germ_eq f
-  obtain ⟨_, ⟨A, hA, rfl⟩, hxA, hAU⟩ :=
-    X.isBasis_affineOpens.exists_subset_of_mem_open hU U.isOpen
+  obtain ⟨A, hA, hxA, hAU⟩ := X.exists_isAffineOpen_and_mem_and_le hU
   have : Nonempty A := ⟨_, hxA⟩
   let gA : Γ(X, A) := X.presheaf.map (homOfLE hAU).op g
   have h_germ_gA : X.presheaf.germ A (genericPoint X) hxA gA = f := by
     simp only [← hg, ← X.presheaf.germ_res_apply (homOfLE hAU) (genericPoint X) hxA g, gA]
-    rfl
   have hxV : genericPoint X ∈ X.basicOpen gA := by
     rwa [Scheme.mem_basicOpen X gA (genericPoint X) hxA, h_germ_gA, isUnit_iff_ne_zero]
   have : Nonempty (X.basicOpen gA) := ⟨⟨_, hxV⟩⟩

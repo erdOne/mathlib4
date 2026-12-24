@@ -124,7 +124,7 @@ namespace IsZariskiLocalAtTarget
 protected lemma mk' {P : MorphismProperty Scheme} [P.RespectsIso]
     (restrict : ∀ {X Y : Scheme} (f : X ⟶ Y) (U : Y.Opens), P f → P (f ∣_ U))
     (of_sSup_eq_top :
-      ∀ {X Y : Scheme.{u}} (f : X ⟶ Y) {ι : Type u} (U : ι → Y.Opens), iSup U = ⊤ →
+      ∀ {X Y : Scheme.{u}} (f : X ⟶ Y) {ι : Type u} (U : ι → Y.Opens), IsOpenCover U →
         (∀ i, P (f ∣_ U i)) → P f) :
     IsZariskiLocalAtTarget P := by
   refine .mk_of_iff_of_zeroHypercover fun {X Y} f 𝒰 ↦ ?_
@@ -144,17 +144,18 @@ theorem restrict (hf : P f) (U : Y.Opens) : P (f ∣_ U) :=
   of_isPullback (isPullback_morphismRestrict f U).flip hf
 
 set_option backward.isDefEq.respectTransparency.types false in
-lemma of_iSup_eq_top {ι} (U : ι → Y.Opens) (hU : iSup U = ⊤)
+lemma of_iSup_eq_top {ι} (U : ι → Y.Opens) (hU : IsOpenCover U)
     (H : ∀ i, P (f ∣_ U i)) : P f := by
-  refine (P.iff_of_zeroHypercover_target
-    (Y.openCoverOfIsOpenCover (s := Set.range U) Subtype.val (by ext; simp [← hU]))).mpr fun i ↦ ?_
+  refine (P.iff_of_zeroHypercover_target (Y.openCoverOfIsOpenCover (s := Set.range U) Subtype.val
+    (by ext; simp [← hU.iSup_eq_top]))).mpr fun i ↦ ?_
   obtain ⟨_, i, rfl⟩ := i
   refine (P.arrow_mk_iso_iff (morphismRestrictOpensRange f _)).mp ?_
   change P (f ∣_ (U i).ι.opensRange)
   rw [Scheme.Opens.opensRange_ι]
   exact H i
 
-theorem iff_of_iSup_eq_top {ι} (U : ι → Y.Opens) (hU : iSup U = ⊤) :
+variable (P) in
+theorem iff_of_iSup_eq_top {ι} {U : ι → Y.Opens} (hU : IsOpenCover U) :
     P f ↔ ∀ i, P (f ∣_ U i) :=
   ⟨fun H _ ↦ restrict H _, of_iSup_eq_top U hU⟩
 
@@ -167,11 +168,12 @@ theorem iff_of_openCover (𝒰 : Y.OpenCover) :
   ⟨fun H _ ↦ of_isPullback (.of_hasPullback _ _) H, of_openCover _⟩
 
 lemma of_range_subset_iSup [P.RespectsRight @IsOpenImmersion] {ι : Type*} (U : ι → Y.Opens)
-    (H : Set.range f ⊆ (⨆ i, U i : Y.Opens)) (hf : ∀ i, P (f ∣_ U i)) : P f := by
-  let g : X ⟶ (⨆ i, U i : Y.Opens) := IsOpenImmersion.lift (Scheme.Opens.ι _) f (by simpa using H)
-  rw [← IsOpenImmersion.lift_fac (⨆ i, U i).ι f (by simpa using H)]
+    (H : Set.range f ⊆ ↑(⨆ i, U i)) (hf : ∀ i, P (f ∣_ U i)) : P f := by
+  let g : X ⟶ (⨆ i, U i : Y.Opens) := IsOpenImmersion.lift (Scheme.Opens.ι _) f
+    (by simpa [-Opens.mem_iSup] using H)
+  rw [← IsOpenImmersion.lift_fac (⨆ i, U i).ι f (by simpa [-Opens.mem_iSup] using H)]
   apply MorphismProperty.RespectsRight.postcomp (Q := @IsOpenImmersion) _ inferInstance
-  rw [iff_of_iSup_eq_top (P := P) (U := fun i : ι ↦ (⨆ i, U i).ι ⁻¹ᵁ U i)]
+  rw [iff_of_iSup_eq_top P (U := fun i : ι ↦ (⨆ i, U i).ι ⁻¹ᵁ U i)]
   · intro i
     have heq : g ⁻¹ᵁ (⨆ i, U i).ι ⁻¹ᵁ U i = f ⁻¹ᵁ U i := by
       change (g ≫ (⨆ i, U i).ι) ⁻¹ᵁ U i = _
@@ -181,19 +183,19 @@ lemma of_range_subset_iSup [P.RespectsRight @IsOpenImmersion] {ι : Type*} (U : 
       simp [← CategoryTheory.cancel_mono (U i).ι, g]
     rw [P.arrow_mk_iso_iff e]
     exact hf i
-  apply (⨆ i, U i).ι.image_injective
-  dsimp
-  rw [Scheme.Hom.image_iSup, Scheme.Hom.image_top_eq_opensRange, Scheme.Opens.opensRange_ι]
-  simp [Scheme.Hom.image_preimage_eq_opensRange_inf, le_iSup U]
+  · apply (⨆ i, U i).ι.image_injective
+    dsimp
+    rw [Scheme.Hom.image_iSup, Scheme.Hom.image_top_eq_opensRange, Scheme.Opens.opensRange_ι]
+    simp [Scheme.Hom.image_preimage_eq_opensRange_inf, le_iSup U]
 
-lemma of_forall_exists_morphismRestrict (H : ∀ x, ∃ U : Y.Opens, x ∈ U ∧ P (f ∣_ U)) : P f := by
+lemma of_forall_exists_morphismRestrict (H : ∀ x, ∃ U, x ∈ U ∧ P (f ∣_ U)) : P f := by
   choose U hxU hU using H
   refine IsZariskiLocalAtTarget.of_iSup_eq_top U (top_le_iff.mp fun x _ ↦ ?_) hU
   simpa using ⟨x, hxU x⟩
 
 lemma of_forall_source_exists_preimage
-    [P.RespectsRight IsOpenImmersion] [P.HasOfPostcompProperty IsOpenImmersion]
-    (f : X ⟶ Y) (hX : ∀ x, ∃ (U : Y.Opens), f x ∈ U ∧ P ((f ⁻¹ᵁ U).ι ≫ f)) :
+    [P.RespectsRight @IsOpenImmersion] [P.HasOfPostcompProperty @IsOpenImmersion]
+    (f : X ⟶ Y) (hX : ∀ x, ∃ U, f x ∈ U ∧ P ((f ⁻¹ᵁ U).ι ≫ f)) :
     P f := by
   choose U h₁ h₂ using hX
   apply IsZariskiLocalAtTarget.of_range_subset_iSup U
@@ -241,13 +243,13 @@ protected lemma mk' {P : MorphismProperty Scheme} [P.RespectsIso]
     IsZariskiLocalAtSource P := by
   refine .mk_of_iff_of_zeroHypercover fun {X Y} f 𝒰 ↦ ⟨fun hf i ↦ ?_, fun hf ↦ ?_⟩
   · rw [← IsOpenImmersion.isoOfRangeEq_hom_fac (𝒰.f i) (Scheme.Opens.ι _)
-      congr($((𝒰.f i).opensRange.opensRange_ι.symm).carrier), Category.assoc,
+      (𝒰.f i).opensRange.opensRange_ι.symm, Category.assoc,
       P.cancel_left_of_respectsIso]
     exact restrict _ _ hf
   · refine of_sSup_eq_top f _ (Scheme.OpenCover.iSup_opensRange <| .ulift 𝒰) fun i ↦ ?_
     dsimp
     rw [← IsOpenImmersion.isoOfRangeEq_inv_fac (𝒰.f _) (Scheme.Opens.ι _)
-      congr($((𝒰.f _).opensRange.opensRange_ι.symm).carrier), Category.assoc,
+      (𝒰.f _).opensRange.opensRange_ι.symm, Category.assoc,
       P.cancel_left_of_respectsIso]
     exact hf _
 
@@ -263,21 +265,22 @@ instance respectsLeft_isOpenImmersion {P : MorphismProperty Scheme}
     [IsZariskiLocalAtSource P] : P.RespectsLeft @IsOpenImmersion where
   precomp i _ _ hf := IsZariskiLocalAtSource.comp hf i
 
-lemma of_iSup_eq_top {ι} (U : ι → X.Opens) (hU : iSup U = ⊤)
+lemma of_iSup_eq_top {ι} (U : ι → X.Opens) (hU : IsOpenCover U)
     (H : ∀ i, P ((U i).ι ≫ f)) : P f := by
-  refine (P.iff_of_zeroHypercover_source
-    (X.openCoverOfIsOpenCover (s := Set.range U) Subtype.val (by ext; simp [← hU]))).mpr fun i ↦ ?_
+  refine (P.iff_of_zeroHypercover_source (X.openCoverOfIsOpenCover (s := Set.range U) (↑)
+    (by ext; simp [← hU.iSup_eq_top]))).mpr fun i ↦ ?_
   obtain ⟨_, i, rfl⟩ := i
   exact H i
 
-theorem iff_of_iSup_eq_top {ι} (U : ι → X.Opens) (hU : iSup U = ⊤) :
+variable (P) in
+theorem iff_of_iSup_eq_top {ι} {U : ι → X.Opens} (hU : IsOpenCover U) :
     P f ↔ ∀ i, P ((U i).ι ≫ f) :=
   ⟨fun H _ ↦ comp H _, of_iSup_eq_top U hU⟩
 
 lemma of_openCover (H : ∀ i, P (𝒰.f i ≫ f)) : P f := by
   refine of_iSup_eq_top (fun i ↦ (𝒰.f i).opensRange) 𝒰.iSup_opensRange fun i ↦ ?_
   rw [← IsOpenImmersion.isoOfRangeEq_inv_fac (𝒰.f i) (Scheme.Opens.ι _)
-    congr($((𝒰.f i).opensRange.opensRange_ι.symm).carrier), Category.assoc,
+    (𝒰.f i).opensRange.opensRange_ι.symm, Category.assoc,
     P.cancel_left_of_respectsIso]
   exact H i
 
@@ -321,18 +324,14 @@ lemma resLE [IsZariskiLocalAtTarget P] {U : Y.Opens} {V : X.Opens}
 open immersions, then `P` can be checked locally around points. -/
 lemma iff_exists_resLE [IsZariskiLocalAtTarget P]
     [P.RespectsRight @IsOpenImmersion] :
-    P f ↔ ∀ x : X, ∃ (U : Y.Opens) (V : X.Opens) (_ : x ∈ V.carrier) (e : V ≤ f ⁻¹ᵁ U),
+    P f ↔ ∀ x : X, ∃ (U : Y.Opens) (V : X.Opens) (_ : x ∈ V) (e : V ≤ f ⁻¹ᵁ U),
       P (f.resLE U V e) := by
   refine ⟨fun hf x ↦ ⟨⊤, ⊤, trivial, by simp, resLE _ hf⟩, fun hf ↦ ?_⟩
   choose U V hxU e hf using hf
-  rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top (fun x : X ↦ V x) (P := P)]
-  · intro x
-    rw [← Scheme.Hom.resLE_comp_ι _ (e x)]
-    exact MorphismProperty.RespectsRight.postcomp (Q := @IsOpenImmersion) _ inferInstance _ (hf x)
-  · rw [eq_top_iff]
-    rintro x -
-    simp only [Opens.mem_iSup]
-    use x, hxU x
+  rw [IsZariskiLocalAtSource.iff_of_iSup_eq_top P (U := (V ·)) (.of_forall fun x ↦ ⟨x, hxU x⟩)]
+  intro x
+  rw [← Scheme.Hom.resLE_comp_ι _ (e x)]
+  exact MorphismProperty.RespectsRight.postcomp (Q := @IsOpenImmersion) _ inferInstance _ (hf x)
 
 end IsZariskiLocalAtSourceAndTarget
 
@@ -341,13 +340,13 @@ end IsZariskiLocalAtSource
 /-- An `AffineTargetMorphismProperty` is a class of morphisms from an arbitrary scheme into an
 affine scheme. -/
 def AffineTargetMorphismProperty :=
-  ∀ ⦃X Y : Scheme⦄ (_ : X ⟶ Y) [IsAffine Y], Prop
+  ∀ ⦃X Y : Scheme⦄ (_ : X ⟶ Y) (_ : IsAffine Y), Prop
 
 namespace AffineTargetMorphismProperty
 
 @[ext]
 lemma ext {P Q : AffineTargetMorphismProperty}
-    (H : ∀ ⦃X Y : Scheme⦄ (f : X ⟶ Y) [IsAffine Y], P f ↔ Q f) : P = Q := by
+    (H : ∀ ⦃X Y : Scheme⦄ (f : X ⟶ Y) [IsAffine Y], P f ‹_› ↔ Q f ‹_›) : P = Q := by
   delta AffineTargetMorphismProperty; ext; exact H _
 
 /-- The restriction of a `MorphismProperty Scheme` to morphisms with affine target. -/
@@ -360,18 +359,18 @@ def toProperty (P : AffineTargetMorphismProperty) :
     MorphismProperty Scheme := fun _ _ f => ∃ h, @P _ _ f h
 
 theorem toProperty_apply (P : AffineTargetMorphismProperty)
-    {X Y : Scheme} (f : X ⟶ Y) [i : IsAffine Y] : P.toProperty f ↔ P f := by
+    {X Y : Scheme} (f : X ⟶ Y) [i : IsAffine Y] : P.toProperty f ↔ P f ‹_› := by
   delta AffineTargetMorphismProperty.toProperty; simp [*]
 
 theorem cancel_left_of_respectsIso
     (P : AffineTargetMorphismProperty) [P.toProperty.RespectsIso]
-    {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) [IsIso f] [IsAffine Z] : P (f ≫ g) ↔ P g := by
+    {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) [IsIso f] [IsAffine Z] : P (f ≫ g) ‹_› ↔ P g ‹_› := by
   rw [← P.toProperty_apply, ← P.toProperty_apply, P.toProperty.cancel_left_of_respectsIso]
 
 theorem cancel_right_of_respectsIso
     (P : AffineTargetMorphismProperty) [P.toProperty.RespectsIso]
     {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) [IsIso g] [IsAffine Z] [IsAffine Y] :
-    P (f ≫ g) ↔ P f := by rw [← P.toProperty_apply, ← P.toProperty_apply,
+    P (f ≫ g) ‹_› ↔ P f ‹_› := by rw [← P.toProperty_apply, ← P.toProperty_apply,
       P.toProperty.cancel_right_of_respectsIso]
 
 theorem arrow_mk_iso_iff
@@ -379,13 +378,13 @@ theorem arrow_mk_iso_iff
     {X Y X' Y' : Scheme} {f : X ⟶ Y} {f' : X' ⟶ Y'}
     (e : Arrow.mk f ≅ Arrow.mk f') {h : IsAffine Y} :
     letI : IsAffine Y' := .of_isIso (Y := Y) e.inv.right
-    P f ↔ P f' := by
+    P f ‹_› ↔ P f' ‹_› := by
   rw [← P.toProperty_apply, ← P.toProperty_apply, P.toProperty.arrow_mk_iso_iff e]
 
 theorem respectsIso_mk {P : AffineTargetMorphismProperty}
-    (h₁ : ∀ {X Y Z} (e : X ≅ Y) (f : Y ⟶ Z) [IsAffine Z], P f → P (e.hom ≫ f))
+    (h₁ : ∀ {X Y Z} (e : X ≅ Y) (f : Y ⟶ Z) [IsAffine Z], P f ‹_› → P (e.hom ≫ f) ‹_›)
     (h₂ : ∀ {X Y Z} (e : Y ≅ Z) (f : X ⟶ Y) [IsAffine Y],
-      P f → @P _ _ (f ≫ e.hom) (.of_isIso e.inv)) :
+      P f ‹_› → P (f ≫ e.hom) (.of_isIso e.inv)) :
     P.toProperty.RespectsIso := by
   apply MorphismProperty.RespectsIso.mk
   · rintro X Y Z e f ⟨a, h⟩; exact ⟨a, h₁ e f h⟩
@@ -409,13 +408,13 @@ class IsLocal (P : AffineTargetMorphismProperty) : Prop where
   /-- `P` as a morphism property respects isomorphisms -/
   respectsIso : P.toProperty.RespectsIso
   /-- `P` is stable under restriction to a basic open set of global sections. -/
-  to_basicOpen :
-    ∀ {X Y : Scheme} [IsAffine Y] (f : X ⟶ Y) (r : Γ(Y, ⊤)), P f → P (f ∣_ Y.basicOpen r)
-  /-- `P` for `f` if `P` holds for `f` restricted to basic sets of a spanning set of the global
-  sections -/
-  of_basicOpenCover :
-    ∀ {X Y : Scheme} [IsAffine Y] (f : X ⟶ Y) (s : Finset Γ(Y, ⊤))
-      (_ : Ideal.span (s : Set Γ(Y, ⊤)) = ⊤), (∀ r : s, P (f ∣_ Y.basicOpen r.val)) → P f
+  to_basicOpen {X Y : Scheme} [IsAffine Y] (f : X ⟶ Y) (r : Γ(Y, ⊤)) :
+    P f ‹_› → P (f ∣_ Y.basicOpen r) inferInstance
+  /-- `P` holds for `f` if `P` holds for `f` restricted to basic sets of a spanning set of the
+    global sections -/
+  of_basicOpenCover {X Y : Scheme} [IsAffine Y] (f : X ⟶ Y) (s : Finset Γ(Y, ⊤))
+    (_ : Ideal.span (s : Set Γ(Y, ⊤)) = ⊤) :
+    (∀ r ∈ s, P (f ∣_ Y.basicOpen r) inferInstance) → P f ‹_›
 
 attribute [instance] AffineTargetMorphismProperty.IsLocal.respectsIso
 
@@ -424,18 +423,18 @@ instance (P : MorphismProperty Scheme) [IsZariskiLocalAtTarget P] :
     (of P).IsLocal where
   respectsIso := inferInstance
   to_basicOpen _ _ H := IsZariskiLocalAtTarget.restrict H _
-  of_basicOpenCover {_ Y} _ _ _ hs := IsZariskiLocalAtTarget.of_iSup_eq_top _
-    ((isAffineOpen_top Y).iSup_basicOpen_eq_self_iff.mpr hs)
+  of_basicOpenCover {_ Y} _ _ _ hs H := IsZariskiLocalAtTarget.of_iSup_eq_top _
+    ((isAffineOpen_top Y).iSup_basicOpen_eq_self_iff.mpr hs) (Subtype.forall.mpr H)
 
 /-- A `P : AffineTargetMorphismProperty` is stable under base change if `P` holds for `Y ⟶ S`
 implies that `P` holds for `X ×ₛ Y ⟶ X` with `X` and `S` affine schemes. -/
 def IsStableUnderBaseChange (P : AffineTargetMorphismProperty) : Prop :=
   ∀ ⦃Z X Y S : Scheme⦄ [IsAffine S] [IsAffine X] {f : X ⟶ S} {g : Y ⟶ S}
-    {f' : Z ⟶ Y} {g' : Z ⟶ X}, IsPullback g' f' f g → P g → P g'
+    {f' : Z ⟶ Y} {g' : Z ⟶ X}, IsPullback g' f' f g → P g ‹_› → P g' ‹_›
 
 lemma IsStableUnderBaseChange.mk (P : AffineTargetMorphismProperty) [P.toProperty.RespectsIso]
     (H : ∀ ⦃X Y S : Scheme⦄ [IsAffine S] [IsAffine X] (f : X ⟶ S) (g : Y ⟶ S),
-      P g → P (pullback.fst f g)) : P.IsStableUnderBaseChange := by
+      P g ‹_› → P (pullback.fst f g) ‹_›) : P.IsStableUnderBaseChange := by
   intro Z X Y S _ _ f g f' g' h hg
   rw [← P.cancel_left_of_respectsIso h.isoPullback.inv, h.isoPullback_inv_fst]
   exact H f g hg
@@ -447,16 +446,16 @@ section targetAffineLocally
 /-- For a `P : AffineTargetMorphismProperty`, `targetAffineLocally P` holds for
 `f : X ⟶ Y` whenever `P` holds for the restriction of `f` on every affine open subset of `Y`. -/
 def targetAffineLocally (P : AffineTargetMorphismProperty) : MorphismProperty Scheme :=
-  fun {X Y : Scheme} (f : X ⟶ Y) => ∀ U : Y.affineOpens, P (f ∣_ U)
+  fun {X Y : Scheme} (f : X ⟶ Y) ↦ ∀ (U : Y.Opens) (hU : IsAffineOpen U), P (f ∣_ U) hU
 
 theorem of_targetAffineLocally_of_isPullback
     {P : AffineTargetMorphismProperty} [P.IsLocal]
     {X Y UX UY : Scheme.{u}} [IsAffine UY] {f : X ⟶ Y} {iY : UY ⟶ Y} [IsOpenImmersion iY]
     {iX : UX ⟶ X} {f' : UX ⟶ UY} (h : IsPullback iX f' f iY) (hf : targetAffineLocally P f) :
-    P f' := by
+    P f' ‹_› := by
   rw [← P.cancel_left_of_respectsIso h.isoPullback.inv, h.isoPullback_inv_snd]
   exact (P.arrow_mk_iso_iff
-    (morphismRestrictOpensRange f _)).mp (hf ⟨_, isAffineOpen_opensRange iY⟩)
+    (morphismRestrictOpensRange f _)).mp (hf _ (isAffineOpen_opensRange iY))
 
 set_option backward.isDefEq.respectTransparency false in
 instance (P : AffineTargetMorphismProperty) [P.toProperty.RespectsIso] :
@@ -464,12 +463,12 @@ instance (P : AffineTargetMorphismProperty) [P.toProperty.RespectsIso] :
   apply MorphismProperty.RespectsIso.mk
   · introv H U
     rw [morphismRestrict_comp, P.cancel_left_of_respectsIso]
-    exact H U
+    exact H U _
   · introv H
-    rintro ⟨U, hU : IsAffineOpen U⟩; dsimp
+    rintro U hU
     have : IsAffine _ := hU.preimage_of_isIso e.hom
     rw [morphismRestrict_comp, P.cancel_right_of_respectsIso]
-    exact H ⟨(Opens.map e.hom.base).obj U, hU.preimage_of_isIso e.hom⟩
+    exact H _ (hU.preimage_of_isIso e.hom)
 
 /--
 `HasAffineProperty P Q` is a type class asserting that `P` is local at the target, and over affine
@@ -506,7 +505,7 @@ lemma of_isZariskiLocalAtTarget (P : MorphismProperty Scheme.{u})
   eq_targetAffineLocally' := by
     ext X Y f
     constructor
-    · intro hf ⟨U, hU⟩
+    · intro hf U hU
       exact IsZariskiLocalAtTarget.restrict hf _
     · intro hf
       exact P.of_zeroHypercover_target Y.affineCover
@@ -521,12 +520,13 @@ variable {P}
 
 theorem of_isPullback {UX UY : Scheme.{u}} [IsAffine UY] {iY : UY ⟶ Y} [IsOpenImmersion iY]
     {iX : UX ⟶ X} {f' : UX ⟶ UY} (h : IsPullback iX f' f iY) (hf : P f) :
-    Q f' :=
+    Q f' ‹_› :=
   letI := isLocal_affineProperty P
   of_targetAffineLocally_of_isPullback h (eq_targetAffineLocally (P := P) ▸ hf)
 
-theorem restrict (hf : P f) (U : Y.affineOpens) :
-    Q (f ∣_ U) :=
+theorem restrict (hf : P f) (U : Y.Opens) (hU : IsAffineOpen U) :
+    Q (f ∣_ U) hU :=
+  have : IsAffine U := hU
   of_isPullback (isPullback_morphismRestrict f U).flip hf
 
 instance (priority := 900) : P.RespectsIso := by
@@ -535,52 +535,54 @@ instance (priority := 900) : P.RespectsIso := by
   infer_instance
 
 theorem of_iSup_eq_top
-    {ι} (U : ι → Y.affineOpens) (hU : ⨆ i, (U i : Y.Opens) = ⊤)
-    (hU' : ∀ i, Q (f ∣_ U i)) :
+    {ι} (U : ι → Y.Opens) (hU : ∀ i, IsAffineOpen (U i)) (h : IsOpenCover U)
+    (hU' : ∀ i, Q (f ∣_ U i) (hU i)) :
     P f := by
   let := isLocal_affineProperty P
   rw [eq_targetAffineLocally P]
   classical
-  intro V
-  induction V using of_affine_open_cover U hU with
-  | basicOpen U r h =>
-    have := AffineTargetMorphismProperty.IsLocal.to_basicOpen (f ∣_ U.val) (U.val.topIso.inv r) h
+  intro V hV
+  induction V, hV using of_affine_open_cover U h hU with
+  | basicOpen U hU r h =>
+    have : IsAffine U := hU
+    have := AffineTargetMorphismProperty.IsLocal.to_basicOpen (f ∣_ U) (U.topIso.inv r) h
     exact (Q.arrow_mk_iso_iff
       (morphismRestrictRestrictBasicOpen f _ r)).mp this
-  | openCover U s hs H =>
+  | openCover U hU s hs H =>
+    have : IsAffine U := hU
     apply AffineTargetMorphismProperty.IsLocal.of_basicOpenCover _
       (s.image (Scheme.Opens.topIso _).inv) (by simp [← Ideal.map_span, hs, Ideal.map_top])
-    intro ⟨r, hr⟩
+    intro r hr
     obtain ⟨r, hr', rfl⟩ := Finset.mem_image.mp hr
-    exact (Q.arrow_mk_iso_iff
-      (morphismRestrictRestrictBasicOpen f _ r).symm).mp (H ⟨r, hr'⟩)
-  | hU i => exact hU' i
+    exact (Q.arrow_mk_iso_iff (morphismRestrictRestrictBasicOpen f _ r).symm).mp (H r hr')
+  | hPU i => exact hU' i
 
+variable (P) in
 theorem iff_of_iSup_eq_top
-    {ι} (U : ι → Y.affineOpens) (hU : ⨆ i, (U i : Y.Opens) = ⊤) :
-    P f ↔ ∀ i, Q (f ∣_ U i) :=
-  ⟨fun H _ ↦ restrict H _, fun H ↦ HasAffineProperty.of_iSup_eq_top U hU H⟩
+    {ι} {U : ι → Y.Opens} (hU : ∀ i, IsAffineOpen (U i)) (h : IsOpenCover U) :
+    P f ↔ ∀ i, Q (f ∣_ U i) (hU i) :=
+  ⟨fun H _ ↦ restrict H _ _, fun H ↦ HasAffineProperty.of_iSup_eq_top U hU h H⟩
 
 theorem of_openCover
-    (𝒰 : Y.OpenCover) [∀ i, IsAffine (𝒰.X i)] (h𝒰 : ∀ i, Q (𝒰.pullbackHom f i)) :
+    (𝒰 : Y.OpenCover) [∀ i, IsAffine (𝒰.X i)] (h𝒰 : ∀ i, Q (𝒰.pullbackHom f i) inferInstance) :
     P f :=
   letI := isLocal_affineProperty P
-  of_iSup_eq_top
-    (fun i ↦ ⟨_, isAffineOpen_opensRange (𝒰.f i)⟩) 𝒰.iSup_opensRange
+  of_iSup_eq_top _
+    (fun i ↦ isAffineOpen_opensRange (𝒰.f i)) 𝒰.iSup_opensRange
     (fun i ↦ (Q.arrow_mk_iso_iff (morphismRestrictOpensRange f _)).mpr (h𝒰 i))
 
 theorem iff_of_openCover (𝒰 : Y.OpenCover) [∀ i, IsAffine (𝒰.X i)] :
-    P f ↔ ∀ i, Q (𝒰.pullbackHom f i) := by
+    P f ↔ ∀ i, Q (𝒰.pullbackHom f i) inferInstance := by
   let := isLocal_affineProperty P
-  rw [iff_of_iSup_eq_top (P := P)
-    (fun i ↦ ⟨_, isAffineOpen_opensRange _⟩) 𝒰.iSup_opensRange]
+  rw [iff_of_iSup_eq_top P (fun i ↦ isAffineOpen_opensRange (𝒰.f i)) 𝒰.iSup_opensRange]
   exact forall_congr' fun i ↦ Q.arrow_mk_iso_iff
     (morphismRestrictOpensRange f _)
 
-theorem iff_of_isAffine [IsAffine Y] : P f ↔ Q f := by
+variable (P) in
+theorem iff_of_isAffine [IsAffine Y] : P f ↔ Q f ‹_› := by
   let := isLocal_affineProperty P
   rw [iff_of_openCover (P := P) (Scheme.coverOfIsIso.{0} (𝟙 Y))]
-  trans Q (pullback.snd f (𝟙 _))
+  trans Q (pullback.snd f (𝟙 _)) ‹_›
   · exact ⟨fun H => H PUnit.unit, fun H _ => H⟩
   rw [← Category.comp_id (pullback.snd _ _), ← pullback.condition,
     Q.cancel_left_of_respectsIso]
@@ -590,10 +592,10 @@ instance (priority := 900) : IsZariskiLocalAtTarget P := by
   let := isLocal_affineProperty P
   apply IsZariskiLocalAtTarget.mk'
   · rw [eq_targetAffineLocally P]
-    intro X Y f U H V
+    intro X Y f U H V hV
     rw [Q.arrow_mk_iso_iff (morphismRestrictRestrict f _ _)]
-    exact H ⟨_, V.property.image_of_isOpenImmersion (Y.ofRestrict _)⟩
-  · rintro X Y f ι U hU H
+    exact H _ (hV.image_of_isOpenImmersion _)
+  · intro X Y f ι U hU H
     let 𝒰 := Y.openCoverOfIsOpenCover U hU
     apply of_openCover 𝒰.affineRefinement.openCover
     rintro ⟨i, j⟩
@@ -608,12 +610,12 @@ instance (priority := 900) : IsZariskiLocalAtTarget P := by
 open AffineTargetMorphismProperty in
 protected theorem iff {P : MorphismProperty Scheme} {Q : AffineTargetMorphismProperty} :
     HasAffineProperty P Q ↔ IsZariskiLocalAtTarget P ∧ Q = of P :=
-  ⟨fun _ ↦ ⟨inferInstance, ext fun _ _ _ ↦ iff_of_isAffine.symm⟩,
+  ⟨fun _ ↦ ⟨inferInstance, ext fun _ _ _ ↦ (iff_of_isAffine _).symm⟩,
     fun ⟨_, e⟩ ↦ e ▸ of_isZariskiLocalAtTarget P⟩
 
 set_option backward.isDefEq.respectTransparency false in
 private theorem pullback_fst_of_right (hP' : Q.IsStableUnderBaseChange)
-    {X Y S : Scheme} (f : X ⟶ S) (g : Y ⟶ S) [IsAffine S] (H : Q g) :
+    {X Y S : Scheme} (f : X ⟶ S) (g : Y ⟶ S) [IsAffine S] (H : Q g ‹_›) :
     P (pullback.fst f g) := by
   let := isLocal_affineProperty P
   rw [iff_of_openCover (P := P) X.affineCover]
@@ -650,17 +652,17 @@ theorem isStableUnderBaseChange (hP' : Q.IsStableUnderBaseChange) :
 
 lemma isZariskiLocalAtSource
     (H : ∀ {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffine Y] (𝒰 : Scheme.OpenCover.{u} X),
-        Q f ↔ ∀ i, Q (𝒰.f i ≫ f)) : IsZariskiLocalAtSource P := by
+        Q f ‹_› ↔ ∀ i, Q (𝒰.f i ≫ f) ‹_›) : IsZariskiLocalAtSource P := by
   refine .mk_of_small (fun {X Y f} 𝒰 hf ↦ ?_) (fun {X Y f} 𝒰 hf ↦ ?_) <;>
-  simp_rw [IsZariskiLocalAtTarget.iff_of_iSup_eq_top _ (iSup_affineOpens_eq_top Y),
-      HasAffineProperty.iff_of_isAffine, morphismRestrict_comp] at hf ⊢
-  · intro i U
+  simp_rw +contextual [IsZariskiLocalAtTarget.iff_of_iSup_eq_top _
+    Y.isBasis_isAffineOpen.isOpenCover, Subtype.forall, Set.mem_ofPred_eq, IsAffineOpen,
+    HasAffineProperty.iff_of_isAffine, morphismRestrict_comp] at hf ⊢
+  · intro i U hU
     let 𝒰' : X.OpenCover := (Scheme.Cover.ulift 𝒰).add (𝒰.f i)
-    exact (H (f ∣_ U.val) (𝒰'.restrict _)).mp (hf _) none
-  · intro U
-    rw [H (f ∣_ U.val) (Scheme.OpenCover.restrict 𝒰 _)]
-    intro i
-    exact hf _ _
+    exact (H (f ∣_ U) (𝒰'.restrict _)).mp (hf _ _) none
+  · intro U hU
+    rw [H (f ∣_ U) (Scheme.OpenCover.restrict 𝒰 _)]
+    exact fun i ↦ hf _ _ _
 
 end HasAffineProperty
 

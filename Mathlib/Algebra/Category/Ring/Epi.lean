@@ -11,9 +11,6 @@ public import Mathlib.Algebra.Category.Ring.Basic
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.RingTheory.SimpleModule.Basic
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Epimorphisms in `CommRingCat`
 

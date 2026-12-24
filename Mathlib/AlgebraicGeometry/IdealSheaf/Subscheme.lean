@@ -11,9 +11,6 @@ public import Mathlib.AlgebraicGeometry.Sites.SmallAffineZariski
 
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiSeparated
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Subscheme associated to an ideal sheaf
 
@@ -240,7 +237,7 @@ lemma ker_subschemeι_app (U : X.AffineOpens) :
       I.subscheme.presheaf.mapIso (eqToIso (by simp)).op
   change RingHom.ker (e.commRingCatIsoToRingEquiv.toRingHom.comp
     (Ideal.Quotient.mk (I.ideal U))) = _
-  rw [RingEquiv.toRingHom_eq_coe, RingHom.ker_equiv_comp, Ideal.mk_ker]
+  rw [RingHom.ker_equiv_comp, Ideal.mk_ker]
 
 @[simp]
 lemma ker_subschemeι : I.subschemeι.ker = I := by

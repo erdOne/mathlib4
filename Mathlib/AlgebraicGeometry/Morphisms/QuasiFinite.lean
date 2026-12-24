@@ -13,9 +13,6 @@ public import Mathlib.RingTheory.RingHom.QuasiFinite
 
 import Mathlib.RingTheory.ZariskisMainTheorem
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Quasi-finite morphisms
 
@@ -253,11 +250,11 @@ nonrec lemma LocallyQuasiFinite.of_fiberToSpecResidueField
     exact .of_quasiFinite
   obtain ⟨x, rfl⟩ : ∃ x : Spec R, P = x.asIdeal := ⟨⟨P, hP⟩, rfl⟩
   refine (MorphismProperty.arrow_mk_iso_iff _ (Arrow.isoMk ?_ ?_ ?_)).mp (hf x)
-  · refine asIso (pullback.map _ _ _ _ (𝟙 _) (Spec.map (Spec.residueFieldIso _ x).inv) (𝟙 _)
-      ?_ ?_) ≪≫ pullbackSymmetry _ _ ≪≫ pullbackSpecIso ..
+  · refine pullback.mapIso (.refl _) (Scheme.Spec.mapIso (Spec.residueFieldIso _ x).symm.op)
+      (.refl _) ?_ ?_ ≪≫ pullbackSymmetry _ _ ≪≫ pullbackSpecIso ..
     · simp; rfl
     · simp [← Spec.map_comp, fromSpecResidueField, Spec.fromSpecStalk_eq]
-  · exact asIso (Spec.map (Spec.residueFieldIso _ x).inv)
+  · exact Scheme.Spec.mapIso (Spec.residueFieldIso _ x).symm.op
   · simp [Hom.fiberToSpecResidueField]
 
 instance (priority := low) (f : X ⟶ Y) [Mono f] : LocallyQuasiFinite f :=

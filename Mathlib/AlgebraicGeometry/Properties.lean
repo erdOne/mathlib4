@@ -14,9 +14,6 @@ import Mathlib.Algebra.Category.Ring.Epi
 import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Basic properties of schemes
 

@@ -10,9 +10,6 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.AlgebraicGeometry.Sites.SmallAffineZariski
 public import Mathlib.RingTheory.Smooth.IntegralClosure
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Relative Normalization
 
@@ -229,8 +226,8 @@ def normalizationObjIso {U : Y.Opens} (hU : IsAffineOpen U) :
 set_option backward.isDefEq.respectTransparency false in
 lemma toNormalization_app_preimage (U : Y.AffineOpens) :
     let := (f.app U.val).hom.toAlgebra
-    dsimp% f.toNormalization.app (f.fromNormalization ⁻¹ᵁ ↑U) =
-      (f.normalizationObjIso U.isAffineOpen).hom ≫
+    f.toNormalization.app (f.fromNormalization ⁻¹ᵁ ↑U) =
+      (f.normalizationObjIso U.property).hom ≫
       CommRingCat.ofHom (integralClosure ↑Γ(Y, ↑U) ↑Γ(X, f ⁻¹ᵁ ↑U)).val.toRingHom ≫
       X.presheaf.map (eqToHom (by simp [← Scheme.Hom.comp_preimage])).op := by
   let := (f.app U.val).hom.toAlgebra
@@ -648,7 +645,7 @@ instance [Smooth g] : IsIso (f.normalizationPullback g) := by
       (g.appLE U V hVU) (f.normalizationObjIso hU).hom (𝟙 _) (𝟙 _)
       (by simp [Scheme.Hom.fromNormalization_app _ hU, -Scheme.Hom.app_eq_appLE]) (by simp) ≫
     (CommRingCat.isPushout_tensorProduct ..).flip.isoPushout.inv ≫
-    (RingEquiv.ofBijective ψ.toRingHom hψ).toCommRingCatIso.hom ≫
+    (RingEquiv.ofBijective ψ hψ).toCommRingCatIso.hom ≫
     ((pullback.snd f g).normalizationObjIso hV).inv ≫
     (pullback.snd f g).normalization.presheaf.map (eqToHom
       (by simp only [W, ← Scheme.Hom.comp_preimage, Scheme.Hom.normalizationPullback_snd])).op
@@ -671,7 +668,7 @@ instance [Smooth g] : IsIso (f.normalizationPullback g) := by
       rw [← Scheme.Hom.comp_preimage, pullback.condition, Scheme.Hom.comp_preimage]
       exact Scheme.Hom.preimage_mono _ hVU
     trans (f.normalizationObjIso hU).hom ≫ CommRingCat.ofHom
-        (integralClosure Γ(S, U) Γ(X, f ⁻¹ᵁ U)).val.toRingHom ≫ (pullback.fst f g).appLE _ _ H
+        (integralClosure Γ(S, U) Γ(X, f ⁻¹ᵁ U)).val ≫ (pullback.fst f g).appLE _ _ H
     · rw [reassoc_of% Scheme.Hom.normalizationObjIso_hom_val, Scheme.Hom.appLE_comp_appLE]
     · congr 1
       ext x

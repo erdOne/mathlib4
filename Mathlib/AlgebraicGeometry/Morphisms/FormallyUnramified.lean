@@ -11,9 +11,6 @@ public import Mathlib.RingTheory.Unramified.LocalRing
 
 import Mathlib.RingTheory.Ideal.IdempotentFG
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Formally unramified morphisms
 
@@ -217,7 +214,7 @@ protected lemma hom_ext {Z' Z : Scheme} (i : Z' ⟶ Z) (hi : IsNilpotent i.ker) 
     commutes' r := by simp [RingHom.algebraMap_toAlgebra, ←comp_apply, -CommRingCat.hom_comp, hgf] }
   suffices ψ₁ = ψ₂ by
     simpa [ψ₁, ψ₂, -Iso.cancel_iso_hom_left, IsAffineOpen.isoSpec_hom] using
-      congr(hW.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom ($this).toRingHom) ≫ hV.fromSpec)
+      congr(hW.isoSpec.hom ≫ Spec.map (CommRingCat.ofHom $this) ≫ hV.fromSpec)
   refine Algebra.FormallyUnramified.ext' (i.app W).hom ?_ ψ₁ ψ₂ ?_
   · obtain ⟨n, hn⟩ := hi
     exact ⟨n, by simpa using congr(($hn).ideal ⟨W, hW⟩)⟩
@@ -245,14 +242,17 @@ protected lemma of_hom_ext (f : X ⟶ Y)
   refine ⟨fun {U hU V hV hVU} ↦ ?_⟩
   let := (f.appLE U V hVU).hom.toAlgebra
   refine Algebra.FormallyUnramified.iff_comp_injective.mpr fun R _ _ I hI g₁ g₂ hg₁g₂ ↦ ?_
-  have hg₁ : f.appLE U V hVU ≫ CommRingCat.ofHom g₁ = CommRingCat.ofHom (algebraMap _ R) :=
+  have hg₁ : f.appLE U V hVU ≫ CommRingCat.ofHom g₁ =
+      CommRingCat.ofHom (algebraMap _ R) :=
     CommRingCat.hom_ext g₁.comp_algebraMap
-  have hg₂ : f.appLE U V hVU ≫ CommRingCat.ofHom g₂ = CommRingCat.ofHom (algebraMap _ R) :=
+  have hg₂ : f.appLE U V hVU ≫ CommRingCat.ofHom g₂ =
+      CommRingCat.ofHom (algebraMap _ R) :=
     CommRingCat.hom_ext g₂.comp_algebraMap
   have := H (.of R) (.of (R ⧸ I)) (CommRingCat.ofHom (Ideal.Quotient.mkₐ Γ(Y, U) I))
     Ideal.Quotient.mk_surjective (by simpa)
-    (Spec.map (CommRingCat.ofHom g₁) ≫ hV.fromSpec) (Spec.map (CommRingCat.ofHom g₂) ≫ hV.fromSpec)
-    (by simp only [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, ← AlgHom.comp_toRingHom, *])
+    (Spec.map (CommRingCat.ofHom g₁) ≫ hV.fromSpec)
+    (Spec.map (CommRingCat.ofHom g₂) ≫ hV.fromSpec)
+    (by simp only [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, ← AlgHom.toRingHom_comp, *])
     (by simp only [Category.assoc, ← hU.SpecMap_appLE_fromSpec f hV hVU, ← Spec.map_comp_assoc, *])
   rw [cancel_mono, Spec.map_inj] at this
   exact AlgHom.ext fun x ↦ congr($this x)

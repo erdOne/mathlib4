@@ -12,9 +12,6 @@ public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 
 import Mathlib.Algebra.Category.Ring.Under.Limits
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # Flat morphisms
 
@@ -313,7 +310,7 @@ lemma mono_pushoutSection_of_iSup_eq {ι : Type*} [Finite ι] (VX : ι → X.Ope
   -- It remains to check that the square indeed commutes, and we may conclude that the map
   -- at the left is also injective.
   suffices (ψY.comp (pushoutSection H hUST hUSX hUY).hom).comp e.inv.hom = φ.comp
-      (Algebra.TensorProduct.map (AlgHom.id Γ(T, UT) Γ(T, UT)) ψ).toRingHom by
+      (Algebra.TensorProduct.map (AlgHom.id Γ(T, UT) Γ(T, UT)) ψ) by
     refine .of_comp (f := ψY) ?_
     convert (hφ.comp hψ').comp e.commRingCatIsoToRingEquiv.injective
     ext1 x; simpa using! congr($this (e.hom x))
@@ -460,7 +457,7 @@ lemma mono_pushoutSection_of_isCompact_of_flat_left [Flat iX]
 
 lemma isIso_pushoutSection_of_isQuasiSeparated_of_flat_right [Flat f]
     (hUS : IsAffineOpen US) (hUT : IsAffineOpen UT)
-    (hUX : IsCompact (X := X) UX) (hUX' : IsQuasiSeparated (α := X) UX) :
+    (hUX : IsCompact (X := X) UX) (hUX' : IsQuasiSeparated (X := X) UX) :
     IsIso (pushoutSection H hUST hUSX hUY) := by
   obtain ⟨I, hI, hI', e⟩ := isCompact_iff_finite_and_eq_biUnion_affineOpens.mp hUX
   have hIUX (i : I) : i.val ≤ UX := by rw [e]; intro i; aesop
@@ -475,7 +472,7 @@ lemma isIso_pushoutSection_of_isQuasiSeparated_of_flat_right [Flat f]
 
 lemma isIso_pushoutSection_of_isQuasiSeparated_of_flat_left [Flat iX]
     (hUS : IsAffineOpen US) (hUX : IsAffineOpen UX)
-    (hUT : IsCompact (X := T) UT) (hUT' : IsQuasiSeparated (α := T) UT) :
+    (hUT : IsCompact (X := T) UT) (hUT' : IsQuasiSeparated (X := T) UT) :
     IsIso (pushoutSection H hUST hUSX hUY) := by
   suffices IsIso (pushoutSection H.flip hUSX hUST (hUY.trans (inf_comm _ _))) by
     rw [← isIso_comp_left_iff (pushoutSymmetry _ _).hom]; convert this; cat_disch
@@ -500,8 +497,8 @@ lemma mono_pushoutSection_of_isCompact_of_flat_right_of_ringHomFlat [Flat f]
 
 include H in
 lemma isIso_pushoutSection_of_isCompact_of_flat_right_of_ringHomFlat [Flat f]
-    (hUS : IsAffineOpen US) (hUT : IsCompact (X := T) UT) (hUT' : IsQuasiSeparated (α := T) UT)
-    (hUX : IsCompact (X := X) UX) (hUX' : IsQuasiSeparated (α := X) UX)
+    (hUS : IsAffineOpen US) (hUT : IsCompact (X := T) UT) (hUT' : IsQuasiSeparated (X := T) UT)
+    (hUX : IsCompact (X := X) UX) (hUX' : IsQuasiSeparated (X := X) UX)
     (hiX : (iX.appLE US UX hUSX).hom.Flat) :
     IsIso (pushoutSection H hUST hUSX hUY) := by
   suffices IsIso (pushoutSection H.flip hUSX hUST (hUY.trans (inf_comm _ _))) by

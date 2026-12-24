@@ -13,9 +13,6 @@ public import Mathlib.CategoryTheory.Comma.Over.StrictInitial
 import Mathlib.CategoryTheory.Sites.Subcanonical
 import Mathlib.CategoryTheory.Sites.SubcanonicalOver
 
-set_option doc.verso true
-set_option doc.verso.suggestions false
-
 /-!
 # The pro-étale site
 
@@ -31,7 +28,7 @@ over `S` and equip it with the induced topology.
 
 ## References
 
-- {cite "proetale2015"}[Bhatt, Bhargav and Scholze, Peter, The pro-étale topology for schemes]
+* {cite "proetale2015"}[Bhatt, Bhargav and Scholze, Peter, The pro-étale topology for schemes]
 -/
 
 @[expose] public section

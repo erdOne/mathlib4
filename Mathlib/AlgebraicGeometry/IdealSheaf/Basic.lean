@@ -901,7 +901,7 @@ variable (X) in
 lemma ker_toSpecΓ [CompactSpace X] : X.toSpecΓ.ker = ⊥ := by
   apply IdealSheafData.ext_of_isAffine
   simpa [← Scheme.Hom.appTop_eq_appLE] using!
-    RingHom.ker_coe_equiv (ΓSpecIso Γ(X, ⊤)).commRingCatIsoToRingEquiv
+    (ΓSpecIso Γ(X, ⊤)).commRingCatIsoToRingEquiv.ker_toRingHom
 
 end ker
 

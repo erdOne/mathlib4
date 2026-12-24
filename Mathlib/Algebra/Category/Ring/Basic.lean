@@ -693,6 +693,10 @@ instance forgetReflectIsos : (forget CommRingCat).ReflectsIsomorphisms where
     let e : X ≃+* Y := { ff, i.toEquiv with }
     exact e.toCommRingCatIso.isIso_hom
 
+instance {R S : Type u} [CommRing R] [CommRing S] (e : R ≃+* S) :
+    IsIso (CommRingCat.ofHom e.toRingHom) :=
+  inferInstanceAs (IsIso e.toCommRingCatIso.hom)
+
 end CommRingCat
 
 namespace CategoryTheory.Iso

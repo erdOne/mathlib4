@@ -227,7 +227,7 @@ set_option backward.isDefEq.respectTransparency false in
 lemma toNormalization_app_preimage (U : Y.AffineOpens) :
     let := (f.app U.val).hom.toAlgebra
     f.toNormalization.app (f.fromNormalization ⁻¹ᵁ ↑U) =
-      (f.normalizationObjIso U.property).hom ≫
+      (f.normalizationObjIso U.isAffineOpen).hom ≫
       CommRingCat.ofHom (integralClosure ↑Γ(Y, ↑U) ↑Γ(X, f ⁻¹ᵁ ↑U)).val.toRingHom ≫
       X.presheaf.map (eqToHom (by simp [← Scheme.Hom.comp_preimage])).op := by
   let := (f.app U.val).hom.toAlgebra
@@ -466,7 +466,7 @@ lemma normalization.hom_ext (f₁ f₂ : f.normalization ⟶ T) (g : T ⟶ Y) [I
     have h₃ : f ⁻¹ᵁ U.val = toNormalization f ⁻¹ᵁ fromNormalization f ⁻¹ᵁ U.val := by
       simp [← Scheme.Hom.comp_preimage]
     trans Spec.map (f₀.appLE (g ⁻¹ᵁ U.val) (f ⁻¹ᵁ U.val) h₁) ≫ (U.isAffineOpen.preimage g).fromSpec
-    · simp only [AlgHom.toRingHom_eq_coe, comp_appLE, Spec.map_comp, Category.assoc, f₀]
+    · simp only [comp_appLE, Spec.map_comp, Category.assoc, f₀]
       rw [app_eq_appLE,
         IsAffineOpen.SpecMap_appLE_fromSpec _ _ ((U.isAffineOpen.preimage _).preimage _)]
       have : (toNormalization f).appLE (f₁ ⁻¹ᵁ g ⁻¹ᵁ U.val) (f ⁻¹ᵁ U.val) h₁ =
@@ -480,8 +480,7 @@ lemma normalization.hom_ext (f₁ f₂ : f.normalization ⟶ T) (g : T ⟶ Y) [I
       #adaptation_note /-- Before #36613, the following simp call was not needed. -/
       simp [← Spec.map_comp_assoc, -Spec.map_comp]
       rfl
-    · simp only [AlgHom.toRingHom_eq_coe, hf₀, comp_appLE, Spec.map_comp, Category.assoc,
-        app_eq_appLE]
+    · simp only [hf₀, comp_appLE, Spec.map_comp, Category.assoc, app_eq_appLE]
       rw [IsAffineOpen.SpecMap_appLE_fromSpec _ _ ((U.isAffineOpen.preimage _).preimage _)]
       have : (toNormalization f).appLE (f₂ ⁻¹ᵁ g ⁻¹ᵁ U.val) (f ⁻¹ᵁ U.val) h₁'.le =
         f.normalization.presheaf.map (eqToHom h₂').op ≫
@@ -655,7 +654,8 @@ instance [Smooth g] : IsIso (f.normalizationPullback g) := by
     simp only [Scheme.Hom.app_eq_appLE, colimit.ι_desc_assoc, span_left, PushoutCocone.mk_pt,
       PushoutCocone.mk_ι_app, Category.id_comp, Scheme.Hom.appLE_comp_appLE, eqToHom_op,
       Category.assoc, IsPushout.inl_isoPushout_inv_assoc]
-    simp_rw [← Category.assoc, ← IsIso.comp_inv_eq]
+    simp only [← Category.assoc]
+    rw [← IsIso.comp_inv_eq, ← IsIso.comp_inv_eq]
     simp only [← Functor.map_inv, inv_eqToHom, Scheme.Hom.appLE_map, IsIso.Iso.inv_inv,
       Category.assoc]
     have : Mono (CommRingCat.ofHom (integralClosure Γ(Y, V)
@@ -680,7 +680,8 @@ instance [Smooth g] : IsIso (f.normalizationPullback g) := by
     simp only [Scheme.Hom.app_eq_appLE, colimit.ι_desc_assoc, span_right, PushoutCocone.mk_pt,
       PushoutCocone.mk_ι_app, Category.id_comp, Scheme.Hom.appLE_comp_appLE,
       Scheme.Hom.normalizationPullback_snd, eqToHom_op, IsPushout.inr_isoPushout_inv_assoc]
-    simp_rw [← Category.assoc, ← IsIso.comp_inv_eq]
+    simp only [← Category.assoc]
+    rw [← IsIso.comp_inv_eq, ← IsIso.comp_inv_eq]
     simp only [← Functor.map_inv, inv_eqToHom, Scheme.Hom.appLE_map, ← Scheme.Hom.app_eq_appLE,
       Scheme.Hom.fromNormalization_app _ hV, IsIso.Iso.inv_inv, Category.assoc, Iso.inv_hom_id,
       Category.comp_id]

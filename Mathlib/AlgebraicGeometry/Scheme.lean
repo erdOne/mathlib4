@@ -572,10 +572,6 @@ lemma Spec.map_inv {R S : CommRingCat} (f : R ⟶ S) [IsIso f] :
 def Spec.mapIso {R S : CommRingCat} (e : R ≅ S) : Spec S ≅ Spec R :=
   Scheme.Spec.mapIso e.op
 
-instance {R S : Type _} [CommRing R] [CommRing S] (e : R ≃+* S) :
-    IsIso (Spec.map (CommRingCat.ofHom (e : R →+* S))) :=
-  inferInstanceAs (IsIso (Spec.mapIso e.toCommRingCatIso).hom)
-
 /-- `Spec R` with the specialization order is order isomorphic to the dual of the prime
 spectrum of `R`. -/
 @[simps]

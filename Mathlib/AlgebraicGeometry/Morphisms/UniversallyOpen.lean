@@ -39,37 +39,30 @@ along any morphism `Y' ⟶ Y` is (topologically) an open map.
 class UniversallyOpen (f : X ⟶ Y) : Prop where
   universally_isOpenMap : universally (topologically @IsOpenMap) f
 
-/-- The morphism property `UniversallyOpen`. -/
-abbrev universallyOpen : MorphismProperty Scheme.{u} := @UniversallyOpen
-
-@[simp]
-lemma universallyOpen_apply {X Y : Scheme.{u}} (f : X ⟶ Y) :
-    universallyOpen f ↔ UniversallyOpen f := Iff.rfl
-
 lemma Scheme.Hom.isOpenMap {X Y : Scheme} (f : X ⟶ Y) [UniversallyOpen f] :
     IsOpenMap f := UniversallyOpen.universally_isOpenMap _ _ _ IsPullback.of_id_snd
 
 namespace UniversallyOpen
 
-theorem eq : universallyOpen = universally (topologically @IsOpenMap) := by
-  ext X Y f; rw [universallyOpen_apply, universallyOpen_iff]
+theorem eq : @UniversallyOpen = universally (topologically @IsOpenMap) := by
+  ext X Y f; rw [universallyOpen_iff]
 
 instance (priority := 900) [IsOpenImmersion f] : UniversallyOpen f := by
-  rw [← universallyOpen_apply, eq]
+  rw [eq]
   intro X' Y' i₁ i₂ f' hf
   have hf' : IsOpenImmersion f' := MorphismProperty.of_isPullback hf.flip inferInstance
   exact f'.isOpenEmbedding.isOpenMap
 
-instance : RespectsIso universallyOpen :=
+instance : RespectsIso @UniversallyOpen :=
   eq.symm ▸ inferInstance
 
-instance : IsStableUnderBaseChange universallyOpen :=
+instance : IsStableUnderBaseChange @UniversallyOpen :=
   eq.symm ▸ inferInstance
 
 instance : IsStableUnderComposition (topologically @IsOpenMap) where
   comp_mem f g hf hg := IsOpenMap.comp (f := f) (g := g) hg hf
 
-instance : IsStableUnderComposition universallyOpen := by
+instance : IsStableUnderComposition @UniversallyOpen := by
   rw [eq]
   infer_instance
 
@@ -77,25 +70,27 @@ instance {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z)
     [hf : UniversallyOpen f] [hg : UniversallyOpen g] : UniversallyOpen (f ≫ g) :=
   comp_mem _ _ _ hf hg
 
-instance : MorphismProperty.IsMultiplicative universallyOpen where
+instance : MorphismProperty.IsMultiplicative @UniversallyOpen where
   id_mem _ := inferInstance
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance fst {X Y Z : Scheme} (f : X ⟶ Z) (g : Y ⟶ Z) [hg : UniversallyOpen g] :
     UniversallyOpen (pullback.fst f g) :=
-  universallyOpen.pullback_fst f g hg
+  MorphismProperty.pullback_fst f g hg
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance snd {X Y Z : Scheme} (f : X ⟶ Z) (g : Y ⟶ Z) [hf : UniversallyOpen f] :
     UniversallyOpen (pullback.snd f g) :=
-  universallyOpen.pullback_snd f g hf
+  MorphismProperty.pullback_snd f g hf
 
-instance : IsZariskiLocalAtTarget universallyOpen := by
+instance : IsZariskiLocalAtTarget @UniversallyOpen := by
   rw [eq]
   apply universally_isZariskiLocalAtTarget
   intro X Y f ι U hU H
   simp_rw [topologically, morphismRestrict_base] at H
   exact hU.isOpenMap_iff_restrictPreimage.mpr H
 
-instance : IsZariskiLocalAtSource universallyOpen := by
+instance : IsZariskiLocalAtSource @UniversallyOpen := by
   rw [eq]
   exact universally_isZariskiLocalAtSource _
 
@@ -127,7 +122,7 @@ lemma isOpenMap_of_generalizingMap [LocallyOfFinitePresentation f]
   algebraize [φ.hom]
   convert! PrimeSpectrum.isOpenMap_comap_of_hasGoingDown_of_finitePresentation
   · rwa [Algebra.HasGoingDown.iff_generalizingMap_primeSpectrumComap]
-  · apply (HasRingHomProperty.Spec_iff (P := locallyOfFinitePresentation)).mp inferInstance
+  · apply (HasRingHomProperty.Spec_iff (P := @LocallyOfFinitePresentation)).mp inferInstance
 
 /-- Any flat morphism is generalizing. -/
 lemma Flat.generalizingMap [Flat f] : GeneralizingMap f := by
@@ -139,7 +134,7 @@ lemma Flat.generalizingMap [Flat f] : GeneralizingMap f := by
   algebraize [(f.appLE U V e).hom]
   apply Algebra.HasGoingDown.iff_generalizingMap_primeSpectrumComap.mp
   convert Algebra.HasGoingDown.of_flat
-  exact HasRingHomProperty.appLE flat f ‹_› U V e
+  exact HasRingHomProperty.appLE @Flat f ‹_› U V e
 
 /-- A flat morphism, locally of finite presentation is universally open. -/
 @[stacks 01UA]

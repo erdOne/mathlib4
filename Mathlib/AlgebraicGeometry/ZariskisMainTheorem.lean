@@ -90,8 +90,7 @@ theorem exists_etale_isCompl_of_quasiFiniteAt [IsSeparated f]
       simp only [Scheme.Hom.opensRange_comp, ι, W₁]
       congr 1
       exact TopologicalSpace.Opens.ext <| PrimeSpectrum.localization_away_comap_range _ _
-    rw [← this, ← isFinite_apply,
-      ← MorphismProperty.cancel_left_of_respectsIso isFinite
+    rw [← this, ← MorphismProperty.cancel_left_of_respectsIso @IsFinite
       (Scheme.Hom.isoOpensRange _).hom]
     have H : (pullbackSpecIso _ R _).inv ≫ pullback.fst _ (Spec.map (f.appLE U V hUV)) = _ :=
       pullbackSpecIso_inv_fst ..
@@ -186,7 +185,7 @@ lemma Scheme.Hom.exists_mem_and_isIso_morphismRestrict_toNormalization
         (by cat_disch) (by simp) (by simp [fTn]) (by simp)
     · simp [← cancel_mono U'.ι, fTnU, fTn]
   exact MorphismProperty.of_isPullback_of_descendsAlong (P := .isomorphisms _)
-    (Q := AlgebraicGeometry.surjective ⊓ flat ⊓ locallyOfFinitePresentation) this
+    (Q := @Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) this
     ⟨⟨‹_›, inferInstance⟩, inferInstance⟩ ‹_›
 
 set_option backward.isDefEq.respectTransparency.types false in
@@ -388,7 +387,7 @@ lemma IsFinite.iff_isProper_and_locallyQuasiFinite :
     fun ⟨_, _⟩ ↦ .of_isProper_of_locallyQuasiFinite f⟩
 
 lemma IsFinite.eq_proper_inf_locallyQuasiFinite :
-    isFinite = isProper ⊓ locallyQuasiFinite := by
+    @IsFinite = (@IsProper ⊓ @LocallyQuasiFinite : MorphismProperty Scheme) := by
   ext
   exact IsFinite.iff_isProper_and_locallyQuasiFinite ..
 
@@ -400,7 +399,7 @@ lemma IsClosedImmersion.iff_isProper_and_mono :
   aesop
 
 lemma IsClosedImmersion.eq_proper_inf_monomorphisms :
-    isClosedImmersion = isProper ⊓ MorphismProperty.monomorphisms Scheme := by
+    @IsClosedImmersion = ↑@IsProper ⊓ MorphismProperty.monomorphisms Scheme := by
   ext
   exact IsClosedImmersion.iff_isProper_and_mono ..
 

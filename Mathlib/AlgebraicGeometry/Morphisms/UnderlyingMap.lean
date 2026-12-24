@@ -57,15 +57,8 @@ variable {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
 class Surjective : Prop where
   surj : Function.Surjective f
 
-/-- The morphism property `Surjective`. -/
-abbrev surjective : MorphismProperty Scheme.{u} := @Surjective
-
-@[simp]
-lemma surjective_apply {X Y : Scheme.{u}} (f : X ⟶ Y) :
-    surjective f ↔ Surjective f := Iff.rfl
-
 lemma surjective_eq_topologically :
-    surjective = topologically Function.Surjective := by ext; exact surjective_iff _
+    @Surjective = topologically Function.Surjective := by ext; exact surjective_iff _
 
 @[grind .]
 lemma Scheme.Hom.surjective (f : X ⟶ Y) [Surjective f] : Function.Surjective f :=
@@ -84,20 +77,20 @@ instance (priority := low) [Nonempty X] [Subsingleton Y] (f : X ⟶ Y) :
 lemma Surjective.comp_iff [Surjective f] : Surjective (f ≫ g) ↔ Surjective g :=
   ⟨fun _ ↦ of_comp f g, fun _ ↦ inferInstance⟩
 
-instance : MorphismProperty.IsMultiplicative surjective.{u} where
+instance : MorphismProperty.IsMultiplicative @Surjective.{u} where
   id_mem _ := inferInstance
   comp_mem _ _ hf hg := ⟨hg.surj.comp hf.surj⟩
 
-instance : MorphismProperty.RespectsIso surjective :=
+instance : MorphismProperty.RespectsIso @Surjective :=
   surjective_eq_topologically ▸ topologically_respectsIso _ (fun e ↦ e.surjective)
     (fun _ _ hf hg ↦ hg.comp hf)
 
 instance (P : MorphismProperty Scheme.{u}) :
-    MorphismProperty.HasOfPrecompProperty surjective P where
+    MorphismProperty.HasOfPrecompProperty @Surjective P where
   of_precomp f g _ _ := .of_comp f g
 
-instance surjective_isZariskiLocalAtTarget : IsZariskiLocalAtTarget surjective := by
-  have : MorphismProperty.RespectsIso surjective := inferInstance
+instance surjective_isZariskiLocalAtTarget : IsZariskiLocalAtTarget @Surjective := by
+  have : MorphismProperty.RespectsIso @Surjective := inferInstance
   rw [surjective_eq_topologically] at this ⊢
   refine topologically_isZariskiLocalAtTarget _ (fun _ s _ _ h ↦ h.restrictPreimage s) ?_
   intro α β _ _ f ι U H _ hf x
@@ -222,15 +215,8 @@ variable {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
 class IsDominant : Prop where
   denseRange : DenseRange f
 
-/-- The morphism property `IsDominant`. -/
-abbrev isDominant : MorphismProperty Scheme.{u} := @IsDominant
-
-@[simp]
-lemma isDominant_apply {X Y : Scheme.{u}} (f : X ⟶ Y) :
-    isDominant f ↔ IsDominant f := Iff.rfl
-
 lemma dominant_eq_topologically :
-    isDominant = topologically DenseRange := by ext; exact isDominant_iff _
+    @IsDominant = topologically DenseRange := by ext; exact isDominant_iff _
 
 lemma Scheme.Hom.denseRange (f : X ⟶ Y) [IsDominant f] : DenseRange f :=
   IsDominant.denseRange
@@ -240,7 +226,7 @@ instance (priority := 100) [Surjective f] : IsDominant f := ⟨f.surjective.dens
 instance [IsDominant f] [IsDominant g] : IsDominant (f ≫ g) :=
   ⟨g.denseRange.comp f.denseRange g.continuous⟩
 
-instance : MorphismProperty.IsMultiplicative isDominant where
+instance : MorphismProperty.IsMultiplicative @IsDominant where
   id_mem := fun _ ↦ inferInstance
   comp_mem := fun _ _ _ _ ↦ inferInstance
 
@@ -251,10 +237,11 @@ lemma IsDominant.of_comp [H : IsDominant (f ≫ g)] : IsDominant g := by
 lemma IsDominant.comp_iff [IsDominant f] : IsDominant (f ≫ g) ↔ IsDominant g :=
   ⟨fun _ ↦ of_comp f g, fun _ ↦ inferInstance⟩
 
-instance IsDominant.respectsIso : MorphismProperty.RespectsIso isDominant :=
+set_option backward.isDefEq.respectTransparency.types false in
+instance IsDominant.respectsIso : MorphismProperty.RespectsIso @IsDominant :=
   MorphismProperty.respectsIso_of_isStableUnderComposition fun _ _ f (_ : IsIso f) ↦ inferInstance
 
-instance IsDominant.isZariskiLocalAtTarget : IsZariskiLocalAtTarget isDominant :=
+instance IsDominant.isZariskiLocalAtTarget : IsZariskiLocalAtTarget @IsDominant :=
   have : MorphismProperty.RespectsIso (topologically DenseRange) :=
     dominant_eq_topologically ▸ IsDominant.respectsIso
   dominant_eq_topologically ▸ topologically_isZariskiLocalAtTarget' DenseRange

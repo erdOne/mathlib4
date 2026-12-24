@@ -34,8 +34,7 @@ lemma Smooth.of_smooth_fiberToSpecResidueField [LocallyOfFinitePresentation f] [
     (h : ∀ y, Smooth (f.fiberToSpecResidueField y)) :
     Smooth f := by
   wlog h : ∃ R, Y = Spec R
-  · rw [← smooth_apply,
-      IsZariskiLocalAtTarget.iff_of_openCover (P := smooth) Y.affineCover]
+  · rw [IsZariskiLocalAtTarget.iff_of_openCover (P := @Smooth) Y.affineCover]
     intro i
     dsimp [Scheme.Cover.pullbackHom]
     refine this _ (fun y ↦ ?_) ⟨_, rfl⟩
@@ -44,8 +43,7 @@ lemma Smooth.of_smooth_fiberToSpecResidueField [LocallyOfFinitePresentation f] [
     · infer_instance
   obtain ⟨R, rfl⟩ := h
   wlog h : ∃ S, X = Spec S generalizing f X
-  · rw [← smooth_apply,
-      IsZariskiLocalAtSource.iff_of_openCover (P := smooth) X.affineCover]
+  · rw [IsZariskiLocalAtSource.iff_of_openCover (P := @Smooth) X.affineCover]
     intro i
     have _ (y) : Smooth (pullback.snd f ((Spec R).fromSpecResidueField y)) :=
       inferInstanceAs <| Smooth (f.fiberToSpecResidueField y)
@@ -60,7 +58,7 @@ lemma Smooth.of_smooth_fiberToSpecResidueField [LocallyOfFinitePresentation f] [
   rw [← RingHom.formallySmooth_algebraMap]
   refine RingHom.Smooth.formallySmooth ?_
   rw [← CommRingCat.hom_ofHom (algebraMap p.ResidueField (p.Fiber ↑S)),
-    ← HasRingHomProperty.Spec_iff (P := smooth), ← MorphismProperty.arrow_mk_iso_iff (P := smooth)
+    ← HasRingHomProperty.Spec_iff (P := @Smooth), ← MorphismProperty.arrow_mk_iso_iff (P := @Smooth)
     (Spec.fiberToSpecResidueFieldIso R S ⟨p, hp⟩)]
   exact h ⟨p, hp⟩
 

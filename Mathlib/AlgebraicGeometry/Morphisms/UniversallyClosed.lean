@@ -41,30 +41,23 @@ along any morphism `Y' ⟶ Y` is (topologically) a closed map.
 class UniversallyClosed (f : X ⟶ Y) : Prop where
   universally_isClosedMap : universally (topologically @IsClosedMap) f
 
-/-- The morphism property `UniversallyClosed`. -/
-abbrev universallyClosed : MorphismProperty Scheme.{u} := @UniversallyClosed
-
-@[simp]
-lemma universallyClosed_apply {X Y : Scheme.{u}} (f : X ⟶ Y) :
-    universallyClosed f ↔ UniversallyClosed f := Iff.rfl
-
 lemma Scheme.Hom.isClosedMap {X Y : Scheme} (f : X ⟶ Y) [UniversallyClosed f] :
     IsClosedMap f := UniversallyClosed.universally_isClosedMap _ _ _ IsPullback.of_id_snd
 
-theorem universallyClosed_eq : universallyClosed = universally (topologically @IsClosedMap) := by
-  ext X Y f; rw [universallyClosed_apply, universallyClosed_iff]
+theorem universallyClosed_eq : @UniversallyClosed = universally (topologically @IsClosedMap) := by
+  ext X Y f; rw [universallyClosed_iff]
 
 instance (priority := 900) [IsClosedImmersion f] : UniversallyClosed f := by
-  rw [← universallyClosed_apply, universallyClosed_eq]
+  rw [universallyClosed_eq]
   intro X' Y' i₁ i₂ f' hf
   have hf' : IsClosedImmersion f' :=
     MorphismProperty.of_isPullback hf.flip inferInstance
   exact f'.isClosedEmbedding.isClosedMap
 
-theorem universallyClosed_respectsIso : RespectsIso universallyClosed :=
+theorem universallyClosed_respectsIso : RespectsIso @UniversallyClosed :=
   universallyClosed_eq.symm ▸ universally_respectsIso (topologically @IsClosedMap)
 
-instance universallyClosed_isStableUnderBaseChange : IsStableUnderBaseChange universallyClosed :=
+instance universallyClosed_isStableUnderBaseChange : IsStableUnderBaseChange @UniversallyClosed :=
   universallyClosed_eq.symm ▸ universally_isStableUnderBaseChange (topologically @IsClosedMap)
 
 instance isClosedMap_isStableUnderComposition :
@@ -72,10 +65,11 @@ instance isClosedMap_isStableUnderComposition :
   comp_mem f g hf hg := IsClosedMap.comp (f := f) (g := g) hg hf
 
 instance universallyClosed_isStableUnderComposition :
-    IsStableUnderComposition universallyClosed := by
+    IsStableUnderComposition @UniversallyClosed := by
   rw [universallyClosed_eq]
   infer_instance
 
+set_option backward.isDefEq.respectTransparency.types false in
 lemma UniversallyClosed.of_comp_surjective {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z)
     [UniversallyClosed (f ≫ g)] [Surjective f] : UniversallyClosed g := by
   constructor
@@ -83,25 +77,27 @@ lemma UniversallyClosed.of_comp_surjective {X Y Z : Scheme} (f : X ⟶ Y) (g : Y
   have := UniversallyClosed.universally_isClosedMap _ _ _
     ((IsPullback.of_hasPullback i₁ f).paste_horiz H)
   exact IsClosedMap.of_comp_surjective
-    (MorphismProperty.pullback_fst (P := surjective) _ _ ‹_›).surj
+    (MorphismProperty.pullback_fst (P := @Surjective) _ _ ‹_›).surj
     (Scheme.Hom.continuous _) this
 
 instance universallyClosedTypeComp {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z)
     [hf : UniversallyClosed f] [hg : UniversallyClosed g] : UniversallyClosed (f ≫ g) :=
   comp_mem _ _ _ hf hg
 
-instance : MorphismProperty.IsMultiplicative universallyClosed where
+instance : MorphismProperty.IsMultiplicative @UniversallyClosed where
   id_mem _ := inferInstance
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance universallyClosed_fst {X Y Z : Scheme} (f : X ⟶ Z) (g : Y ⟶ Z) [hg : UniversallyClosed g] :
     UniversallyClosed (pullback.fst f g) :=
-  universallyClosed.pullback_fst f g hg
+  MorphismProperty.pullback_fst f g hg
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance universallyClosed_snd {X Y Z : Scheme} (f : X ⟶ Z) (g : Y ⟶ Z) [hf : UniversallyClosed f] :
     UniversallyClosed (pullback.snd f g) :=
-  universallyClosed.pullback_snd f g hf
+  MorphismProperty.pullback_snd f g hf
 
-instance universallyClosed_isZariskiLocalAtTarget : IsZariskiLocalAtTarget universallyClosed := by
+instance universallyClosed_isZariskiLocalAtTarget : IsZariskiLocalAtTarget @UniversallyClosed := by
   rw [universallyClosed_eq]
   apply universally_isZariskiLocalAtTarget
   intro X Y f ι U hU H
@@ -168,11 +164,12 @@ lemma Scheme.Hom.isProperMap (f : X ⟶ Y) [UniversallyClosed f] : IsProperMap f
 instance (priority := 900) [UniversallyClosed f] : QuasiCompact f where
   isCompact_preimage _ _ := f.isProperMap.isCompact_preimage
 
+set_option backward.isDefEq.respectTransparency.types false in
 lemma universallyClosed_eq_universallySpecializing :
-    universallyClosed = (topologically @SpecializingMap).universally ⊓ quasiCompact := by
-  rw [← universally_eq_iff (P := quasiCompact).mpr inferInstance, ← universally_inf]
+    @UniversallyClosed = (topologically @SpecializingMap).universally ⊓ @QuasiCompact := by
+  rw [← universally_eq_iff (P := @QuasiCompact).mpr inferInstance, ← universally_inf]
   apply le_antisymm
-  · rw [← universally_eq_iff (P := universallyClosed).mpr inferInstance]
+  · rw [← universally_eq_iff (P := @UniversallyClosed).mpr inferInstance]
     exact universally_mono fun X Y f H ↦ ⟨f.isClosedMap.specializingMap, inferInstance⟩
   · rw [universallyClosed_eq]
     exact universally_mono fun X Y f ⟨h₁, h₂⟩ ↦ (isClosedMap_iff_specializingMap _).mpr h₁

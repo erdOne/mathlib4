@@ -18,7 +18,8 @@ We show that this class is stable under composition and base change.
 
 We also show that (`AlgebraicGeometry.SurjectiveOnStalks.isEmbedding_pullback`)
 if `Y ⟶ S` is surjective on stalks, then for every `X ⟶ S`, `X ×ₛ Y` is a subset of
-`X × Y` (Cartesian product as topological spaces) with the induced topology. -/
+`X × Y` (Cartesian product as topological spaces) with the induced topology.
+-/
 
 public section
 
@@ -36,13 +37,6 @@ variable {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
 class SurjectiveOnStalks (f : X ⟶ Y) : Prop where
   stalkMap_surjective (f) : ∀ x, Function.Surjective (f.stalkMap x)
 
-/-- The morphism property `SurjectiveOnStalks`. -/
-abbrev surjectiveOnStalks : MorphismProperty Scheme.{u} := @SurjectiveOnStalks
-
-@[simp]
-lemma surjectiveOnStalks_apply {X Y : Scheme.{u}} (f : X ⟶ Y) :
-    surjectiveOnStalks f ↔ SurjectiveOnStalks f := Iff.rfl
-
 alias Scheme.Hom.stalkMap_surjective := SurjectiveOnStalks.stalkMap_surjective
 
 namespace SurjectiveOnStalks
@@ -50,42 +44,41 @@ namespace SurjectiveOnStalks
 instance (priority := 900) [IsOpenImmersion f] : SurjectiveOnStalks f :=
   ⟨fun _ ↦ (ConcreteCategory.bijective_of_isIso _).2⟩
 
-instance : MorphismProperty.IsMultiplicative surjectiveOnStalks where
+instance : MorphismProperty.IsMultiplicative @SurjectiveOnStalks where
   id_mem _ := inferInstance
   comp_mem {X Y Z} f g hf hg := by
     refine ⟨fun x ↦ ?_⟩
     rw [Scheme.Hom.stalkMap_comp]
     exact (f.stalkMap_surjective x).comp (g.stalkMap_surjective (f x))
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance comp {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) [SurjectiveOnStalks f]
     [SurjectiveOnStalks g] : SurjectiveOnStalks (f ≫ g) :=
-  surjectiveOnStalks.comp_mem f g inferInstance inferInstance
+  MorphismProperty.IsStableUnderComposition.comp_mem f g inferInstance inferInstance
 
 lemma eq_stalkwise :
-    surjectiveOnStalks = stalkwise (Function.Surjective ·) := by
+    @SurjectiveOnStalks = stalkwise (Function.Surjective ·) := by
   ext; exact surjectiveOnStalks_iff _
 
-instance : IsZariskiLocalAtTarget surjectiveOnStalks :=
+instance : IsZariskiLocalAtTarget @SurjectiveOnStalks :=
   eq_stalkwise ▸ stalkwiseIsZariskiLocalAtTarget_of_respectsIso RingHom.surjective_respectsIso
 
-instance : IsZariskiLocalAtSource surjectiveOnStalks :=
+instance : IsZariskiLocalAtSource @SurjectiveOnStalks :=
   eq_stalkwise ▸ stalkwise_isZariskiLocalAtSource_of_respectsIso RingHom.surjective_respectsIso
 
 lemma Spec_iff {R S : CommRingCat.{u}} {φ : R ⟶ S} :
     SurjectiveOnStalks (Spec.map φ) ↔ RingHom.SurjectiveOnStalks φ.hom := by
-  rw [← surjectiveOnStalks_apply, eq_stalkwise,
-    stalkwise_SpecMap_iff RingHom.surjective_respectsIso,
+  rw [eq_stalkwise, stalkwise_SpecMap_iff RingHom.surjective_respectsIso,
     RingHom.SurjectiveOnStalks]
 
-instance : HasRingHomProperty surjectiveOnStalks RingHom.SurjectiveOnStalks :=
+instance : HasRingHomProperty @SurjectiveOnStalks RingHom.SurjectiveOnStalks :=
   eq_stalkwise ▸ .stalkwise RingHom.surjective_respectsIso
 
 set_option backward.isDefEq.respectTransparency false in
 variable {f} in
 lemma iff_of_isAffine [IsAffine X] [IsAffine Y] :
     SurjectiveOnStalks f ↔ RingHom.SurjectiveOnStalks (f.app ⊤).hom := by
-  rw [← Spec_iff, ← surjectiveOnStalks_apply,
-    MorphismProperty.arrow_mk_iso_iff surjectiveOnStalks (arrowIsoSpecΓOfIsAffine f)]
+  rw [← Spec_iff, MorphismProperty.arrow_mk_iso_iff @SurjectiveOnStalks (arrowIsoSpecΓOfIsAffine f)]
 
 theorem of_comp [SurjectiveOnStalks (f ≫ g)] : SurjectiveOnStalks f := by
   refine ⟨fun x ↦ ?_⟩
@@ -94,10 +87,10 @@ theorem of_comp [SurjectiveOnStalks (f ≫ g)] : SurjectiveOnStalks f := by
   exact Function.Surjective.of_comp this
 
 instance stableUnderBaseChange :
-    MorphismProperty.IsStableUnderBaseChange surjectiveOnStalks := by
+    MorphismProperty.IsStableUnderBaseChange @SurjectiveOnStalks := by
   apply HasRingHomProperty.isStableUnderBaseChange
   apply RingHom.IsStableUnderBaseChange.mk
-  · exact (HasRingHomProperty.isLocal_ringHomProperty surjectiveOnStalks).respectsIso
+  · exact (HasRingHomProperty.isLocal_ringHomProperty @SurjectiveOnStalks).respectsIso
   intro R S T _ _ _ _ _ H
   exact H.baseChange
 
@@ -126,8 +119,7 @@ lemma isEmbedding_pullback {X Y S : Scheme.{u}} (f : X ⟶ S) (g : Y ⟶ S) [Sur
     obtain ⟨φ, rfl⟩ : ∃ φ, Spec.map φ = f' := ⟨_, Spec.map_preimage _⟩
     obtain ⟨ψ, rfl⟩ : ∃ ψ, Spec.map ψ = g' := ⟨_, Spec.map_preimage _⟩
     algebraize [φ.hom, ψ.hom]
-    rw [← surjectiveOnStalks_apply,
-      HasRingHomProperty.Spec_iff (P := surjectiveOnStalks)] at H
+    rw [HasRingHomProperty.Spec_iff (P := @SurjectiveOnStalks)] at H
     convert!
       ((iX.isOpenEmbedding.prodMap iY.isOpenEmbedding).isEmbedding.comp
             (PrimeSpectrum.isEmbedding_tensorProductTo_of_surjectiveOnStalks R A B H)).comp

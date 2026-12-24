@@ -43,32 +43,28 @@ a field, `X ×[Y] Spec K` is irreducible. -/
 class GeometricallyIrreducible (f : X ⟶ Y) : Prop where
   geometrically_irreducibleSpace : geometrically (IrreducibleSpace ·) f
 
-/-- The morphism property `GeometricallyIrreducible`. -/
-abbrev geometricallyIrreducible : MorphismProperty Scheme.{u} := @GeometricallyIrreducible
-
-@[simp]
-lemma geometricallyIrreducible_apply {X Y : Scheme.{u}} (f : X ⟶ Y) :
-    geometricallyIrreducible f ↔ GeometricallyIrreducible f := Iff.rfl
-
 lemma GeometricallyIrreducible.eq_geometrically :
-    geometricallyIrreducible = geometrically (IrreducibleSpace ·) := by
+    @GeometricallyIrreducible = geometrically (IrreducibleSpace ·) := by
   ext; exact geometricallyIrreducible_iff _
 
-instance : IsStableUnderBaseChange geometricallyIrreducible :=
+instance : IsStableUnderBaseChange @GeometricallyIrreducible :=
   GeometricallyIrreducible.eq_geometrically ▸ inferInstance
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance [GeometricallyIrreducible g] : GeometricallyIrreducible (pullback.fst f g) :=
-  geometricallyIrreducible.pullback_fst f g inferInstance
+  MorphismProperty.pullback_fst f g inferInstance
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance [GeometricallyIrreducible f] : GeometricallyIrreducible (pullback.snd f g) :=
-  geometricallyIrreducible.pullback_snd f g inferInstance
+  MorphismProperty.pullback_snd f g inferInstance
 
 instance (V : S.Opens) [GeometricallyIrreducible f] : GeometricallyIrreducible (f ∣_ V) :=
   MorphismProperty.of_isPullback (isPullback_morphismRestrict ..).flip ‹_›
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance (s : S) [GeometricallyIrreducible f] :
     GeometricallyIrreducible (f.fiberToSpecResidueField s) :=
-  geometricallyIrreducible.pullback_snd _ _ inferInstance
+  MorphismProperty.pullback_snd _ _ inferInstance
 
 instance (s : S) [GeometricallyIrreducible f] : IrreducibleSpace (f.fiber s) :=
   GeometricallyIrreducible.geometrically_irreducibleSpace _ _ _ (.of_hasPullback _ _)

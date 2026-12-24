@@ -360,24 +360,26 @@ def functor : (Type u)ᵒᵖ ⥤ Scheme.{u} ⥤ Scheme.{u} where
 end functorial
 section instances
 
-instance : IsAffineHom (𝔸(n; S) ↘ S) := isAffineHom.pullback_fst _ _ inferInstance
+set_option backward.isDefEq.respectTransparency.types false in
+instance : IsAffineHom (𝔸(n; S) ↘ S) := MorphismProperty.pullback_fst _ _ inferInstance
 
-instance : Surjective (𝔸(n; S) ↘ S) := surjective.pullback_fst _ _ <| by
+set_option backward.isDefEq.respectTransparency.types false in
+instance : Surjective (𝔸(n; S) ↘ S) := MorphismProperty.pullback_fst _ _ <| by
   have := isIso_of_isTerminal specULiftZIsTerminal terminalIsTerminal (terminal.from _)
   rw [← terminal.comp_from (Spec.map (CommRingCat.ofHom C)),
-    MorphismProperty.cancel_right_of_respectsIso (P := surjective)]
+    MorphismProperty.cancel_right_of_respectsIso (P := @Surjective)]
   exact ⟨MvPolynomial.comap_C_surjective⟩
 
 variable (n) in
+set_option backward.isDefEq.respectTransparency.types false in
 /-- The affine `n`-space over `S` is smooth of relative dimension `Nat.card n`. -/
 instance smoothOfRelativeDimension [Finite n] :
     SmoothOfRelativeDimension (Nat.card n) (𝔸(n; S) ↘ S) :=
-  (AlgebraicGeometry.smoothOfRelativeDimension _).pullback_fst _ _ <| by
+  MorphismProperty.pullback_fst _ _ <| by
   have := isIso_of_isTerminal specULiftZIsTerminal.{u} terminalIsTerminal (terminal.from _)
   rw [← terminal.comp_from (Spec.map (CommRingCat.ofHom C)),
-    MorphismProperty.cancel_right_of_respectsIso
-      (P := AlgebraicGeometry.smoothOfRelativeDimension _),
-    HasRingHomProperty.Spec_iff (P := AlgebraicGeometry.smoothOfRelativeDimension _)]
+    MorphismProperty.cancel_right_of_respectsIso (P := @SmoothOfRelativeDimension _),
+    HasRingHomProperty.Spec_iff (P := @SmoothOfRelativeDimension _)]
   apply RingHom.locally_of RingHom.isStandardSmoothOfRelativeDimension_respectsIso
   simp_rw [ConcreteCategory.hom_ofHom, ← MvPolynomial.algebraMap_eq,
     RingHom.isStandardSmoothOfRelativeDimension_algebraMap]
@@ -471,9 +473,8 @@ lemma isIntegralHom_over_iff_isEmpty : IsIntegralHom (𝔸(n; S) ↘ S) ↔ IsEm
     constructor
     intro i
     have := RingHom.toMorphismProperty_respectsIso_iff.mp RingHom.isIntegral_respectsIso.{u}
-    rw [← isIntegralHom_apply,
-      ← MorphismProperty.cancel_left_of_respectsIso isIntegralHom (SpecIso n R).inv,
-      SpecIso_inv_over, HasAffineProperty.iff_of_isAffine (P := isIntegralHom)] at h
+    rw [← MorphismProperty.cancel_left_of_respectsIso @IsIntegralHom (SpecIso n R).inv,
+      SpecIso_inv_over, HasAffineProperty.iff_of_isAffine (P := @IsIntegralHom)] at h
     obtain ⟨p : Polynomial R, hp, hp'⟩ :=
       (MorphismProperty.arrow_mk_iso_iff (RingHom.toMorphismProperty RingHom.IsIntegral)
         (arrowIsoΓSpecOfIsAffine _)).mpr h.2 (X i)

@@ -33,8 +33,6 @@ open CategoryTheory MorphismProperty Limits
 
 namespace AlgebraicGeometry
 
-universe u
-
 variable {X Y S : Scheme} (f : X ⟶ S) (g : Y ⟶ S)
 
 /-- We say that morphism `f : X ⟶ Y` is geometrically integral if for all `Spec K ⟶ Y` with `K`
@@ -43,51 +41,47 @@ a field, `X ×[Y] Spec K` is integral. -/
 class GeometricallyIntegral (f : X ⟶ Y) : Prop where
   geometrically_isIntegral : geometrically IsIntegral f
 
-/-- The morphism property `GeometricallyIntegral`. -/
-abbrev geometricallyIntegral : MorphismProperty Scheme.{u} := @GeometricallyIntegral
-
-@[simp]
-lemma geometricallyIntegral_apply {X Y : Scheme.{u}} (f : X ⟶ Y) :
-    geometricallyIntegral f ↔ GeometricallyIntegral f := Iff.rfl
-
 lemma GeometricallyIntegral.eq_geometrically :
-    geometricallyIntegral = geometrically IsIntegral := by
+    @GeometricallyIntegral = geometrically IsIntegral := by
   ext; exact geometricallyIntegral_iff _
 
 lemma GeometricallyIntegral.eq_geometricallyReduced_inf_geometricallyIrreducible :
-    geometricallyIntegral =
-      geometricallyReduced ⊓ geometricallyIrreducible := by
+    @GeometricallyIntegral =
+      (@GeometricallyReduced ⊓ @GeometricallyIrreducible : MorphismProperty Scheme) := by
   rw [eq_geometrically, GeometricallyReduced.eq_geometrically,
     GeometricallyIrreducible.eq_geometrically, ← geometrically_inf]
-  congr with X
+  eta_expand
   simp [isIntegral_iff_irreducibleSpace_and_isReduced, and_comm]
 
 instance (priority := low) [GeometricallyIntegral f] : GeometricallyReduced f :=
-  (GeometricallyIntegral.eq_geometricallyReduced_inf_geometricallyIrreducible.le _ ‹_›).1
+  (GeometricallyIntegral.eq_geometricallyReduced_inf_geometricallyIrreducible.le _ _ _ ‹_›).1
 
 instance (priority := low) [GeometricallyIntegral f] : GeometricallyIrreducible f :=
-  (GeometricallyIntegral.eq_geometricallyReduced_inf_geometricallyIrreducible.le _ ‹_›).2
+  (GeometricallyIntegral.eq_geometricallyReduced_inf_geometricallyIrreducible.le _ _ _ ‹_›).2
 
 lemma GeometricallyIntegral.of_geometricallyReduced_of_geometricallyIrreducible
     [GeometricallyReduced f] [GeometricallyIrreducible f] :
     GeometricallyIntegral f :=
-  GeometricallyIntegral.eq_geometricallyReduced_inf_geometricallyIrreducible.ge _ ⟨‹_›, ‹_›⟩
+  GeometricallyIntegral.eq_geometricallyReduced_inf_geometricallyIrreducible.ge _ _ _ ⟨‹_›, ‹_›⟩
 
-instance : IsStableUnderBaseChange geometricallyIntegral :=
+instance : IsStableUnderBaseChange @GeometricallyIntegral :=
   GeometricallyIntegral.eq_geometrically ▸ inferInstance
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance [GeometricallyIntegral g] : GeometricallyIntegral (pullback.fst f g) :=
-  geometricallyIntegral.pullback_fst f g inferInstance
+  MorphismProperty.pullback_fst f g inferInstance
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance [GeometricallyIntegral f] : GeometricallyIntegral (pullback.snd f g) :=
-  geometricallyIntegral.pullback_snd f g inferInstance
+  MorphismProperty.pullback_snd f g inferInstance
 
 instance (V : S.Opens) [GeometricallyIntegral f] : GeometricallyIntegral (f ∣_ V) :=
   MorphismProperty.of_isPullback (isPullback_morphismRestrict ..).flip ‹_›
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance (s : S) [GeometricallyIntegral f] :
     GeometricallyIntegral (f.fiberToSpecResidueField s) :=
-  geometricallyIntegral.pullback_snd _ _ inferInstance
+  MorphismProperty.pullback_snd _ _ inferInstance
 
 instance (s : S) [GeometricallyIntegral f] : IsIntegral (f.fiber s) :=
   GeometricallyIntegral.geometrically_isIntegral _ _ _ (.of_hasPullback _ _)

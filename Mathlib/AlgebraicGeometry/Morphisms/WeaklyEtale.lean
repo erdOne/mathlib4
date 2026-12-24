@@ -45,55 +45,56 @@ class WeaklyEtale : Prop where
   flat : Flat f := by infer_instance
   flat_diagonal : Flat (pullback.diagonal f) := by infer_instance
 
-/-- The morphism property `WeaklyEtale`. -/
-abbrev weaklyEtale : MorphismProperty Scheme.{u} := @WeaklyEtale
-
-@[simp]
-lemma weaklyEtale_apply {X Y : Scheme.{u}} (f : X ⟶ Y) :
-    weaklyEtale f ↔ WeaklyEtale f := Iff.rfl
-
 namespace WeaklyEtale
 
 attribute [instance] flat flat_diagonal
 
 theorem weaklyEtale_eq_flat_inf_diagonal_flat :
-    weaklyEtale = AlgebraicGeometry.flat ⊓ MorphismProperty.diagonal AlgebraicGeometry.flat := by
+    @WeaklyEtale = (@Flat ⊓ MorphismProperty.diagonal @Flat : MorphismProperty Scheme.{u}) := by
   ext
   exact weaklyEtale_iff _
 
 /-- Etale morphisms are weakly étale. -/
 instance (priority := 900) [Etale f] : WeaklyEtale f where
 
-instance : MorphismProperty.RespectsIso weaklyEtale := by
+set_option backward.isDefEq.respectTransparency.types false in
+instance : MorphismProperty.RespectsIso @WeaklyEtale := by
   rw [weaklyEtale_eq_flat_inf_diagonal_flat]
   infer_instance
 
-instance : MorphismProperty.IsMultiplicative weaklyEtale := by
+set_option backward.isDefEq.respectTransparency.types false in
+instance : MorphismProperty.IsMultiplicative @WeaklyEtale := by
   rw [weaklyEtale_eq_flat_inf_diagonal_flat]
   infer_instance
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance [WeaklyEtale f] [WeaklyEtale g] : WeaklyEtale (f ≫ g) :=
-  weaklyEtale.comp_mem f g inferInstance inferInstance
+  MorphismProperty.comp_mem _ f g inferInstance inferInstance
 
-instance : MorphismProperty.IsStableUnderBaseChange weaklyEtale := by
+set_option backward.isDefEq.respectTransparency.types false in
+instance : MorphismProperty.IsStableUnderBaseChange @WeaklyEtale := by
   rw [weaklyEtale_eq_flat_inf_diagonal_flat]
   infer_instance
 
-instance : IsZariskiLocalAtSource weaklyEtale := by
+set_option backward.isDefEq.respectTransparency.types false in
+instance : IsZariskiLocalAtSource @WeaklyEtale := by
   rw [weaklyEtale_eq_flat_inf_diagonal_flat]
   infer_instance
 
-instance : IsZariskiLocalAtTarget weaklyEtale := by
+set_option backward.isDefEq.respectTransparency.types false in
+instance : IsZariskiLocalAtTarget @WeaklyEtale := by
   rw [weaklyEtale_eq_flat_inf_diagonal_flat]
   infer_instance
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance {X Y S : Scheme} (f : X ⟶ S) (g : Y ⟶ S) [WeaklyEtale g] :
     WeaklyEtale (pullback.fst f g) :=
-  weaklyEtale.pullback_fst f g inferInstance
+  MorphismProperty.pullback_fst f g inferInstance
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance {X Y S : Scheme} (f : X ⟶ S) (g : Y ⟶ S) [WeaklyEtale f] :
     WeaklyEtale (pullback.snd f g) :=
-  weaklyEtale.pullback_snd f g inferInstance
+  MorphismProperty.pullback_snd f g inferInstance
 
 instance (f : X ⟶ Y) (V : Y.Opens) [WeaklyEtale f] : WeaklyEtale (f ∣_ V) :=
   IsZariskiLocalAtTarget.restrict ‹_› V
@@ -106,8 +107,9 @@ instance (f : X ⟶ Y) (U : X.Opens) (V : Y.Opens) (e) [WeaklyEtale f] :
 `IsImmersion (diagonal f) → Mono (diagonal f) → IsIso (diagonal (diagonal f))`. -/
 instance (f : X ⟶ Y) [WeaklyEtale f] : WeaklyEtale (pullback.diagonal f) where
 
+set_option backward.isDefEq.respectTransparency.types false in
 @[stacks 0951]
-instance : MorphismProperty.HasOfPostcompProperty weaklyEtale weaklyEtale := by
+instance : MorphismProperty.HasOfPostcompProperty @WeaklyEtale @WeaklyEtale := by
   rw [MorphismProperty.hasOfPostcompProperty_iff_le_diagonal]
   intro X Y f hf
   exact inferInstanceAs <| WeaklyEtale (pullback.diagonal f)
@@ -117,7 +119,7 @@ lemma of_comp (f : X ⟶ Y) (g : Y ⟶ Z) [WeaklyEtale (f ≫ g)] [WeaklyEtale g
 
 end WeaklyEtale
 
-lemma etale_le_weaklyEtale : etale ≤ weaklyEtale :=
+lemma etale_le_weaklyEtale : @Etale ≤ @WeaklyEtale :=
   fun _ _ _ _ ↦ inferInstance
 
 end AlgebraicGeometry

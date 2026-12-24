@@ -31,19 +31,19 @@ universe u
 
 namespace AlgebraicGeometry
 
-instance : DescendsAlong locallyOfFiniteType (surjective ⊓ flat ⊓ quasiCompact) :=
+instance : DescendsAlong @LocallyOfFiniteType (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
   HasRingHomProperty.descendsAlong_flat RingHom.FiniteType.codescendsAlong_faithfullyFlat
 
-instance : DescendsAlong locallyOfFinitePresentation (surjective ⊓ flat ⊓ quasiCompact) :=
+instance : DescendsAlong @LocallyOfFinitePresentation (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
   HasRingHomProperty.descendsAlong_flat RingHom.FinitePresentation.codescendsAlong_faithfullyFlat
 
-instance : DescendsAlong smooth (surjective ⊓ flat ⊓ quasiCompact) :=
+instance : DescendsAlong @Smooth (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
   HasRingHomProperty.descendsAlong_flat RingHom.Smooth.codescendsAlong_faithfullyFlat
 
-instance : DescendsAlong formallyUnramified (surjective ⊓ flat ⊓ quasiCompact) :=
+instance : DescendsAlong @FormallyUnramified (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
   HasRingHomProperty.descendsAlong_flat RingHom.FormallyUnramified.codescendsAlong_faithfullyFlat
 
-instance : DescendsAlong etale (surjective ⊓ flat ⊓ quasiCompact) :=
+instance : DescendsAlong @Etale (@Surjective ⊓ @Flat ⊓ @QuasiCompact) :=
   HasRingHomProperty.descendsAlong_flat RingHom.Etale.codescendsAlong_faithfullyFlat
 
 end AlgebraicGeometry

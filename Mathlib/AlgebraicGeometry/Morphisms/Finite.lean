@@ -50,29 +50,35 @@ alias Scheme.Hom.finite_app := IsFinite.finite_app
 
 namespace IsFinite
 
-instance : HasAffineProperty isFinite (affineAnd RingHom.Finite) := by
+instance : HasAffineProperty isFinite
+    (fun X _ f _ ↦ IsAffine X ∧ RingHom.Finite (f.appTop).hom) := by
+  change HasAffineProperty isFinite (affineAnd RingHom.Finite)
   rw [HasAffineProperty.affineAnd_iff _ RingHom.finite_respectsIso
     RingHom.finite_localizationPreserves.away RingHom.finite_ofLocalizationSpan]
   simp [isFinite_iff]
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance : IsStableUnderComposition isFinite :=
   HasAffineProperty.affineAnd_isStableUnderComposition inferInstance
     RingHom.finite_stableUnderComposition
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance : IsStableUnderBaseChange isFinite :=
   HasAffineProperty.affineAnd_isStableUnderBaseChange inferInstance
     RingHom.finite_respectsIso RingHom.finite_isStableUnderBaseChange
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance : ContainsIdentities isFinite :=
   HasAffineProperty.affineAnd_containsIdentities inferInstance
     RingHom.finite_respectsIso RingHom.finite_containsIdentities
 
 instance : IsMultiplicative isFinite where
 
+set_option backward.isDefEq.respectTransparency.types false in
 @[simp]
 lemma SpecMap_iff {R S : CommRingCat.{u}} (f : R ⟶ S) :
     IsFinite (Spec.map f) ↔ f.hom.Finite := by
-  rw [← isFinite_apply, HasAffineProperty.iff_of_isAffine (P := isFinite), affineAnd_apply,
+  rw [← isFinite_apply, HasAffineProperty.iff_of_isAffine (P := isFinite),
     and_iff_right (by infer_instance),
     RingHom.finite_respectsIso.arrow_mk_iso_iff (arrowIsoΓSpecOfIsAffine f)]
 
@@ -104,8 +110,8 @@ lemma iff_isIntegralHom_and_locallyOfFiniteType :
       ← locallyOfFiniteType_apply,
       IsZariskiLocalAtTarget.iff_of_openCover (P := locallyOfFiniteType) Y.affineCover]
     simp_rw [this, forall_and]
-  rw [← isFinite_apply, HasAffineProperty.iff_of_isAffine (P := isFinite), affineAnd_apply,
-    ← isIntegralHom_apply, HasAffineProperty.iff_of_isAffine (P := isIntegralHom), affineAnd_apply,
+  rw [← isFinite_apply, HasAffineProperty.iff_of_isAffine (P := isFinite),
+    ← isIntegralHom_apply, HasAffineProperty.iff_of_isAffine (P := isIntegralHom),
     RingHom.finite_iff_isIntegral_and_finiteType, ← and_assoc]
   refine and_congr_right fun ⟨_, _⟩ ↦
     (HasRingHomProperty.iff_of_isAffine (P := locallyOfFiniteType)).symm
@@ -131,8 +137,8 @@ lemma _root_.AlgebraicGeometry.IsClosedImmersion.iff_isFinite_and_mono :
       IsZariskiLocalAtTarget.iff_of_openCover (P := monomorphisms _) Y.affineCover]
     simp_rw [this, forall_and]
   rw [← isClosedImmersion_apply,
-    HasAffineProperty.iff_of_isAffine (P := isClosedImmersion), affineAnd_apply,
-    ← isFinite_apply, HasAffineProperty.iff_of_isAffine (P := isFinite), affineAnd_apply,
+    HasAffineProperty.iff_of_isAffine (P := isClosedImmersion),
+    ← isFinite_apply, HasAffineProperty.iff_of_isAffine (P := isFinite),
     RingHom.surjective_iff_epi_and_finite, @and_comm (Epi _), ← and_assoc]
   refine and_congr_right fun ⟨_, _⟩ ↦
     Iff.trans ?_ (arrow_mk_iso_iff (monomorphisms _) (arrowIsoSpecΓOfIsAffine f).symm)
@@ -158,6 +164,7 @@ lemma comp_iff {f : X ⟶ Y} {g : Y ⟶ Z} [IsFinite g] :
     IsFinite (f ≫ g) ↔ IsFinite f :=
   ⟨fun _ ↦ .of_comp f g, fun _ ↦ inferInstance⟩
 
+set_option backward.isDefEq.respectTransparency.types false in
 instance {U V X : Scheme.{u}} (f : U ⟶ X) (g : V ⟶ X) [IsFinite f] [IsFinite g] :
     IsFinite (Limits.coprod.desc f g) := by
   refine HasAffineProperty.coprodDesc_affineAnd inferInstance RingHom.finite_respectsIso
@@ -168,6 +175,7 @@ instance {U V X : Scheme.{u}} (f : U ⟶ X) (g : V ⟶ X) [IsFinite f] [IsFinite
 
 end IsFinite
 
+set_option backward.isDefEq.respectTransparency.types false in
 lemma Scheme.Hom.finite_appTop {X Y : Scheme.{u}} (f : X ⟶ Y) [IsAffine Y] [IsFinite f] :
     f.appTop.hom.Finite :=
   (HasAffineProperty.iff_of_isAffine (P := isFinite).mp inferInstance).2

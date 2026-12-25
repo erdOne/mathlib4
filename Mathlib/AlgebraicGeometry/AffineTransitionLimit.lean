@@ -810,6 +810,14 @@ lemma exists_app_map_eq_map_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.
     (by simpa +instances [map_sub, sub_eq_zero] using hs)
 
 include hc in
+lemma exists_appTop_map_eq_map_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)]
+    {i : I} [CompactSpace (D.obj i)] (s t : Γ(D.obj i, ⊤))
+    (hs : (c.π.app i).appTop s = (c.π.app i).appTop t) :
+    ∃ (j : I) (f : j ⟶ i), (D.map f).appTop s = (D.map f).appTop t := by
+  simp_all only [Scheme.Hom.appTop_eq_app]
+  exact exists_app_map_eq_map_of_isLimit _ _ hc isCompact_univ _ _ hs
+
+include hc in
 lemma exists_appTop_π_eq_of_isAffine_of_isLimit
     [∀ i, IsAffine (D.obj i)] (s : Γ(c.pt, ⊤)) :
     ∃ (i : I) (t : Γ(D.obj i, ⊤)), (c.π.app i).appTop t = s := by
@@ -868,7 +876,7 @@ lemma exists_appTop_π_eq_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.ma
         D.map fkj ⁻¹ᵁ ((D.map fjx ⁻¹ᵁ U x ⊓ D.map fjy ⁻¹ᵁ U y)) := by simp; rfl
     apply_fun (D.obj k).presheaf.map (homOfLE H).op at hk
     dsimp [TopCat.Presheaf.restrictOpen, TopCat.Presheaf.restrict] at hk ⊢
-    simpa [sub_eq_zero, ← ConcreteCategory.comp_apply] using hk
+    simpa [sub_eq_zero, ← comp_apply, -CommRingCat.hom_comp] using hk
   choose j fjx fjy hj using this
   obtain ⟨σ, hσ⟩ := CompactSpace.elim_nhds_subcover (fun x ↦ ((c.π.app (i x)) ⁻¹ᵁ U x).carrier)
     (fun x ↦ ((c.π.app (i x)) ⁻¹ᵁ U x).is_open'.mem_nhds (by exact hxU x))
@@ -925,10 +933,10 @@ lemma exists_appTop_π_eq_of_isLimit [∀ {i j} (f : i ⟶ j), IsAffineHom (D.ma
   convert congr(c.pt.presheaf.map (homOfLE H).op ((c.π.app k').app _ $(ht₀ ⟨_, hσiσ y⟩))).symm
   · refine (ht (σi y)).symm.trans ?_
     dsimp
-    rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply]
+    rw [← comp_apply, ← comp_apply]
     congr 2
     simp
-  · simp [Scheme.Hom.appTop_eq_appLE, ← ConcreteCategory.comp_apply]
+  · simp [← comp_apply]
 
 include hc in
 lemma nonempty_isColimit_Γ_mapCocone [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)]
@@ -937,7 +945,7 @@ lemma nonempty_isColimit_Γ_mapCocone [∀ {i j} (f : i ⟶ j), IsAffineHom (D.m
   refine ReflectsColimit.reflects (F := forget _) (Types.FilteredColimit.isColimitOf' _ _ ?_ ?_)
   · exact fun s ↦ ⟨.op _, (exists_appTop_π_eq_of_isLimit D c hc s).choose_spec⟩
   · exact fun i s t e ↦ ⟨_, Quiver.Hom.op _,
-      (exists_app_map_eq_map_of_isLimit _ _ hc isCompact_univ s t e).choose_spec.choose_spec⟩
+      (exists_appTop_map_eq_map_of_isLimit _ _ hc s t e).choose_spec.choose_spec⟩
 
 instance [∀ {i j} (f : i ⟶ j), IsAffineHom (D.map f)]
     [∀ i, CompactSpace (D.obj i)] [∀ i, QuasiSeparatedSpace (D.obj i)] :

@@ -169,11 +169,11 @@ lemma evaluation_naturality_apply {V : Opens Y} (x : X) (hx : f x ∈ V) (s) :
 @[reassoc]
 lemma Γevaluation_naturality (x : X) :
     Y.Γevaluation (f x) ≫ f.residueFieldMap x = f.appTop ≫ X.Γevaluation x :=
-  LocallyRingedSpace.Γevaluation_naturality f.toLRSHom x
+  f.appTop_eq_app ▸ LocallyRingedSpace.Γevaluation_naturality f.toLRSHom x
 
 lemma Γevaluation_naturality_apply (x : X) (a : Y.presheaf.obj (op ⊤)) :
     f.residueFieldMap x (Y.Γevaluation (f x) a) = X.Γevaluation x (f.appTop a) :=
-  LocallyRingedSpace.Γevaluation_naturality_apply f.toLRSHom x a
+  f.appTop_eq_app ▸ LocallyRingedSpace.Γevaluation_naturality_apply f.toLRSHom x a
 
 instance [IsOpenImmersion f] (x) : IsIso (f.residueFieldMap x) :=
   (IsLocalRing.ResidueField.mapEquiv

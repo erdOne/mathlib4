@@ -280,10 +280,10 @@ theorem Γ_obj_op (X : LocallyRingedSpace.{u}) : Γ.obj (op X) = X.presheaf.obj 
 
 @[simp]
 theorem Γ_map {X Y : LocallyRingedSpace.{u}ᵒᵖ} (f : X ⟶ Y) : Γ.map f = f.unop.c.app (op ⊤) :=
-  rfl
+  SheafedSpace.Γ_map ..
 
 theorem Γ_map_op {X Y : LocallyRingedSpace.{u}} (f : X ⟶ Y) : Γ.map f.op = f.c.app (op ⊤) :=
-  rfl
+  SheafedSpace.Γ_map ..
 
 /-- The empty locally ringed space. -/
 def empty : LocallyRingedSpace.{u} where

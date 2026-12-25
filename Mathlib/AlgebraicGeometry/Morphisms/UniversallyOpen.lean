@@ -145,7 +145,7 @@ instance (priority := low) UniversallyOpen.of_flat [Flat f] [LocallyOfFinitePres
 nonrec instance (priority := low) [IsIntegral Y] [Subsingleton Y] :
     UniversallyOpen f := by
   wlog hX : ∃ S, X = Spec S generalizing X
-  · refine (IsZariskiLocalAtSource.iff_of_openCover X.affineCover).mpr fun i ↦ this _ ⟨_, rfl⟩
+  · refine (IsZariskiLocalAtSource.iff_of_openCover _ X.affineCover).mpr fun i ↦ this _ ⟨_, rfl⟩
   obtain ⟨S, rfl⟩ := hX
   wlog hY : ∃ K, Y = Spec K ∧ IsField K generalizing Y
   · have inst : Subsingleton (Spec Γ(Y, ⊤)) := Y.isoSpec.inv.homeomorph.subsingleton

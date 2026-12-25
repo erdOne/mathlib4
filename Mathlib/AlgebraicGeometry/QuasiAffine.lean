@@ -124,9 +124,7 @@ lemma isPullback_toSpecΓ_toSpecΓ (f : X ⟶ Y) [IsAffineHom f] [Y.IsQuasiAffin
     have := isLocalization_basicOpen_of_qcqs isCompact_univ isQuasiSeparated_univ (f.appTop r)
     refine CommRingCat.isPushout_of_isLocalization f.appTop.hom (f.appLE (Y.basicOpen r)
       (X.basicOpen (f.appTop r)) (Scheme.preimage_basicOpen_top ..).ge).hom ?_ (.powers r)
-    change CommRingCat.Hom.hom (Y.presheaf.map _ ≫ f.appLE _ _ _) =
-      CommRingCat.Hom.hom (f.appTop ≫ X.presheaf.map _)
-    simp_rw [f.map_appLE, Scheme.Hom.appTop, Scheme.Hom.appLE]
+    simp [← CommRingCat.hom_comp, RingHom.algebraMap_toAlgebra]
   refine isPullback_of_openCover _ _ _ _ Y.openCoverBasicOpenTop fun r ↦ ?_
   let e : pullback f (Y.basicOpen r.val).ι ≅ Spec Γ(X, X.basicOpen (f.appTop r.val)) :=
     pullbackRestrictIsoRestrict _ _ ≪≫ X.isoOfEq (Scheme.preimage_basicOpen_top f r.val) ≪≫

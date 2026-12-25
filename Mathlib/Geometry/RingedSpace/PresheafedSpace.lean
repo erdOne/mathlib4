@@ -355,18 +355,18 @@ def restrictTopIso (X : PresheafedSpace C) : X.restrict (Opens.isOpenEmbedding �
 
 end Restrict
 
-/-- The global sections, notated Gamma.
--/
+set_option backward.isDefEq.respectTransparency false in
+/-- The global sections, notated Gamma. -/
 @[simps]
 def Γ : (PresheafedSpace C)ᵒᵖ ⥤ C where
   obj X := (unop X).presheaf.obj (op ⊤)
-  map f := f.unop.c.app (op ⊤)
+  map {X Y} f := f.unop.c.app (op ⊤) ≫ Y.unop.presheaf.map (eqToHom (by simp)).op
 
 theorem Γ_obj_op (X : PresheafedSpace C) : Γ.obj (op X) = X.presheaf.obj (op ⊤) :=
   rfl
 
-theorem Γ_map_op {X Y : PresheafedSpace C} (f : X ⟶ Y) : Γ.map f.op = f.c.app (op ⊤) :=
-  rfl
+set_option backward.isDefEq.respectTransparency false in
+theorem Γ_map_op {X Y : PresheafedSpace C} (f : X ⟶ Y) : Γ.map f.op = f.c.app (op ⊤) := by simp
 
 end PresheafedSpace
 

@@ -296,9 +296,8 @@ theorem appLE (H : P f) {U : Y.Opens} (hU : IsAffineOpen U) {V : X.Opens}
   rw [eq_affineLocally P, affineLocally_iff_forall_isAffineOpen] at H
   exact H hU hV _
 
-theorem appTop (H : P f) [IsAffine X] [IsAffine Y] : Q f.appTop.hom := by
-  rw [Scheme.Hom.appTop, Scheme.Hom.app_eq_appLE]
-  exact appLE P f H (isAffineOpen_top _) (isAffineOpen_top _) _
+theorem appTop (H : P f) [IsAffine X] [IsAffine Y] : Q f.appTop.hom :=
+  appLE P f H (isAffineOpen_top _) (isAffineOpen_top _) _
 
 include Q in
 theorem comp_of_isOpenImmersion [IsOpenImmersion f] (H : P g) :
@@ -320,9 +319,7 @@ lemma iff_appLE : P f ↔ ∀ {U : Y.Opens} (_ : IsAffineOpen U) {V : X.Opens}
     (_ : IsAffineOpen V) (e), Q (f.appLE U V e).hom := by
   rw [eq_affineLocally P, affineLocally_iff_forall_isAffineOpen]
 
-instance {X Y : Scheme} (f : X ⟶ Y) [IsIso f] : IsIso f.appTop :=
-  inferInstanceAs (IsIso (f.app ⊤))
-
+set_option backward.isDefEq.respectTransparency.types false in
 theorem of_source_openCover [IsAffine Y]
     (𝒰 : X.OpenCover) [∀ i, IsAffine (𝒰.X i)] (H : ∀ i, Q (𝒰.f i ≫ f).appTop.hom) :
     P f := by
@@ -346,7 +343,7 @@ theorem of_source_openCover [IsAffine Y]
       (𝒰.f i).isoOpensRange.inv.appTop, ← CommRingCat.hom_comp, ← Scheme.Hom.comp_appTop,
       Scheme.Hom.isoOpensRange_inv_comp_assoc] at H
     refine (f.appLE_congr (V' := (𝒰.f i).opensRange.ι ''ᵁ ⊤) _ rfl (by simp) (Q ·.hom)).mpr ?_
-    simpa [Scheme.Opens.toScheme_presheaf_obj, Scheme.Hom.app_eq_appLE] using! H
+    simpa using! H
   | hU i => exact isAffineOpen_opensRange _
 
 variable (P) in
@@ -367,6 +364,7 @@ theorem Spec_iff {R S : CommRingCat.{u}} {φ : R ⟶ S} :
   rw [iff_of_isAffine P, ← H.cancel_right_isIso _ (Scheme.ΓSpecIso _).hom,
     ← CommRingCat.hom_comp, Scheme.ΓSpecIso_naturality, CommRingCat.hom_comp, H.cancel_left_isIso]
 
+set_option backward.isDefEq.respectTransparency.types false in
 theorem of_iSup_eq_top [IsAffine Y] {ι : Type*}
     (U : ι → X.Opens) (hU : ∀ i, IsAffineOpen (U i)) (h : IsOpenCover U)
     (H : ∀ i, Q (f.appLE ⊤ (U i) (by simp)).hom) :
@@ -506,7 +504,8 @@ lemma stableUnderComposition (hP : RingHom.StableUnderComposition Q) :
       intro i
       rw [← Category.assoc]
       exact this _ (comp_of_isOpenImmersion _ _ _ hf) inferInstance
-    rw [iff_of_isAffine (P := P)] at hf hg ⊢
+    rw [iff_of_isAffine P] at hf hg ⊢
+    rw [Scheme.Hom.comp_appTop]
     exact hP _ _ hg hf
 
 theorem of_comp

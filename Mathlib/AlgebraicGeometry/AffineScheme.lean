@@ -131,7 +131,7 @@ to the arrow of the morphism on prime spectra induced by the map on global secti
 noncomputable
 def arrowIsoSpecΓOfIsAffine {X Y : Scheme} [IsAffine X] [IsAffine Y] (f : X ⟶ Y) :
     Arrow.mk f ≅ Arrow.mk (Spec.map f.appTop) :=
-  Arrow.isoMk X.isoSpec Y.isoSpec (ΓSpec.adjunction.unit_naturality _)
+  Arrow.isoMk X.isoSpec Y.isoSpec (by simp [Scheme.isoSpec_hom_naturality])
 
 /-- If `f : A ⟶ B` is a ring homomorphism, the corresponding arrow is isomorphic
 to the arrow of the morphism induced on global sections by the map on prime spectra. -/
@@ -361,7 +361,7 @@ lemma Scheme.Opens.toSpecΓ_top {X : Scheme} :
 @[reassoc]
 lemma Scheme.Opens.toSpecΓ_appTop {X : Scheme.{u}} (U : X.Opens) :
     U.toSpecΓ.appTop = (Scheme.ΓSpecIso Γ(X, U)).hom ≫ U.topIso.inv := by
-  simp [Scheme.Opens.toSpecΓ, Scheme.Hom.comp_appTop]
+  simp [Scheme.Opens.toSpecΓ]
 
 @[reassoc]
 lemma Scheme.Opens.toSpecΓ_appLE_top {X : Scheme.{u}} (U : X.Opens) (V) :
@@ -503,27 +503,22 @@ lemma fromSpec_top [IsAffine X] : (isAffineOpen_top X).fromSpec = X.isoSpec.inv 
   rw [fromSpec, Iso.inv_comp_eq]
   simp [isoSpec_hom]
 
-set_option backward.isDefEq.respectTransparency false in
-lemma fromSpec_app_of_le (V : X.Opens) (h : U ≤ V) :
-    hU.fromSpec.app V = X.presheaf.map (homOfLE h).op ≫
-      (Scheme.ΓSpecIso Γ(X, U)).inv ≫ (Spec _).presheaf.map (homOfLE le_top).op := by
-  have : U.ι ⁻¹ᵁ V = ⊤ := eq_top_iff.mpr fun x _ ↦ h x.property
-  rw [IsAffineOpen.fromSpec, Scheme.Hom.comp_app, Scheme.Opens.ι_app, Scheme.Hom.app_eq _ this,
-    ← Scheme.Hom.appTop, IsAffineOpen.isoSpec_inv_appTop]
-  simp only [Scheme.Opens.toScheme_presheaf_map, Scheme.Opens.topIso_hom,
-    Category.assoc, ← X.presheaf.map_comp_assoc]
-  rfl
-
 lemma fromSpec_appLE_of_le (V : X.Opens) (h : U ≤ V) (W e) :
     hU.fromSpec.appLE V W e = X.presheaf.map (homOfLE h).op ≫
       (Scheme.ΓSpecIso Γ(X, U)).inv ≫ (Spec _).presheaf.map (homOfLE le_top).op := by
-  rw [Scheme.Hom.appLE, fromSpec_app_of_le _ _ h]
-  simp only [Category.assoc, ← Functor.map_comp]
-  rfl
+  have : U.ι ⁻¹ᵁ V = ⊤ := eq_top_iff.mpr fun x _ ↦ h x.property
+  simp only [← IsAffineOpen.isoSpec_inv_ι, Scheme.Hom.comp_appLE]
+  rw [← Scheme.Hom.map_appLE _ (by simp) (eqToHom this.symm).op,
+    ← Scheme.Hom.appLE_map _ (by simp) (homOfLE le_top).op]
+  simp only [IsAffineOpen.isoSpec_inv_appTop]
+  simp [← Spec.map_comp]
 
-instance (priority := 100) _root_.AlgebraicGeometry.Scheme.compactSpace_of_isAffine
-    (X : Scheme) [IsAffine X] :
-    CompactSpace X :=
+lemma fromSpec_app_of_le (V : X.Opens) (h : U ≤ V) :
+    hU.fromSpec.app V = X.presheaf.map (homOfLE h).op ≫
+      (Scheme.ΓSpecIso Γ(X, U)).inv ≫ (Spec _).presheaf.map (homOfLE le_top).op := by
+  simp [fromSpec_appLE_of_le, h]
+
+instance (priority := low) (X : Scheme) [IsAffine X] : CompactSpace X :=
   have : CompactSpace (Spec Γ(X, ⊤)) := PrimeSpectrum.compactSpace
   X.isoSpec.hom.homeomorph.symm.compactSpace
 
@@ -733,7 +728,7 @@ theorem isLocalization_of_eq_basicOpen {V : X.Opens} (i : V ⟶ U) (e : V = X.ba
 instance _root_.AlgebraicGeometry.Γ_restrict_isLocalization
     (X : Scheme.{u}) [IsAffine X] (r : Γ(X, ⊤)) :
     IsLocalization.Away r Γ(X.basicOpen r, ⊤) :=
-  (isAffineOpen_top X).isLocalization_of_eq_basicOpen r _ (Opens.isOpenEmbedding_obj_top _)
+  (isAffineOpen_top X).isLocalization_of_eq_basicOpen r _ (X.basicOpen r).ι_image_top
 
 include hU in
 theorem basicOpen_basicOpen_is_basicOpen (g : Γ(X, X.basicOpen f)) :
@@ -1375,7 +1370,7 @@ lemma Scheme.Hom.liftQuotient_comp (f : X.Hom (Spec A)) (I : Ideal A)
 is the scheme-theoretic image of `f`. For this quotient as an object of `CommRingCat` see
 `specTargetImage` below. -/
 def specTargetImageIdeal (f : X ⟶ Spec A) : Ideal A :=
-  (RingHom.ker (((ΓSpec.adjunction).homEquiv X (op A)).symm f).unop.hom)
+  ((Scheme.ΓSpecIso A).inv ≫ f.appTop).hom.ker
 
 /-- If `X ⟶ Spec A` is a morphism of schemes, then `Spec` of `specTargetImage f` is the
 scheme-theoretic image of `f` and `f` factors as
@@ -1402,7 +1397,7 @@ lemma specTargetImageRingHom_surjective : Function.Surjective (specTargetImageRi
 set_option backward.isDefEq.respectTransparency false in
 lemma specTargetImageFactorization_app_injective :
     Function.Injective (specTargetImageFactorization f).appTop := by
-  let φ : A ⟶ Γ(X, ⊤) := (((ΓSpec.adjunction).homEquiv X (op A)).symm f).unop
+  let φ : A ⟶ Γ(X, ⊤) := (Scheme.ΓSpecIso A).inv ≫ f.appTop
   let φ' : specTargetImage f ⟶ Scheme.Γ.obj (op X) := CommRingCat.ofHom (RingHom.kerLift φ.hom)
   change Function.Injective ((ΓSpec.adjunction.homEquiv X _) φ'.op).appTop
   rw [ΓSpec_adjunction_homEquiv_eq]

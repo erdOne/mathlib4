@@ -80,7 +80,8 @@ def toSpecMvPolyIntEquiv {X : Scheme.{u}} : (X ⟶ Spec ℤ[n]) ≃ (n → Γ(X,
     apply Quiver.Hom.unop_inj
     rw [Adjunction.homEquiv_symm_apply, Adjunction.homEquiv_symm_apply]
     dsimp
-    simp only [Scheme.toSpecΓ_appTop, Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
+    simp only [Scheme.Hom.comp_appLE, Scheme.Hom.preimage_top, Scheme.Hom.app_eq_appLE,
+      Scheme.toSpecΓ_appTop, Scheme.ΓSpecIso_naturality, Iso.inv_hom_id_assoc]
     apply of_mvPolynomial_int_ext
     intro i
     rw [ConcreteCategory.hom_ofHom, coe_eval₂Hom, eval₂_X]
@@ -88,7 +89,8 @@ def toSpecMvPolyIntEquiv {X : Scheme.{u}} : (X ⟶ Spec ℤ[n]) ≃ (n → Γ(X,
   right_inv v := by ext; simp
 
 lemma toSpecMvPolyIntEquiv_comp {X Y : Scheme} (f : X ⟶ Y) (g : Y ⟶ Spec ℤ[n]) (i) :
-    toSpecMvPolyIntEquiv n (f ≫ g) i = f.appTop (toSpecMvPolyIntEquiv n g i) := rfl
+    toSpecMvPolyIntEquiv n (f ≫ g) i = f.appTop (toSpecMvPolyIntEquiv n g i) := by
+  simp
 
 variable {n} in
 /-- The standard coordinates of `𝔸(n; S)`. -/
@@ -174,7 +176,7 @@ def isoOfIsAffine [IsAffine S] :
           rw [← Spec.map_comp_assoc, ← CommRingCat.ofHom_comp, eval₂Hom_comp_C,
             CommRingCat.ofHom_hom, ← Scheme.toSpecΓ_naturality_assoc]
           simp [Scheme.isoSpec]
-        · simp [Scheme.Hom.id_appTop]
+        · simp
       inv_hom_id := by
         apply ext_of_isAffine
         simp only [Scheme.Hom.comp_appTop, Scheme.toSpecΓ_appTop, Scheme.ΓSpecIso_naturality,
@@ -189,7 +191,7 @@ def isoOfIsAffine [IsAffine S] :
           simp only [Category.assoc, Scheme.ΓSpecIso_naturality, CommRingCat.of_carrier,
             ← Scheme.toSpecΓ_appTop]
           rw [← Scheme.Hom.comp_appTop_assoc, Scheme.isoSpec, asIso_inv, IsIso.hom_inv_id]
-          simp [Scheme.Hom.id_appTop]
+          simp
         · intro i
           rw [CommRingCat.comp_apply, ConcreteCategory.hom_ofHom, coe_eval₂Hom]
           simp only [eval₂_X]
@@ -276,7 +278,7 @@ lemma map_toSpecMvPoly {S T : Scheme.{u}} (f : S ⟶ T) :
 
 @[simp]
 lemma map_id : map n (𝟙 S) = 𝟙 𝔸(n; S) := by
-  ext1 <;> simp [Scheme.Hom.id_appTop]
+  ext1 <;> simp
 
 set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc, simp]
@@ -333,15 +335,13 @@ lemma reindex_appTop_coord {n m : Type u} (i : m → n) (S : Scheme.{u}) (j : m)
 
 @[simp]
 lemma reindex_id : reindex id S = 𝟙 𝔸(n; S) := by
-  ext1 <;> simp [Scheme.Hom.id_appTop]
+  ext1 <;> simp
 
-set_option backward.isDefEq.respectTransparency.types false in
 @[simp, reassoc]
 lemma reindex_comp {n₁ n₂ n₃ : Type u} (i : n₁ ⟶ n₂) (j : n₂ ⟶ n₃) (S : Scheme.{u}) :
     reindex (i ≫ j) S = reindex j S ≫ reindex i S := by
   ext k <;> simp
 
-set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc (attr := simp)]
 lemma map_reindex {n₁ n₂ : Type u} (i : n₁ → n₂) {S T : Scheme.{u}} (f : S ⟶ T) :
     map n₂ f ≫ reindex i T = reindex i S ≫ map n₁ f := by

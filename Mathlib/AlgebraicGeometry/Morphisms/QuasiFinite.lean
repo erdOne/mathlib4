@@ -229,7 +229,7 @@ nonrec lemma LocallyQuasiFinite.of_fiberToSpecResidueField
     simp [g, Hom.fiberToSpecResidueField]
   obtain ⟨R, rfl⟩ := hY
   wlog hX : ∃ S, X = Spec S
-  · refine (IsZariskiLocalAtSource.iff_of_openCover X.affineCover).mpr fun i ↦
+  · refine (IsZariskiLocalAtSource.iff_of_openCover _ X.affineCover).mpr fun i ↦
       this _ _ (fun x ↦ ?_) ⟨_, rfl⟩
     have (x : _) : IsLocallyArtinian (f.fiber x) :=
       .of_locallyQuasiFinite (f.fiberToSpecResidueField x)
@@ -287,7 +287,7 @@ nonrec lemma locallyQuasiFinite_iff_isDiscrete_preimage_singleton
       pullback.condition, -Scheme.Hom.coe_comp]
   obtain ⟨R, rfl⟩ := hY
   wlog hX : ∃ S, X = Spec S
-  · exact (IsZariskiLocalAtSource.iff_of_openCover X.affineCover).mpr fun i ↦
+  · exact (IsZariskiLocalAtSource.iff_of_openCover _ X.affineCover).mpr fun i ↦
       this _ (fun x ↦ (H x).preimage (X.affineCover.f _).continuous.continuousOn
       (X.affineCover.f _).isOpenEmbedding.injective) ⟨_, rfl⟩
   obtain ⟨S, rfl⟩ := hX
@@ -312,7 +312,7 @@ nonrec lemma LocallyQuasiFinite.of_finite_preimage_singleton
       -Scheme.Hom.coe_comp, pullback.condition]
   obtain ⟨R, rfl⟩ := hY
   wlog hX : ∃ S, X = Spec S
-  · exact (IsZariskiLocalAtSource.iff_of_openCover X.affineCover).mpr fun i ↦ this _ _
+  · exact (IsZariskiLocalAtSource.iff_of_openCover _ X.affineCover).mpr fun i ↦ this _ _
       (fun x ↦ ((hf x).preimage (X.affineCover.f _).isOpenEmbedding.injective.injOn :)) ⟨_, rfl⟩
   obtain ⟨S, rfl⟩ := hX
   obtain ⟨φ, rfl⟩ := Spec.map_surjective f

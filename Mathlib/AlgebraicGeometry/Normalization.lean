@@ -252,7 +252,7 @@ lemma toNormalization_app_preimage (U : Y.AffineOpens) :
   rw [Subsingleton.elim (_ ≫ _) (eqToHom H').op, ← IsIso.eq_inv_comp, ← Functor.map_inv]
   simp only [app_eq_appLE, ← Functor.map_comp, map_appLE_assoc, appLE_comp_appLE_assoc]
   simp only [comp_appLE, Category.assoc, preimage_top, Opens.toSpecΓ_appLE_top]
-  simp [← Functor.map_comp, ← Scheme.Hom.appTop_eq_appLE, ΓSpecIso_naturality_assoc]
+  simp [← Functor.map_comp, ΓSpecIso_naturality_assoc]
   rfl
 
 set_option backward.isDefEq.respectTransparency false in
@@ -270,7 +270,7 @@ lemma fromNormalization_app {U : Y.Opens} (hU : IsAffineOpen U) :
     ← cancel_mono (((normalizationOpenCover f).X ⟨U, hU⟩).presheaf.map (eqToHom H).op)]
   dsimp [normalizationObjIso]
   rw [IsAffineOpen.fromSpec_app_self]
-  simp [← ΓSpecIso_inv_naturality, ← Scheme.Hom.appTop_eq_appLE]
+  simp [← (ΓSpecIso_inv_naturality), -ΓSpecIso_inv_naturality]
   rfl
 
 lemma normalizationObjIso_hom_val {U : Y.Opens} (hU : IsAffineOpen U) :

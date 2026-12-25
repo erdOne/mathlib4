@@ -46,17 +46,14 @@ lemma isProper_eq : @IsProper =
 
 namespace IsProper
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance : MorphismProperty.RespectsIso @IsProper := by
   rw [isProper_eq]
   infer_instance
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance stableUnderComposition : MorphismProperty.IsStableUnderComposition @IsProper := by
   rw [isProper_eq]
   infer_instance
 
-set_option backward.isDefEq.respectTransparency.types false in
 instance : MorphismProperty.IsMultiplicative @IsProper := by
   rw [isProper_eq]
   infer_instance
@@ -166,6 +163,7 @@ theorem finite_appTop_of_universallyClosed (f : X ⟶ Spec ↧K)
   have : Nonempty U := ⟨⟨x, hxU⟩⟩
   apply RingHom.finite_of_algHom_finiteType_of_isJacobsonRing (A := Γ(X, U))
     (g := (X.presheaf.map (homOfLE le_top).op).hom)
+  simp only [← CommRingCat.hom_comp, Scheme.Hom.appLE_map]
   exact f.finiteType_appLE (isAffineOpen_top _) hU (by simp)
 
 end GlobalSection

@@ -114,14 +114,21 @@ lemma fromSpecStalk_app {x : X} (hxU : x ∈ U) :
     hV.fromSpec_app_of_le _ hVU, ← X.presheaf.germ_res (homOfLE hVU) x hxV]
   simp [Scheme.Hom.appTop_eq_appLE, ← Spec.map_comp]
 
+lemma fromSpecStalk_appLE {x : X} (hxU : x ∈ U) (V e) :
+    (X.fromSpecStalk x).appLE U V e =
+      X.presheaf.germ U x hxU ≫
+        (ΓSpecIso (X.presheaf.stalk x)).inv ≫
+          (Spec (X.presheaf.stalk x)).presheaf.map (homOfLE le_top).op := by
+  rw [Scheme.Hom.appLE, fromSpecStalk_app hxU]
+  simp
+
 lemma fromSpecStalk_appTop {x : X} :
     (X.fromSpecStalk x).appTop =
       X.presheaf.germ ⊤ x trivial ≫
         (ΓSpecIso (X.presheaf.stalk x)).inv ≫
           (Spec (X.presheaf.stalk x)).presheaf.map (homOfLE le_top).op :=
-  fromSpecStalk_app ..
+  fromSpecStalk_appLE ..
 
-set_option backward.isDefEq.respectTransparency.types false in
 @[reassoc (attr := simp)]
 lemma SpecMap_stalkSpecializes_fromSpecStalk {x y : X} (h : x ⤳ y) :
     Spec.map (X.presheaf.stalkSpecializes h) ≫ X.fromSpecStalk y = X.fromSpecStalk x := by
@@ -343,8 +350,7 @@ lemma germ_stalkClosedPointTo_Spec_fromSpecStalk
     X.presheaf.germ U _ hU ≫ stalkClosedPointTo (Spec.map f ≫ X.fromSpecStalk x) =
       X.presheaf.germ U x (by simpa using hU) ≫ f := by
   have : x ∈ U := by simpa using hU
-  simp [- Hom.coe_comp, germ_stalkClosedPointTo, fromSpecStalk_app this,
-      (Spec.map f).app_eq_appLE, ← Scheme.Hom.appTop_eq_appLE, -Scheme.Hom.app_eq_appLE]
+  simp [- Hom.coe_comp, germ_stalkClosedPointTo, fromSpecStalk_appLE, this]
 
 lemma stalkClosedPointTo_fromSpecStalk (x : X) :
     stalkClosedPointTo (X.fromSpecStalk x) =

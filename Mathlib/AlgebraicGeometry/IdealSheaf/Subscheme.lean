@@ -145,8 +145,9 @@ def subschemeι : I.subscheme ⟶ X :=
 
 lemma subschemeι_apply (x : I.subscheme) : I.subschemeι x = x.val := rfl
 
-private lemma subschemeι_def : I.subschemeι = I.subschemeIso.hom ≫ I.glueData.toBase :=
-  Scheme.Hom.copyBase_eq _ _ _
+private lemma subschemeι_def : I.subschemeι = I.subschemeIso.hom ≫ I.glueData.toBase := by
+  unfold subschemeι
+  exact Scheme.Hom.copyBase_eq ..
 
 /-- See `AlgebraicGeometry.Morphisms.ClosedImmersion` for the closed immersion version. -/
 instance : IsPreimmersion I.subschemeι := by
@@ -213,7 +214,7 @@ lemma subschemeι_app (U : X.AffineOpens) : I.subschemeι.app U =
   simp only [Iso.op_inv, Category.assoc, ΓSpecIso_inv_naturality_assoc]
   simp only [← Category.assoc, ← IsIso.comp_inv_eq]
   simp [← Functor.map_inv]
-  simp [IsAffineOpen.fromSpec_appLE_of_le, Scheme.Hom.comp_appLE, Scheme.Hom.appTop_eq_appLE]
+  simp [IsAffineOpen.fromSpec_appLE_of_le, Scheme.Hom.appTop_eq_appLE]
   rfl
 
 lemma subschemeι_appLE (U : X.Opens) (V e) (hU : IsAffineOpen U) : I.subschemeι.appLE U V e =
@@ -375,6 +376,7 @@ def Hom.toImage : X ⟶ f.image :=
 lemma Hom.toImage_imageι :
     f.toImage ≫ f.imageι = f := by
   convert f.toImageAux_spec
+  unfold Hom.toImage
   exact Scheme.Hom.copyBase_eq _ _ _
 
 instance [QuasiCompact f] : IsDominant f.toImage where

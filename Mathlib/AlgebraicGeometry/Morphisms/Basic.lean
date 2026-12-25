@@ -281,6 +281,7 @@ lemma of_openCover (H : ∀ i, P (𝒰.f i ≫ f)) : P f := by
     P.cancel_left_of_respectsIso]
   exact H i
 
+variable (P) in
 theorem iff_of_openCover :
     P f ↔ ∀ i, P (𝒰.f i ≫ f) :=
   ⟨fun H _ ↦ comp H _, of_openCover _⟩
@@ -336,6 +337,7 @@ end IsZariskiLocalAtSource
 
 /-- An `AffineTargetMorphismProperty` is a class of morphisms from an arbitrary scheme into an
 affine scheme. -/
+@[implicit_reducible]
 def AffineTargetMorphismProperty :=
   ∀ ⦃X Y : Scheme⦄ (_ : X ⟶ Y) (_ : IsAffine Y), Prop
 

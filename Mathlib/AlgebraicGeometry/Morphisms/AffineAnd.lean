@@ -75,7 +75,7 @@ lemma isLocal_affineAnd (hPi : RingHom.RespectsIso Q) (hQl : RingHom.Localizatio
       change Q (Scheme.Hom.app f ((Y.basicOpen r).ι ''ᵁ ⊤)).hom
       rw [Scheme.Opens.ι_image_top]
       rw [(isAffineOpen_top Y).app_basicOpen_eq_away_map f (isAffineOpen_top X),
-        CommRingCat.hom_comp, hPi.cancel_right_isIso, ← Scheme.Hom.appTop]
+        CommRingCat.hom_comp, hPi.cancel_right_isIso, ← Scheme.Hom.appTop_eq_app]
       have := (show IsAffineOpen (f ⁻¹ᵁ ⊤) by simp [isAffineOpen_top]).isLocalization_basicOpen
       apply hQl
       exact hf
@@ -86,13 +86,14 @@ lemma isLocal_affineAnd (hPi : RingHom.RespectsIso Q) (hQl : RingHom.Localizatio
       · apply_fun Ideal.map (f.appTop).hom at hs
         rwa [Ideal.map_span, Ideal.map_top] at hs
       · rintro - ⟨r, hr, rfl⟩
-        simp_rw [Scheme.preimage_basicOpen] at hf
+        simp_rw [Scheme.preimage_basicOpen_top] at hf
         exact (hf r hr).left
     refine ⟨inferInstance, hQs.ofIsLocalization' hPi (f.appTop).hom s hs fun a ↦ ?_⟩
     refine ⟨Γ(Y, Y.basicOpen a.val), Γ(X, X.basicOpen (f.appTop a.val)), inferInstance,
       inferInstance, inferInstance, inferInstance, inferInstance, ?_, ?_⟩
     · exact (isAffineOpen_top X).isLocalization_basicOpen (f.appTop a.val)
     · obtain ⟨_, hf⟩ := hf a a.prop
+      rw [Scheme.Hom.appTop_eq_app]
       rw [morphismRestrict_appTop, CommRingCat.hom_comp, hPi.cancel_right_isIso] at hf
       -- Not sure why the `show` fixes the following `rw` complaining about "motive is incorrect"
       have hf : Q (Scheme.Hom.app f ((Y.basicOpen a.val).ι ''ᵁ ⊤)).hom := hf
@@ -158,7 +159,7 @@ lemma targetAffineLocally_affineAnd_iff_affineLocally (hQ : RingHom.PropertyIsLo
       exact U.property
     intro h
     have : IsAffine X := isAffine_of_isAffineHom f
-    rw [HasRingHomProperty.iff_of_isAffine (P := affineLocally Q)]
+    rw [HasRingHomProperty.iff_of_isAffine (affineLocally Q), Scheme.Hom.appTop_eq_app]
     exact h ⊤ (isAffineOpen_top Y)
   · intro h U hU
     rw [affineLocally_iff_forall_isAffineOpen] at h
@@ -202,7 +203,7 @@ lemma HasAffineProperty.affineAnd_isStableUnderComposition {P : MorphismProperty
     rw [HasAffineProperty.iff_of_isAffine (P := P) (Q := (affineAnd Q))] at hf
     obtain ⟨hX, hf⟩ := hf
     rw [HasAffineProperty.iff_of_isAffine (P := P) (Q := (affineAnd Q))]
-    exact ⟨hX, hQ _ _ hg hf⟩
+    exact ⟨hX, by simpa using hQ _ _ hg hf⟩
 
 /-- If `P` is a morphism property affine locally defined by `affineAnd Q`, `P` is stable under
 base change if `Q` is. -/

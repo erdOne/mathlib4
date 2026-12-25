@@ -262,14 +262,15 @@ lemma stalkMap_injective_of_isOpenMap_of_injective [CompactSpace X]
   let 𝒰 : X.OpenCover := X.affineCover.finiteSubcover
   let res (i : 𝒰.I₀) : Γ(X, ⊤) ⟶ Γ(𝒰.X i, ⊤) := (𝒰.f i).appTop
   refine stalkMap_injective_of_isAffine _ _ (fun (g : Γ(Y, ⊤)) h ↦ ?_)
-  rw [TopCat.Presheaf.Γgerm, Scheme.Hom.germ_stalkMap_apply] at h
+  rw [TopCat.Presheaf.Γgerm, Scheme.Hom.germ_stalkMap_apply, ← Scheme.Hom.appTop_eq_app] at h
   obtain ⟨U, w, (hx : x ∈ U), hg : X.presheaf.map _ _ = _⟩ :=
     X.toRingedSpace.exists_res_eq_zero_of_germ_eq_zero ⊤ (φ g) ⟨x, trivial⟩ h
   obtain ⟨_, ⟨s, rfl⟩, hyv, bsle⟩ := Opens.isBasis_iff_nbhd.mp (isBasis_basicOpen Y)
     (show f x ∈ ⟨f '' U, hfopen U.carrier U.is_open'⟩ from ⟨x, by simpa⟩)
-  let W (i : 𝒰.I₀) : TopologicalSpace.Opens (𝒰.X i) := (𝒰.X i).basicOpen ((res i) (φ s))
+  let W (i : 𝒰.I₀) : TopologicalSpace.Opens (𝒰.X i) := (𝒰.X i).basicOpen (res i (φ s))
   have hwle (i : 𝒰.I₀) : W i ≤ (𝒰.f i) ⁻¹ᵁ U := by
-    change (𝒰.X i).basicOpen ((𝒰.f i ≫ f).appTop s) ≤ _
+    trans (𝒰.X i).basicOpen ((𝒰.f i ≫ f).appTop s)
+    · simp; rfl
     rw [← Scheme.preimage_basicOpen_top, Scheme.Hom.comp_preimage]
     refine Scheme.Hom.preimage_mono _
       (le_trans (f.preimage_mono bsle) (le_of_eq ?_))
@@ -316,7 +317,7 @@ theorem isAffine_surjective_of_isAffine [IsClosedImmersion f] :
   refine ⟨isAffine_of_isAffineHom f, ?_⟩
   simp only [← f.toImage_imageι, Scheme.Hom.comp_appTop, CommRingCat.hom_comp, RingHom.coe_comp,
     Scheme.Hom.image, Scheme.Hom.imageι]
-  rw [Scheme.Hom.appTop, Scheme.Hom.appTop, f.ker.subschemeι_app ⟨⊤, isAffineOpen_top Y⟩,
+  rw [Scheme.Hom.appTop, Scheme.Hom.appTop_eq_app, f.ker.subschemeι_app ⟨⊤, isAffineOpen_top Y⟩,
     CommRingCat.hom_comp, RingHom.coe_comp]
   exact (ConcreteCategory.bijective_of_isIso _).2.comp
     ((ConcreteCategory.bijective_of_isIso _).2.comp Ideal.Quotient.mk_surjective)

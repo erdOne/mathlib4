@@ -285,7 +285,8 @@ theorem Spec_Γ_naturality {R S : CommRingCat.{u}} (f : R ⟶ S) :
   ext : 2
   refine Subtype.ext <| funext fun x' => ?_; symm
   erw [comap_apply]
-  apply Localization.localRingHom_to_map
+  · exact Localization.localRingHom_to_map ..
+  · rfl
 
 #adaptation_note
 /-- `respectTransparency.types true` changes the auto-generated lemmas' signature -/

@@ -94,17 +94,14 @@ lemma ι_app (V) : U.ι.app V = X.presheaf.map
   rfl
 
 @[simp]
-lemma ι_appTop :
-    U.ι.appTop = X.presheaf.map (homOfLE (x := U.ι ''ᵁ ⊤) le_top).op :=
-  rfl
-
-set_option backward.isDefEq.respectTransparency false in
-@[simp]
 lemma ι_appLE (V W e) :
     U.ι.appLE V W e =
       X.presheaf.map (homOfLE (x := U.ι ''ᵁ W) (Set.image_subset_iff.mpr ‹_›)).op := by
   simp [-Hom.app_eq_appLE, Scheme.Hom.appLE, ← Functor.map_comp]
   rfl
+
+lemma ι_appTop :
+    U.ι.appTop = X.presheaf.map (homOfLE (x := U.ι ''ᵁ ⊤) le_top).op := by simp
 
 @[simp]
 lemma ι_appIso (V) : U.ι.appIso V = Iso.refl _ :=
@@ -238,7 +235,7 @@ lemma opensRestrict_symm_apply (V : { V : X.Opens // V ≤ U }) :
 
 instance ΓRestrictAlgebra {X : Scheme.{u}} (U : X.Opens) :
     Algebra Γ(X, ⊤) Γ(U, ⊤) :=
-  U.ι.appTop.hom.toAlgebra
+  (U.ι.app ⊤).hom.toAlgebra
 
 /-- A variant where `r` is first mapped into `Γ(X, U)` before taking the basic open. -/
 lemma Scheme.Opens.ι_image_basicOpen' (r : Γ(U, ⊤)) :
@@ -328,7 +325,7 @@ theorem Scheme.homOfLE_appLE {U V : X.Opens} (e : U ≤ V) (W : Opens V) (W' : O
 @[simp]
 theorem Scheme.homOfLE_appTop {U V : X.Opens} (e : U ≤ V) :
     (X.homOfLE e).appTop = X.presheaf.map (homOfLE <| X.ι_image_homOfLE_le_ι_image e ⊤).op :=
-  homOfLE_app ..
+  homOfLE_appLE ..
 
 instance (X : Scheme.{u}) {U V : X.Opens} (e : U ≤ V) : IsOpenImmersion (X.homOfLE e) := by
   delta Scheme.homOfLE
@@ -374,19 +371,12 @@ def Scheme.restrictFunctor : X.Opens ⥤ Over X where
     ext1
     exact (X.homOfLE_homOfLE i.le j.le).symm
 
-set_option backward.defeqAttrib.useBackward true in
 set_option backward.isDefEq.respectTransparency false in
 /-- The functor that restricts to open subschemes and then takes global section is
 isomorphic to the structure sheaf. -/
 @[simps!]
 def Scheme.restrictFunctorΓ : X.restrictFunctor.op ⋙ (Over.forget X).op ⋙ Scheme.Γ ≅ X.presheaf :=
-  NatIso.ofComponents
-    (fun U => X.presheaf.mapIso ((eqToIso (unop U).isOpenEmbedding_obj_top).symm.op :))
-    (by
-      intro U V i
-      dsimp
-      rw [X.homOfLE_appTop, ← Functor.map_comp, ← Functor.map_comp]
-      congr 1)
+  NatIso.ofComponents fun U ↦ X.presheaf.mapIso ((eqToIso U.unop.isOpenEmbedding_obj_top).symm.op)
 
 /-- `X ∣_ U ∣_ V` is isomorphic to `X ∣_ V ∣_ U` -/
 noncomputable

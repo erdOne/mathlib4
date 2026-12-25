@@ -187,7 +187,7 @@ lemma ideal_map (I : X.IdealSheafData) (f : X ⟶ Y) [QuasiCompact f] (U : Y.Aff
   have : RingHom.ker (I.subschemeObjIso ⟨_, H⟩).inv.hom = ⊥ :=
     RingEquiv.ker_toRingHom (I.subschemeObjIso ⟨_, H⟩).symm.commRingCatIsoToRingEquiv
   simp [map, ← RingHom.comap_ker, subschemeι_appLE, H,
-    this, ← RingHom.ker_eq_comap_bot, Scheme.Hom.comp_appLE, -Scheme.Hom.appLE_comp_appLE]
+    this, ← RingHom.ker_eq_comap_bot, Scheme.Hom.comp_appLE]
 
 lemma ideal_map_of_isAffineHom
     (I : X.IdealSheafData) (f : X ⟶ Y) [IsAffineHom f] (U : Y.AffineOpens) :

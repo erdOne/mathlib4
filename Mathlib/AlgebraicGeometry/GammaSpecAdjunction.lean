@@ -288,6 +288,7 @@ def identityToΓSpec : 𝟭 LocallyRingedSpace.{u} ⟶ Γ.rightOp ⋙ Spec.toLoc
     apply LocallyRingedSpace.comp_ring_hom_ext
     · ext1 x
       dsimp
+      simp only [Γ_map]
       change PrimeSpectrum.comap (f.c.app (op ⊤)).hom (X.toΓSpecFun x) = Y.toΓSpecFun (f.base x)
       dsimp [toΓSpecFun]
       rw [← IsLocalRing.comap_closedPoint (f.stalkMap x).hom, ←
@@ -298,6 +299,7 @@ def identityToΓSpec : 𝟭 LocallyRingedSpace.{u} ⟶ Γ.rightOp ⋙ Spec.toLoc
     · intro r
       rw [LocallyRingedSpace.comp_c_app, ← Category.assoc]
       erw [Y.toΓSpecSheafedSpace_app_spec, f.c.naturality]
+      simp
       rfl
 
 namespace ΓSpec
@@ -457,11 +459,7 @@ theorem Scheme.toSpecΓ_naturality {X Y : Scheme.{u}} (f : X ⟶ Y) :
 @[simp]
 theorem Scheme.toSpecΓ_appTop (X : Scheme.{u}) :
     X.toSpecΓ.appTop = (Scheme.ΓSpecIso Γ(X, ⊤)).hom := by
-  have := ΓSpec.adjunction.left_triangle_components X
-  dsimp at this
-  rw [← IsIso.eq_comp_inv] at this
-  simp only [Category.id_comp] at this
-  rw [← Quiver.Hom.op_inj.eq_iff, this, ← op_inv, IsIso.Iso.inv_inv]
+  simpa [Iso.inv_comp_eq] using congr($(ΓSpec.adjunction.left_triangle_components X).unop)
 
 @[reassoc (attr := simp)]
 theorem Scheme.ΓSpecIso_inv_toSpecΓ_appLE (X : Scheme.{u}) (U : X.Opens) :
@@ -488,10 +486,8 @@ theorem toSpecΓ_SpecMap_ΓSpecIso_inv (R : CommRingCat.{u}) :
 
 lemma Scheme.toSpecΓ_preimage_basicOpen (X : Scheme.{u}) (r : Γ(X, ⊤)) :
     X.toSpecΓ ⁻¹ᵁ PrimeSpectrum.basicOpen r = X.basicOpen r := by
-  rw [← basicOpen_eq_of_affine, Scheme.preimage_basicOpen, ← Scheme.Hom.appTop]
-  congr
-  rw [Scheme.toSpecΓ_appTop]
-  exact Iso.inv_hom_id_apply (C := CommRingCat) _ _
+  rw [← basicOpen_eq_of_affine, Scheme.preimage_basicOpen_top, Scheme.toSpecΓ_appTop,
+    Iso.inv_hom_id_apply]
 
 set_option backward.isDefEq.respectTransparency false in
 lemma ΓSpecIso_inv_ΓSpec_adjunction_homEquiv {X : Scheme.{u}} {B : CommRingCat} (φ : B ⟶ Γ(X, ⊤)) :

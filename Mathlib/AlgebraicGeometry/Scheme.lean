@@ -224,11 +224,6 @@ This is treated as a suffix in lemma names.
 def app (U : Y.Opens) : Γ(Y, U) ⟶ Γ(X, f ⁻¹ᵁ U) :=
   f.c.app (op U)
 
-/-- Given a morphism of schemes `f : X ⟶ Y`, this is the induced map `Γ(Y, ⊤) ⟶ Γ(X, ⊤)`.
-This is treated as a suffix in lemma names. -/
-def appTop : Γ(Y, ⊤) ⟶ Γ(X, ⊤) :=
-  f.app ⊤
-
 @[reassoc]
 lemma naturality (i : op U' ⟶ op U) :
     Y.presheaf.map i ≫ f.app U = f.app U' ≫
@@ -243,6 +238,11 @@ This is treated as a suffix in lemma names.
 -/
 def appLE (U : Y.Opens) (V : X.Opens) (e : V ≤ f ⁻¹ᵁ U) : Γ(Y, U) ⟶ Γ(X, V) :=
   f.app U ≫ X.presheaf.map (homOfLE e).op
+
+/-- Given a morphism of schemes `f : X ⟶ Y`, this is the induced map `Γ(Y, ⊤) ⟶ Γ(X, ⊤)`.
+This is treated as a suffix in lemma names. -/
+abbrev appTop : Γ(Y, ⊤) ⟶ Γ(X, ⊤) :=
+  f.appLE ⊤ ⊤ (by simp)
 
 @[reassoc (attr := simp)]
 lemma appLE_map (e : V ≤ f ⁻¹ᵁ U) (i : op V ⟶ op V') :
@@ -270,8 +270,9 @@ lemma app_eq_appLE {U : Y.Opens} :
     f.app U = f.appLE U _ le_rfl := by
   simp [Hom.appLE]
 
-lemma appTop_eq_appLE : f.appTop = f.appLE ⊤ ⊤ (by simp) :=
-  f.app_eq_appLE ..
+lemma appTop_eq_appLE : f.appTop = f.appLE ⊤ ⊤ (by simp) := rfl
+
+lemma appTop_eq_app : f.appTop = f.app ⊤ := by simp
 
 lemma appLE_eq_app {U : Y.Opens} :
     f.appLE U (f ⁻¹ᵁ U) le_rfl = f.app U :=
@@ -400,8 +401,7 @@ theorem id_appLE {X : Scheme} (U V : X.Opens) (e : V ≤ 𝟙 X ⁻¹ᵁ U) :
     (𝟙 X :).appLE U V e = X.presheaf.map (homOfLE (id_preimage U ▸ e)).op := rfl
 
 theorem id_appTop {X : Scheme} :
-    (𝟙 X :).appTop = 𝟙 _ :=
-  rfl
+    (𝟙 X :).appTop = 𝟙 _ := by simp
 
 @[reassoc]
 theorem comp_toLRSHom {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) :
@@ -430,30 +430,101 @@ theorem comp_app {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) (U) :
 
 @[simp, reassoc]
 theorem comp_appTop {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) :
-    (f ≫ g).appTop = g.appTop ≫ f.appTop :=
-  rfl
+    (f ≫ g).appTop = g.appTop ≫ f.appTop := by simp only [appTop_eq_app, comp_app, preimage_top]
 
--- This is in the inverse direction to "pusing field projection inwards" but
--- is often a useful direction.
-@[reassoc (attr := simp)]
+@[reassoc]
 theorem appLE_comp_appLE {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) (U V W e₁ e₂) :
-    g.appLE U V e₁ ≫ f.appLE V W e₂ =
-      (f ≫ g).appLE U W (e₂.trans ((Opens.map f.base).map (homOfLE e₁)).le) := by
+    g.appLE U V e₁ ≫ f.appLE V W e₂ = (f ≫ g).appLE U W (by grw [e₂, comp_preimage, e₁]) := by
   simp [Hom.appLE, -Hom.app_eq_appLE, f.naturality_assoc]
 
 @[reassoc]
+theorem appLE_comp_appLE_eq_of_eq {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) (h : X ⟶ Z)
+    (e : f ≫ g = h) (U V W e₁ e₂) :
+    g.appLE U V e₁ ≫ f.appLE V W e₂ =
+      h.appLE U W (by grw [← e, e₂, comp_preimage, e₁]) := by
+  simp [appLE_comp_appLE, e]
+
+section simprocs
+
+open Lean Meta Simp Qq
+
+/-- A simproc simplifying `g.appLE .. ≫ f.appLE ..` to `h.appLE ..` when `f ≫ g` simps to `h`. -/
+simproc_decl simplifyAppLEComp (appLE _ _ _ _ ≫ appLE _ _ _ _) :=
+  Lean.Meta.Simp.Simproc.ofQ fun u α e ↦ do
+  match u, α, e with
+  | .succ v, ~q(Γ($Z, $U) ⟶ Γ($X, $W)), ~q(appLE (X := $Y) $g _ $V $e₁ ≫ appLE $f $V _ $e₂) =>
+    let { expr := r', proof? := proof?, cache := _ } ← simp q($f ≫ $g)
+    have r : Q($X ⟶ $Z) := r'
+    have proof : Q($f ≫ $g = $r) := proof?.elim (← mkEqRefl q($r)) id
+    if q($f ≫ $g) == r then return .continue
+    return .done { expr := q(appLE $r $U $W (by grw [← $proof, comp_preimage, ← $e₁, ← $e₂])),
+                   proof? := some q(appLE_comp_appLE_eq_of_eq _ _ _ $proof _ _ _ $e₁ $e₂) }
+  | _ => return .continue
+
+open Lean Meta Simp Qq in
+/-- assoc version of `simplifyAppLEComp` -/
+simproc_decl simplifyAppLECompAssoc (appLE _ _ _ _ ≫ appLE _ _ _ _ ≫ _) :=
+  Lean.Meta.Simp.Simproc.ofQ fun u α e ↦ do
+  match u, α, e with
+  | .succ v, ~q(Γ($Z, $U) ⟶ $R),
+      ~q(appLE (X := $Y) $g _ $V $e₁ ≫ appLE (X := $X) $f $V $W $e₂ ≫ $h) =>
+    let { expr := r', proof? := proof?, cache := _ } ← simp q($f ≫ $g)
+    have r : Q($X ⟶ $Z) := r'
+    have proof : Q($f ≫ $g = $r) := proof?.elim (← mkEqRefl q($r)) id
+    if q($f ≫ $g) == r then return .continue
+    return .done { expr := q(appLE $r $U $W (by grw [← $proof, comp_preimage, ← $e₁, ← $e₂]) ≫ $h),
+                   proof? := some q(appLE_comp_appLE_eq_of_eq_assoc _ _ _ $proof _ _ _ $e₁ $e₂ $h) }
+  | _ => return .continue
+
+open Lean Meta Simp Qq in
+/-- A simproc simplifying `g.appLE U V _ ≫ f.appLE ..` to `g.appLE U (g ⁻¹ᵁ U) _ ≫ g.appLE ..`. -/
+simproc_decl simplifyAppLECompOpens (appLE _ _ _ _ ≫ appLE _ _ _ _) :=
+  Lean.Meta.Simp.Simproc.ofQ fun u α e ↦ do
+  match u, α, e with
+  | .succ v, ~q(Γ($Z, $U) ⟶ Γ($X, $W)), ~q(appLE (X := $Y) $g _ $V $e₁ ≫ appLE $f $V _ $e₂) =>
+    let { expr := r', proof? := proof?, cache := _ } ← simp q($g ⁻¹ᵁ $U)
+    have r : Q(Scheme.Opens $Y) := r'
+    have proof : Q($g ⁻¹ᵁ $U = $r) := proof?.elim (← mkEqRefl q($r)) id
+    if V == r then return .continue
+    return .done <| .mk q(appLE $g $U $r (by grw [← $proof]) ≫
+      appLE $f $r $W (by grw [← $proof, ← $e₁, ← $e₂]))
+      (some q(by rw [appLE_comp_appLE, ← appLE_comp_appLE]))
+  | _ => return .continue
+
+open Lean Meta Simp Qq in
+/-- assoc version of `simplifyAppLECompOpens` -/
+simproc_decl simplifyAppLECompOpensAssoc (appLE _ _ _ _ ≫ appLE _ _ _ _ ≫ _) :=
+  Lean.Meta.Simp.Simproc.ofQ fun u α e ↦ do
+  match u, α, e with
+  | .succ v, ~q(Γ($Z, $U) ⟶ $R),
+      ~q(appLE (X := $Y) $g _ $V $e₁ ≫ appLE (X := $X) $f $V $W $e₂ ≫ $h) =>
+    let { expr := r', proof? := proof?, cache := _ } ← simp q($g ⁻¹ᵁ $U)
+    have r : Q(Scheme.Opens $Y) := r'
+    have proof : Q($g ⁻¹ᵁ $U = $r) := proof?.elim (← mkEqRefl q($r)) id
+    if V == r then return .continue
+    return .done <| .mk q(appLE $g $U $r (by grw [← $proof]) ≫
+      appLE $f $r $W (by grw [← $proof, ← $e₁, ← $e₂]) ≫ $h)
+      (some q(by rw [appLE_comp_appLE_assoc, ← appLE_comp_appLE_assoc]))
+  | _ => return .continue
+
+attribute [simp low] simplifyAppLEComp simplifyAppLECompAssoc simplifyAppLECompOpens
+  simplifyAppLECompOpensAssoc
+
+end simprocs
+
+@[reassoc (attr := simp)]
 theorem comp_appLE {X Y Z : Scheme} (f : X ⟶ Y) (g : Y ⟶ Z) (U V e) :
     (f ≫ g).appLE U V e = g.app U ≫ f.appLE _ V (comp_preimage f g U ▸ e) := by
   rw [g.app_eq_appLE, appLE_comp_appLE]
 
 theorem congr_app {X Y : Scheme} {f g : X ⟶ Y} (e : f = g) (U) :
     f.app U = g.app U ≫ X.presheaf.map (eqToHom (by subst e; rfl)).op := by
-  subst e; simp
+  simp [e]
 
 theorem app_eq {X Y : Scheme} (f : X ⟶ Y) {U V : Y.Opens} (e : U = V) :
     f.app U =
       Y.presheaf.map (eqToHom e.symm).op ≫ f.app V ≫ X.presheaf.map (eqToHom (e ▸ rfl)).op := by
-  aesop
+  simp
 
 theorem eqToHom_app {X Y : Scheme} (e : X = Y) (U) :
     (eqToHom e).app U = eqToHom (by subst e; rfl) := by subst e; rfl
@@ -472,7 +543,8 @@ instance {X Y : Scheme} (f : X ⟶ Y) [IsIso f] (U) : IsIso (f.app U) :=
   haveI := PresheafedSpace.c_isIso_of_iso f.toPshHom
   NatIso.isIso_app_of_isIso f.c _
 
-instance {X Y : Scheme} (f : X ⟶ Y) [IsIso f] : IsIso f.appTop := inferInstanceAs (IsIso (f.app ⊤))
+instance {X Y : Scheme} (f : X ⟶ Y) [IsIso f] : IsIso f.appTop :=
+  f.appTop_eq_app ▸ inferInstanceAs (IsIso (f.app ⊤))
 
 -- this should fire even when `app_eq_appLE` is removed from the simp set.
 @[simp, nolint simpNF]
@@ -493,11 +565,11 @@ theorem inv_appLE {X Y : Scheme} (f : X ⟶ Y) [IsIso f] (U V e) :
 set_option backward.isDefEq.respectTransparency false in
 @[simp]
 theorem inv_appTop {X Y : Scheme} (f : X ⟶ Y) [IsIso f] :
-    (inv f).appTop = inv f.appTop := by simp [Scheme.Hom.appTop, -app_eq_appLE]
+    (inv f).appTop = inv f.appTop := by
+  simp
 
-attribute [-simp] coe_base in
 /-- Copies a morphism with a different underlying map -/
-def copyBase {X Y : Scheme} (f : X.Hom Y) (g : X → Y) (h : f.base = g) : X ⟶ Y where
+abbrev copyBase {X Y : Scheme} (f : X ⟶ Y) (g : X → Y) (h : f.base = g) : X ⟶ Y where
   base := TopCat.ofHom ⟨g, by rw [← h]; fun_prop⟩
   c := f.c ≫ (TopCat.Presheaf.pushforwardEq (by subst h; rfl) _).hom
   prop x := by
@@ -803,8 +875,9 @@ theorem preimage_basicOpen {X Y : Scheme.{u}} (f : X ⟶ Y) {U : Y.Opens} (r : �
 alias Hom.preimage_basicOpen := preimage_basicOpen
 
 theorem preimage_basicOpen_top {X Y : Scheme.{u}} (f : X ⟶ Y) (r : Γ(Y, ⊤)) :
-    f ⁻¹ᵁ Y.basicOpen r = X.basicOpen (f.appTop r) :=
-  preimage_basicOpen ..
+    f ⁻¹ᵁ Y.basicOpen r = X.basicOpen (f.appTop r) := by
+  rw [Hom.appTop_eq_app, preimage_basicOpen]
+  rfl
 
 alias Hom.preimage_basicOpen_top := preimage_basicOpen_top
 
@@ -1074,9 +1147,7 @@ lemma stalkMap_congr_hom (f g : X ⟶ Y) (hfg : f = g) (x : X) :
 open Lean Meta Simp in
 /-- A simproc simplifying `f.stalkMap x` to `_ ≫ g.stalkMap x` when `f` simps to `g`. -/
 simproc ↓simplifyStalkMap (stalkMap _ _) := fun e ↦ do
-  trace[debug] m!"hello {e}"
   let_expr stalkMap _ _ f x := e | return .continue
-  trace[debug] m!"hello2 {e}"
   let r ← simp f
   if r.expr == f then return .continue
   let h ← r.getProof

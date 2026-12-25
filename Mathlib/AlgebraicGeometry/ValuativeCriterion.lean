@@ -113,7 +113,6 @@ namespace ValuativeCriterion.Existence
 
 open IsLocalRing
 
-set_option backward.isDefEq.respectTransparency.types false in
 @[stacks 01KE]
 lemma specializingMap (H : ValuativeCriterion.Existence f) :
     SpecializingMap f := by
@@ -265,11 +264,6 @@ lemma IsSeparated.eq_diagonal_universallyClosed :
   exact ⟨fun _ ↦ inferInstance, fun _ ↦
     ⟨.of_isPreimmersion _ (pullback.diagonal f).isClosedMap.isClosed_range⟩⟩
 
-lemma MorphismProperty.diagonal_inf {C : Type*} [Category* C] [HasPullbacks C]
-    (P Q : MorphismProperty C) :
-    (P ⊓ Q).diagonal = P.diagonal ⊓ Q.diagonal := rfl
-
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The **valuative criterion** for separated morphisms. -/
 lemma IsSeparated.eq_valuativeCriterion :
     @IsSeparated = ValuativeCriterion.Uniqueness ⊓ @QuasiSeparated := by
@@ -283,14 +277,12 @@ lemma IsSeparated.of_valuativeCriterion [QuasiSeparated f]
     (hf : ValuativeCriterion.Uniqueness f) : IsSeparated f :=
   IsSeparated.eq_valuativeCriterion.ge _ _ _ ⟨hf, ‹_›⟩
 
-set_option backward.isDefEq.respectTransparency false in
 @[stacks 01KZ]
 lemma IsSeparated.valuativeCriterion [IsSeparated f] : ValuativeCriterion.Uniqueness f :=
   (IsSeparated.eq_valuativeCriterion.le _ _ _ ‹_›).1
 
 end Uniqueness
 
-set_option backward.isDefEq.respectTransparency.types false in
 /-- The **valuative criterion** for proper morphisms. -/
 @[stacks 0BX5]
 lemma IsProper.eq_valuativeCriterion :
